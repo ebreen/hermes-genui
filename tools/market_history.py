@@ -296,7 +296,7 @@ def history(symbol: str, period: str = "1mo", client: httpx.Client | None = None
         return summary
     board = _one_board(found[0], period) if len(found) == 1 else _compare_board(found, period)
     block_id = store.save(board)
-    drawn.note(session_id, block_id)  # a reply that forgets this board's tag gets it back, as for show_blocks
+    drawn.note(session_id, block_id, ready=True)  # a reply that forgets this ready board gets its tag back
     return f"{summary}\n{paste_instruction(block_id, includable=True)}"
 
 

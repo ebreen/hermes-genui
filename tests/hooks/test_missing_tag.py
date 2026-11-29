@@ -84,3 +84,25 @@ def test_tags_already_in_their_own_paragraphs_and_code_blocks_are_left_alone():
     assert text_fallback.text_only(response_text=f"Plan:\n\n{tag}\n\nEnjoy.", platform="local", session_id="t2") is None
     fenced = '```\nPlan:\n::blocks{id="aaaa1111"}\n```'
     assert text_fallback._own_paragraphs(fenced) == fenced
+
+
+def test_a_ready_made_tag_in_the_reply_does_not_hide_a_forgotten_board_of_the_models_own(monkeypatch):
+    # show_blocks drew board A and find_photos drew board B; the reply pasted only B. A is still put back, as it was
+    # before ready-made boards joined the safety net.
+    photos = importlib.import_module("hermes_genui.tools.photos")
+    found = [{"url": "https://img.example.com/kyoto.jpg", "caption": "Kiyomizu-dera", "source": "img.example.com"}]
+    monkeypatch.setattr(photos, "find", lambda query, **kw: found)
+    own = draw("r1")
+    ready = photos.find_photos({"query": "Kyoto"}, session_id="r1").strip().splitlines()[-1]
+    out = text_fallback.text_only(response_text=f"Photos:\n\n{ready}", platform="local", session_id="r1")
+    assert out == f"Photos:\n\n{ready}\n\n{own}"
+
+
+def test_a_tag_after_nested_code_fences_still_gets_its_own_paragraph():
+    # A four-backtick block holding a three-backtick one: the inner fence must not end the outer block, or the
+    # visible tag after it would be read as code and stay glued to its sentence.
+    reply = '````markdown\n```\nExample:\n::blocks{id="aaaa1111"}\n````\nPlan:\n::blocks{id="bbbb2222"}'
+    assert text_fallback._own_paragraphs(reply) == (
+        '````markdown\n```\nExample:\n::blocks{id="aaaa1111"}\n````\nPlan:\n\n::blocks{id="bbbb2222"}')
+    tilde = '~~~\n::blocks{id="aaaa1111"}\n~~~'
+    assert text_fallback._own_paragraphs(tilde) == tilde

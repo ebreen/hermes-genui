@@ -93,6 +93,12 @@ The biggest release so far, and most of it was built by contributors. Thank you,
 - Text files check out with LF line endings on every OS (#69), and the test suite passes on Windows (#84).
 - The README says the Webapp works on phones now, and points dashboard and phone-app users to it (#85).
 
+### Known issues
+
+- **A model sometimes writes a made-up board tag instead of drawing.** Seen with GLM-5.3 Flash: after a refusal, or
+  without trying at all, it wrote a tag of its own (`::blocks{"id":"pack-goa-wkd"}`) and called no tool, so the
+  board it mentions doesn't appear. Its written answer still arrives. A safety net for this is planned for 0.5.
+
 ### Thanks
 
 - **@apoapostolov** for the chart, table, kpis, list, progress, checklist and source fields, the image tools, the

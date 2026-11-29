@@ -80,6 +80,10 @@ The biggest release so far, and most of it was built by contributors. Thank you,
 
 - **Boards no longer arrive empty on local llama.cpp models** (#93). The item lists in `show_blocks` now say they
   are open objects, so a grammar-constrained server stops sending `[{}]` (#86).
+- **A board shows even when its tag isn't on a line of its own.** Two boards' tags one under the other, or a tag
+  right under a sentence, shared a paragraph and showed as text. Each tag now gets a paragraph of its own.
+- **Photo and price boards get a forgotten tag back too.** Boards drawn by `find_photos` and `market_history`
+  join the safety net that puts back a tag the reply left out.
 - **Gemma and other small models draw instead of writing a made-up tag** (#44). On the eval prompts, Gemma 4 12B went
   from 11 to 20 of 34, and from 20 made-up tags to none.
 - **One broken block no longer blanks the whole board** (#45). It becomes a one-line note and the rest still draws.

@@ -162,14 +162,20 @@ def replace_tags(text: str, load=store.load) -> str:
 def text_only(response_text: str = "", platform: str = "", **kwargs) -> str | None:
     """The transform_llm_output hook: on platforms that can't draw blocks, the reply with its tags as text.
 
-    On Hermes Desktop ("local", "desktop") it only puts back a lost tag (see _with_lost_tag). None (leave the reply as
-    it is) for a reply with no tag, or if anything goes wrong; Hermes then sends the reply unchanged.
+    On Hermes Desktop ("local", "desktop") it only puts back a lost tag (see _with_lost_tag) and gives each tag its own
+    paragraph (see _own_paragraphs). None (leave the reply as it is) for a reply with no tag, or if anything goes
+    wrong; Hermes then sends the reply unchanged.
     """
     session_drawn = drawn.take(str(kwargs.get("session_id") or ""))
     if not isinstance(response_text, str):
         return None
     if str(platform or "").strip().lower() in DRAWS_BLOCKS:
-        return _with_lost_tag(response_text, session_drawn)
+        try:
+            reply = _with_lost_tag(response_text, session_drawn) or response_text
+            spaced = _own_paragraphs(reply)
+        except Exception:  # the hook must never break a reply
+            return None
+        return spaced if spaced != response_text else None
     if not TAG.search(response_text):
         return None
     try:
@@ -189,3 +195,27 @@ def _with_lost_tag(reply: str, drawn_ids: list[str]) -> str | None:
     if not drawn_ids or any(f'::blocks{{id="{block_id}"}}' in reply for block_id in drawn_ids):
         return None
     return reply.rstrip() + f'\n\n::blocks{{id="{drawn_ids[-1]}"}}'
+
+
+def _own_paragraphs(reply: str) -> str:
+    """The reply with every tag line standing as its own paragraph. Markdown joins neighbouring lines into one
+    paragraph, and a tag inside a paragraph shows as text: two boards' tags on adjacent lines drew neither board.
+    Lines inside a ``` code block are left as they are.
+
+    'Here:\n::blocks{id="aaaa1111"}\n::blocks{id="bbbb2222"}'
+      → 'Here:\n\n::blocks{id="aaaa1111"}\n\n::blocks{id="bbbb2222"}'
+    'Here:\n\n::blocks{id="aaaa1111"}\n\nDone.' → unchanged
+    """
+    out: list[str] = []
+    fenced = False
+    after_tag = False
+    for line in reply.split("\n"):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        is_tag = not fenced and TAG.match(line) is not None
+        if (is_tag or after_tag) and line.strip() and out and out[-1].strip():
+            out.append("")
+        out.append(line)
+        after_tag = is_tag
+    return "\n".join(out)
+

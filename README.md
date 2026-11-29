@@ -53,8 +53,8 @@ https://github.com/user-attachments/assets/5b274da9-b756-4bb6-be72-9a5427fadc0d
 ## 🆕 New in 0.4
 
 - **Boards you keep working on.** Ask "add Medicines to that checklist" or "put the chart on top", and the board
-  updates in place. Earlier versions stay one click away, and your ticks, answers and slider positions survive every
-  edit.
+  updates in place. Earlier versions stay one click away, and your ticks, answers and slider positions survive changes
+  to the rest of the board.
 - **Full screen and export.** Open any board across the whole window, and save a chart as a PNG, a table as a CSV
   or the whole board as Markdown.
 - **Follow-up suggestions** you send with one tap, and **tables whose rows you tick** and send to the chat.

@@ -11,8 +11,9 @@ The biggest release so far, and most of it was built by contributors. Thank you,
 - **Ask for a change and the board updates in place** (#55): "add Medicines to that checklist", "put the chart on
   top". The same board keeps drawing, now in its latest version, and earlier versions stay one click away. Boards
   can link to each other, too.
-- **Your own answers stay.** Ticks, sent forms, sliders, tabs and drafts belong to the board, so they survive every
-  edit and every reopen. A board reopened after a save picks up the ticks saved since (#91).
+- **Your own answers stay.** Ticks, sent forms, sliders, tabs and drafts belong to the board, so they survive
+  changes to the rest of the board and every reopen. Editing a checklist's own items still starts its ticks afresh.
+  A board reopened after a save picks up the ticks saved since (#91).
 - **Place a block left, center or right** (#54), one block at a time or the whole board at once. A board that asks
   for nothing draws exactly as before.
 - **Kept sidebar pages that refresh themselves show a Live badge** (#71).

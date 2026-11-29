@@ -505,8 +505,8 @@ Built by [Sagar Mainkar](https://github.com/sagarmainkar), with Claude as a pair
 image-tool photos, tick-and-send tables and the eval prompts),
 [@leosgarza](https://github.com/leosgarza) (boards you keep working on, placement, full screen, follow-up suggestions
 and export),
-[@phild4747](https://github.com/phild4747) (better explanations and comparisons, and saved ticks on reopened boards) and
-[@GeorgeChaparov](https://github.com/GeorgeChaparov) (found the empty boards on llama.cpp).
+[@phild4747](https://github.com/phild4747) (better explanations and comparisons, and saved ticks on reopened boards).
+And thanks to everyone who reported an issue, among them [@GeorgeChaparov](https://github.com/GeorgeChaparov) (#86).
 
 And to the people who made 0.3 better:
 [@apoapostolov](https://github.com/apoapostolov) (found and fixed price charts on Windows),

@@ -106,7 +106,8 @@ The biggest release so far, and most of it was built by contributors. Thank you,
 - **@leosgarza** for Living Boards, placement, the Live badge, full screen, follow-up suggestions, export, the stray
   tag fix, and the judgment lines.
 - **@phild4747** for the explain and compare recipes, architecture comparisons, and the saved-ticks fix.
-- **@GeorgeChaparov** for finding and pinning down the llama.cpp empty-board bug (#86).
+
+And thank you to everyone who reported an issue, among them @GeorgeChaparov (#86).
 
 ## 0.3.1 — asks before touching your scheduled jobs
 

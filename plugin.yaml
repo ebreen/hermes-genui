@@ -17,9 +17,18 @@ license: MIT
 homepage: https://github.com/sagarmainkar/hermes-genui
 tags: [desktop, generative-ui, charts, dashboards, visualization, photos, markets, recipes, assistant]
 requires_hermes: ">=0.22.5"
-provides_tools: [show_blocks, block_guide, market_history, find_photos, standin_photos, save_recipe, dashboard, board_page, assistant_setup, assistant_items, assistant_open, assistant_inbox, assistant_calendar, assistant_report, assistant_ideas]
+provides_tools: [show_blocks, block_guide, check_render_capability, market_history, find_photos, standin_photos, save_recipe, dashboard, board_page, assistant_setup, assistant_items, assistant_open, assistant_inbox, assistant_calendar, assistant_report, assistant_ideas]
 provides_hooks: [pre_llm_call, post_tool_call, transform_llm_output]
 config_schema:
+  advanced_rendering:
+    type: str
+    default: off
+    label: Advanced rendering
+    description: >-
+      Off keeps the widget block away from the model. On (experimental) checks a model's first widget before it draws
+      and answers in text when the check fails. Meant for small interactive cards, best with the most capable models.
+    # Quoted: YAML 1.1 reads bare off/on as booleans, which the settings form cannot save as strings.
+    choices: ["off", "on"]
   local_only:
     type: bool
     default: false

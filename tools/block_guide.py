@@ -7,12 +7,14 @@ block_guide({"topics": ["widget.state"]}) → that reference, then the same clos
 
 from pathlib import Path
 
+from ..core import advanced
 from ..core.catalog_text import icons_line, spec
 
 # The references a block can point the model at, written out under core/widget_guide. Each file is kept short enough to
 # read in one go; a longer one is cut rather than swelling the reply.
 GUIDE_DIR = Path(__file__).resolve().parent.parent / "core" / "widget_guide"
 TOPIC_FILES = {
+    "widget.recipe": "widget.recipe.md",
     "widget.layout": "widget.layout.md",
     "widget.state": "widget.state.md",
     "widget.collections": "widget.collections.md",
@@ -72,6 +74,10 @@ def block_guide(params: dict, **kwargs) -> str:
     wanted = [_topic_name(name) for name in _as_names(params.get("topics"))]
     if not names and not wanted:
         return ASK
+    # Off: there is no widget to describe, and the next step (show_blocks) would refuse one; say what the setting is
+    # instead of handing the model a reference it cannot use.
+    if advanced.mode() == "off" and (wanted or "widget" in names):
+        return advanced.SWITCH_OFF_PLAIN
     parts: list[str] = []
     for name in names:
         found = spec(name)
@@ -92,7 +98,7 @@ BLOCK_GUIDE_SCHEMA = {
     "name": "block_guide",
     "description": "The fields and an example for each block you'll draw, and the longer references for blocks with "
                    "their own grammar. Call it with their names from the show_blocks menu before calling "
-                   "show_blocks; a widget can also be asked for topics like \"widget.state\".",
+                   "show_blocks; a widget can also be asked for topics like \"widget.recipe\" and \"widget.state\".",
     "parameters": {
         "type": "object",
         "properties": {

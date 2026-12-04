@@ -8,8 +8,12 @@ from conftest import load_plugin_package
 load_plugin_package()
 tools = importlib.import_module("hermes_genui.tools.show_blocks")
 plugin_store = importlib.import_module("hermes_genui.core.store")
+advanced = importlib.import_module("hermes_genui.core.advanced")
 
 TIMELINE = {"type": "timeline", "groups": [{"label": "Day 1", "items": [{"time": "09:00", "title": "Belém Tower"}]}]}
+WIDGET = {"type": "widget", "version": 1, "id": "demo", "title": "Demo", "data": {}, "state": {}, "computed": {},
+          "view": [{"kind": "text", "id": "heading", "text": "Demo"}]}
+BROKEN_WIDGET = {**WIDGET, "view": [{"kind": "text", "text": "Demo"}]}
 
 
 @pytest.fixture
@@ -475,3 +479,82 @@ def test_every_object_list_in_the_schema_stays_open_for_grammar_constrained_serv
     for name, items in lists.items():
         assert items == {"type": "object", "additionalProperties": True}, name
     assert lists["blocks"] is not lists["links"]  # one copy each: a caller changing one list cannot change the others
+# --- the Advanced rendering gate (#64) ----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def gate(tmp_path, monkeypatch):
+    """The setting and a gate root of its own, so a board write and a gate write are easy to tell apart."""
+    settings = {"advanced_rendering": "off"}
+    monkeypatch.setattr(advanced, "_CONFIG", [lambda key, default=None: settings.get(key, default)])
+    monkeypatch.setattr(advanced, "default_root", lambda: tmp_path / "gate")
+    return settings
+
+
+def test_off_refuses_a_widget_and_stores_nothing(store_dir, gate):
+    result = tools.show_blocks({"blocks": [WIDGET]})
+    assert result == advanced.OFF_REFUSAL
+    assert list(store_dir.glob("*.json")) == []
+    assert not (store_dir / "gate" / advanced.GATE_FILE).exists()
+
+
+def test_a_missing_or_invalid_setting_means_off(store_dir, gate):
+    for value in (None, "auto", "sometimes"):
+        gate["advanced_rendering"] = value
+        assert tools.show_blocks({"blocks": [WIDGET]}, model="small-local") == advanced.OFF_REFUSAL
+    assert list(store_dir.glob("*.json")) == []
+    assert advanced.status("small-local") is None
+
+
+def test_off_takes_effect_on_the_next_call_after_switching_from_on(store_dir, gate):
+    gate["advanced_rendering"] = "on"
+    first = tools.show_blocks({"blocks": [WIDGET]}, model="small-local")
+    assert plugin_store.load(stored_id(first), root=store_dir) == [WIDGET]
+    gate["advanced_rendering"] = "off"
+    assert tools.show_blocks({"blocks": [WIDGET]}, model="small-local") == advanced.OFF_REFUSAL
+    assert len(list(store_dir.glob("*.json"))) == 1  # no second board was stored
+
+
+def test_on_refuses_a_malformed_widget_and_records_a_failed_gate(store_dir, gate):
+    gate["advanced_rendering"] = "on"
+    result = tools.show_blocks({"blocks": [BROKEN_WIDGET]}, model="small-local")
+    assert result.startswith("Not drawn.")
+    assert '0.view.0: element needs an id like "heading"' in result
+    assert result.endswith(advanced.GATE_FALLBACK_PLAIN)
+    assert advanced.status("small-local") == "failed"
+    assert list(store_dir.glob("*.json")) == []
+
+
+def test_on_draws_a_valid_widget_and_records_a_pass(store_dir, gate):
+    gate["advanced_rendering"] = "on"
+    result = tools.show_blocks({"blocks": [WIDGET]}, model="small-local")
+    assert result.strip().splitlines()[-1].startswith('::blocks{id="')
+    assert advanced.status("small-local") == "passed"
+    assert plugin_store.load(stored_id(result), root=store_dir) == [WIDGET]
+
+
+def test_on_refuses_the_next_widget_from_a_model_that_failed(store_dir, gate):
+    gate["advanced_rendering"] = "on"
+    advanced.record("small-local", False)
+    result = tools.show_blocks({"blocks": [WIDGET]}, model="small-local")
+    assert result == advanced.GATE_FALLBACK_PLAIN
+    assert list(store_dir.glob("*.json")) == []
+
+
+def test_a_non_widget_board_is_unchanged_and_leaves_the_gate_alone(store_dir, gate):
+    gate["advanced_rendering"] = "on"
+    result = tools.show_blocks({"blocks": [TIMELINE]}, model="small-local")
+    assert plugin_store.load(stored_id(result), root=store_dir) == [TIMELINE]
+    assert advanced.status("small-local") is None
+    assert not (store_dir / "gate" / advanced.GATE_FILE).exists()
+
+
+def test_an_explicit_passed_check_lets_the_first_widget_draw(store_dir, gate):
+    gate["advanced_rendering"] = "on"
+    check = importlib.import_module("hermes_genui.tools.check_render_capability")
+    assert check.check_render_capability({"blocks": [WIDGET]}, model="small-local") == check.PASS_TEXT
+    result = tools.show_blocks({"blocks": [WIDGET]}, model="small-local")
+    assert result.strip().splitlines()[-1].startswith('::blocks{id="')
+    gate_file = store_dir / "gate" / advanced.GATE_FILE
+    record = json.loads(gate_file.read_text(encoding="utf-8"))
+    assert record["models"]["small-local"] == {"status": "passed", "checks": 1}

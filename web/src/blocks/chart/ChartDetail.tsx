@@ -29,6 +29,8 @@ export type Detail = {
 export const KIND_WORDS: Record<ChartKind, string> = {
   line: "Point", bar: "Column", area: "Point", stacked: "Part", hbar: "Row", combo: "Point",
   pie: "Slice", donut: "Slice", scatter: "Point", waterfall: "Step", histogram: "Bin", range: "Span",
+  gauge: "Reading", bullet: "Row", funnel: "Stage", pareto: "Category", radar: "Axis", control: "Reading", bubble: "Bubble",
+  box: "Group", treemap: "Tile",
 };
 
 export function ChartDetail({ detail, onClose }: { detail: Detail; onClose: () => void }) {

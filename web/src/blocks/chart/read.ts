@@ -8,8 +8,9 @@ export type ChartBlock = { type: "chart"; spec: ChartSpec };
 const SCATTER_POINTS = 200;
 
 /**
- * chart: `kind` is line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram or range; any
- * other kind, or none, draws a line.
+ * chart: `kind` is line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram, range, gauge,
+ * bullet, funnel, pareto, radar, control, bubble, box or treemap (also named heatmap); any other kind, or none, draws
+ * a line. The last nine have their own readers or checks below: gauge, box and treemap read their own shapes.
  * Up to 3 series (stacked and area 6, scatter 2, waterfall 1, histogram 1, range 1); a value that isn't a number is a
  * gap (null).
  * Pie and donut: x names the slices and the first series holds their values; zero, negative and missing values are
@@ -46,9 +47,14 @@ const SCATTER_POINTS = 200;
  */
 export function readChart(raw: any, here: Trail): ChartBlock | null {
   const type = chartKind(raw?.kind);
+  if (type === "gauge") return wrap(readGauge(raw, here));
+  if (type === "box") return wrap(readBox(raw, here));
+  if (type === "treemap") return wrap(readTreemap(raw, here));
   const points = type === "scatter" || type === "waterfall";
   const spec = points ? readPoints(raw, type, here) : readSpec(raw);
   if (!spec) return points ? null : here.drop("chart needs x labels and at least one series");  // readPoints said why
+  if (type === "bubble") readNames(raw, spec);
+  if (type === "bullet") readScale(raw, spec);
   return { type: "chart", spec };
 }
 
@@ -123,6 +129,103 @@ function readPoints(d: any, type: "scatter" | "waterfall", here: Trail): ChartSp
   if (waterfallBars(points).every((bar) => bar === null)) return here.drop("waterfall needs a point with a value or a total");
   const x = points.map((p, i) => p.label ?? (p.total ? `Total ${i + 1}` : `Step ${i + 1}`));
   return specOf(d, type, x, series, d.unit);
+}
+
+/**
+ * A gauge: one series holding one number, and optional min, max, target and bands. There is no x axis, so a gauge
+ * without its number is dropped like a chart without a series.
+ *   {type: "chart", kind: "gauge", series: [{data: [68]}], min: 0, max: 100, target: 75}
+ *   → spec {type: "gauge", x: [], series: [{data: [68]}], min: 0, max: 100, target: 75}
+ */
+function readGauge(d: any, here: Trail): ChartSpec | null {
+  const rawSeries = Array.isArray(d.series) ? d.series : [];
+  const first = rawSeries[0] && typeof rawSeries[0] === "object" ? rawSeries[0] : null;
+  const data = first && Array.isArray(first.data) ? first.data : null;
+  const value = data ? data.map((v: unknown) => num(v)).find((v: number | null) => v !== null) ?? null : null;
+  if (value === null) return here.drop("a gauge needs one number");
+  const spec = specOf(d, "gauge", [], [{ data: [value] }], d.unit);
+  readScale(d, spec);
+  return spec;
+}
+
+/**
+ * A box plot: one series per group (up to 8), each holding that group's raw numbers; x labels name the groups (a
+ * series' own name stands in when it has one). A group with no number is dropped; no groups at all drops the block.
+ *   {type: "chart", kind: "box", x: ["A"], series: [{name: "A", data: [1, 2, 3]}]} → one group, three values
+ */
+function readBox(d: any, here: Trail): ChartSpec | null {
+  const rawSeries = Array.isArray(d.series) ? d.series : [];
+  const labels: string[] = Array.isArray(d.x) ? d.x.map(String) : [];
+  const groups = rawSeries
+    .filter((s: any) => s && Array.isArray(s.data))
+    .map((s: any, k: number) => ({ name: typeof s.name === "string" ? s.name : undefined,
+      data: s.data.map((v: unknown) => num(v)).filter((v: number | null): v is number => v !== null),
+      label: labels[k] }))
+    .filter((g: any) => g.data.length)
+    .slice(0, maxSeries("box"));
+  if (!groups.length) return here.drop("a box plot needs a group with numbers");
+  return specOf(d, "box", groups.map((g: any, k: number) => g.label ?? g.name ?? `Group ${k + 1}`),
+    groups.map((g: any) => ({ name: g.name, data: g.data })), d.unit);
+}
+
+/**
+ * A treemap, which a heatmap is the same thing as: tile size from `series[0]` (the weight), colour from `change`, one
+ * signed move per x label — green for up, red for down, deeper for the bigger move. With no weight the size is the
+ * absolute move. Written as kind "heatmap" with a signed first series and no `change`, that series IS the change.
+ *   {kind: "heatmap", x: ["IT", "Banks"], series: [{data: [30, 40]}], change: [1.8, -2.3]}
+ *   → spec {type: "treemap", series: [{data: [30, 40]}], change: [1.8, -2.3], changeUnit: "%"}
+ *   {kind: "treemap", x: ["A", "B"], change: [-4, 1]} → sized by the move: series[0].data [4, 1], sizeBy "move"
+ * No plain tile is drawn for a weight that is zero, negative or unknown; no usable size at all drops the block.
+ */
+function readTreemap(d: any, here: Trail): ChartSpec | null {
+  const x: string[] = Array.isArray(d.x) ? d.x.map(String) : [];
+  if (!x.length) return here.drop("a treemap needs x labels");
+  const rawSeries = Array.isArray(d.series) ? d.series : [];
+  const first = rawSeries.find((s: any) => s && Array.isArray(s.data));
+  let weights: (number | null)[] | null = x.map((_, i) => num(first?.data?.[i]));
+  let change: (number | null)[] | null = Array.isArray(d.change) ? x.map((_, i) => num(d.change[i])) : null;
+  if (change && !change.some((v) => v !== null)) change = null;
+  const named = String(d.kind ?? "").toLowerCase().replace(/[\s_-]/g, "") === "heatmap";
+  if (!change && named && weights.some((v) => v !== null && v < 0)) {
+    change = weights;                       // a signed series under the heatmap name is the move itself
+    weights = null;
+  }
+  let sizeBy: "move" | undefined;
+  if (change && !(weights && weights.some((v) => v !== null && v > 0))) {
+    weights = change.map((v) => (v === null ? null : Math.abs(v)));
+    sizeBy = "move";
+  }
+  if (!weights || !weights.some((v) => v !== null && v > 0)) return here.drop("a treemap needs a positive size or a change");
+  const spec = specOf(d, "treemap", x, [{ name: typeof first?.name === "string" ? first.name : undefined, data: weights }], d.unit);
+  if (change) {
+    spec.change = change;
+    spec.changeUnit = typeof d.changeUnit === "string" ? d.changeUnit : sizeBy && typeof d.unit === "string" ? d.unit : "%";
+    if (sizeBy) spec.sizeBy = sizeBy;
+  }
+  return spec;
+}
+
+/** A bubble's optional names, one per x label (an x of words names them already). */
+function readNames(d: any, spec: ChartSpec): void {
+  if (!Array.isArray(d.labels)) return;
+  const names = spec.x.map((_, i) => caption(d.labels[i], 40) ?? "");
+  if (names.some(Boolean)) spec.labels = names;
+}
+
+function wrap(spec: ChartSpec | null): ChartBlock | null {
+  return spec ? { type: "chart", spec } : null;
+}
+
+/** The scale a gauge reads against: numeric ends, a numeric target, and the bands behind the track. */
+function readScale(d: any, spec: ChartSpec): void {
+  for (const key of ["min", "max", "target"] as const) {
+    const value = num(d[key]);
+    if (value !== null) spec[key] = value;
+  }
+  if (Array.isArray(d.bands)) {
+    const bands = d.bands.map((b: unknown) => num(b)).filter((b: number | null): b is number => b !== null);
+    if (bands.length) spec.bands = bands;
+  }
 }
 
 function specOf(d: any, type: ChartKind, x: (string | number)[], series: ChartSeries[], unit: unknown): ChartSpec {

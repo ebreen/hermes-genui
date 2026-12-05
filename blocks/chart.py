@@ -1,13 +1,17 @@
-"""chart: line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram or range."""
+"""chart: line, bar, area, stacked, hbar, combo, pie, donut, scatter, waterfall, histogram, range, gauge, bullet,
+funnel, pareto, radar, control, bubble, box or treemap."""
 
 import re
 
 from .common import change_chip, fmt_num, is_number, safe_text, short_text
 
 CHART_KINDS = ("line", "bar", "area", "stacked", "hbar", "combo", "pie", "donut",
-               "scatter", "waterfall", "histogram", "range")
+               "scatter", "waterfall", "histogram", "range", "gauge", "bullet", "funnel", "pareto",
+               "radar", "control", "bubble", "box", "treemap")
 KIND_ALIASES = {"doughnut": "donut", "stackedbar": "stacked", "horizontalbar": "hbar", "barh": "hbar",
-                "hist": "histogram", "rangebar": "range", "floatingbar": "range"}
+                "hist": "histogram", "rangebar": "range", "floatingbar": "range",
+                "dial": "gauge", "speedometer": "gauge", "bulletgraph": "bullet",
+                "heatmap": "treemap"}
 SCATTER_POINTS = 200   # a scatter series's cap, the same one the web reader keeps
 MAX_LABEL = 40         # a point's name, as the web reader keeps it
 
@@ -107,6 +111,12 @@ def check_chart(block: dict, path: str) -> list[tuple[str, str]]:
         return _check_scatter(block, path)
     if kind == "waterfall":
         return _check_waterfall(block, path)
+    if kind == "gauge":
+        return _check_gauge(block, path)
+    if kind == "box":
+        return _check_box(block, path)
+    if kind == "treemap":
+        return _check_treemap(block, path)
     if kind == "range":
         x, series, point_problems = _range_points(block, x, series, path)
         if point_problems:
@@ -115,7 +125,8 @@ def check_chart(block: dict, path: str) -> list[tuple[str, str]]:
         return [(path, "chart needs x labels")]
     if not isinstance(series, list) or not series:
         return [(path, "chart needs 1-6 series")]
-    most = 1 if kind in ("histogram", "range") else 6 if kind in ("stacked", "area") else 3
+    most = 1 if kind in ("histogram", "range", "funnel", "pareto", "control", "treemap") \
+        else 6 if kind in ("stacked", "area") else 2 if kind in ("bullet", "bubble") else 3
     if len(series) > most:
         return [(path, _limit(kind, most))]
     problems = []
@@ -148,6 +159,12 @@ def check_chart(block: dict, path: str) -> list[tuple[str, str]]:
             return [(path, "a histogram needs a count above zero")]
     if kind in ("pie", "donut") and not any(v > 0 for v in numbers):
         return [(path, f"a {kind} needs at least one positive value")]
+    if kind == "bubble" and block.get("labels") is not None:
+        names = block["labels"]
+        if not isinstance(names, list) or not all(v is None or isinstance(v, str) for v in names):
+            return [(path, "labels must be names (text)")]
+        if len(names) != len(x):
+            return [(path, f"labels has {len(names)} names but x has {len(x)} labels")]
     return _check_tone(block, kind, len(series), path) + _check_controls(block, kind, path)
 
 
@@ -496,7 +513,7 @@ def text_chart(block: dict) -> str:
         has_points = isinstance(first.get("points"), list)
         if not has_points and not (kind == "range" and _has_window_arrays(first)):
             series = [{**first, "points": block["points"]}, *series[1:]]
-    if not series:
+    if not series and not (kind == "treemap" and isinstance(block.get("change"), list)):
         return ""
     title = safe_text(block.get("title"), 80)
     if kind == "range":
@@ -515,6 +532,22 @@ def text_chart(block: dict) -> str:
         body = _scatter_line(series, title)
     elif kind == "waterfall":
         body = _waterfall_line(series[0])
+    elif kind == "gauge":
+        body = _gauge_line(block, series[0])
+    elif kind == "bullet":
+        body = _bullet_line(block, series)
+    elif kind in ("funnel", "pareto"):
+        body = _steps_list_line(block, series[0])
+    elif kind == "radar":
+        body = _radar_line(series)
+    elif kind == "control":
+        body = _control_line(block, series[0])
+    elif kind == "bubble":
+        body = _bubble_line(block, series)
+    elif kind == "box":
+        body = _box_line(block, series)
+    elif kind == "treemap":
+        body = _treemap_line(block, series[0] if series else None)
     else:
         body = "; ".join(line for line in (_series_line(s, block.get("x") or []) for s in series[:6]) if line)
     if not body:
@@ -524,3 +557,245 @@ def text_chart(block: dict) -> str:
     line = f"{head}: {body}"
     caveat = safe_text(block.get("caveat"), 120)
     return f"{line}\n_{caveat}_" if caveat else line
+
+
+def _check_gauge(block: dict, path: str) -> list[tuple[str, str]]:
+    """A gauge: one series holding one number, optional numeric min/max/target, and max above min.
+
+    {"series": [{"data": [68]}], "min": 0, "max": 100, "target": 75} → []
+    {"series": [{"data": ["x"]}]} → [(".series.0", "a gauge needs one number")]
+    """
+    series = block.get("series")
+    if not isinstance(series, list) or len(series) != 1:
+        return [(path, "a gauge takes one series")]
+    data = series[0].get("data") if isinstance(series[0], dict) else None
+    if not isinstance(data, list) or not data:
+        return [(f"{path}.series.0", "series needs a data list")]
+    if not is_number(data[0]):
+        return [(f"{path}.series.0", "a gauge needs one number")]
+    problems: list[tuple[str, str]] = []
+    for key in ("min", "max", "target"):
+        if key in block and not is_number(block[key]):
+            problems.append((path, f"{key} must be a number"))
+    mn, mx = block.get("min"), block.get("max")
+    if is_number(mn) and is_number(mx) and mx <= mn:
+        problems.append((path, "max must be greater than min"))
+    return problems
+
+
+def _gauge_line(block: dict, series: dict) -> str:
+    """The one reading, with its unit and its target when one was given:
+    {"data": [68], "target": 75} → "68 (target 75)"."""
+    data = series.get("data") or []
+    value = data[0] if data else None
+    if not is_number(value):
+        return ""
+    unit = safe_text(block.get("unit"), 20)
+    reading = fmt_num(value) + ("%" if unit == "%" else (f" {unit}" if unit else ""))
+    # The scale the reading sits on: the same number read on 0-100 and on 90-100 means different things.
+    lo, hi = block.get("min"), block.get("max")
+    if is_number(lo) and is_number(hi) and hi > lo:
+        reading += f" of {fmt_num(lo)}-{fmt_num(hi)}"
+    target = block.get("target")
+    if is_number(target):
+        reading += f" (target {fmt_num(target)})"
+    return reading
+
+
+def _bullet_line(block: dict, series: list) -> str:
+    """Each row as "label actual/target", or just the actual when no target series was given."""
+    x = block.get("x") if isinstance(block.get("x"), list) else []
+    actual = series[0].get("data") if series and isinstance(series[0], dict) else []
+    targets = series[1].get("data") if len(series) > 1 and isinstance(series[1], dict) else []
+    cells: list[str] = []
+    for i, label in enumerate(x):
+        seg = safe_text(label)
+        v = actual[i] if i < len(actual) else None
+        t = targets[i] if i < len(targets) else None
+        if is_number(v):
+            seg += f" {fmt_num(v)}"
+        if is_number(t):
+            seg += f"/{fmt_num(t)}"
+        if seg:
+            cells.append(seg)
+    return " · ".join(cells)
+
+
+def _named_heatmap(block: dict) -> bool:
+    """Whether the board wrote the kind as "heatmap" (any case, spaces, dashes or underscores)."""
+    name = block.get("kind")
+    return isinstance(name, str) and "".join(ch for ch in name.lower() if ch not in " _-") == "heatmap"
+
+
+def _check_treemap(block: dict, path: str) -> list[tuple[str, str]]:
+    """A treemap, which a heatmap is the same thing as: tile size from one series of weights, colour from `change`, one
+    signed move per x label (null for none). The weights may be left out, and then the size is the absolute move; a
+    signed series written under the name "heatmap" with no `change` is itself the change.
+
+    {"kind": "heatmap", "x": ["IT", "Banks"], "series": [{"data": [30, 40]}], "change": [1.8, -2.3]} → []
+    {"kind": "treemap", "x": ["A", "B"], "change": [0, 0]}
+      → [("0", "a treemap needs at least one positive value or a change")]
+    change of 1 value for 2 labels → [("0", "change has 1 values but x has 2 labels")]
+    """
+    x = block.get("x")
+    if not isinstance(x, list) or not x:
+        return [(path, "chart needs x labels")]
+    series = block.get("series")
+    data = None
+    if isinstance(series, list) and len(series) > 1:
+        return [(path, _limit("treemap", 1))]
+    if isinstance(series, list) and series:
+        data = series[0].get("data") if isinstance(series[0], dict) else None
+        if not isinstance(data, list):
+            return [(f"{path}.series.0", "series needs a data list")]
+        if len(data) != len(x):
+            return [(f"{path}.series.0", f"data has {len(data)} values but x has {len(x)} labels")]
+        if not all(v is None or is_number(v) for v in data):
+            return [(f"{path}.series.0", "data must be numbers (null for a gap)")]
+    change = block.get("change")
+    if change is not None:
+        if not isinstance(change, list):
+            return [(path, "change must be numbers (null for none)")]
+        if len(change) != len(x):
+            return [(path, f"change has {len(change)} values but x has {len(x)} labels")]
+        if not all(v is None or is_number(v) for v in change):
+            return [(path, "change must be numbers (null for none)")]
+    weights = [v for v in (data or []) if is_number(v)]
+    moves = [v for v in (change or []) if is_number(v) and v != 0]
+    signed_series = change is None and _named_heatmap(block) and any(v < 0 for v in weights)
+    if not (any(v > 0 for v in weights) or moves or signed_series):
+        either = " or a change" if data is None or change is not None else ""
+        return [(path, f"a treemap needs at least one positive value{either}")]
+    return _check_tone(block, "treemap", 1, path) + _check_controls(block, "treemap", path)
+
+
+def _check_box(block: dict, path: str) -> list[tuple[str, str]]:
+    """A box plot: 1-8 groups, each a series whose data list holds that group's raw numbers.
+
+    {"series": [{"name": "A", "data": [1, 2, 3]}, {"name": "B", "data": [2, 4]}]} → []
+    {"series": [{"name": "A", "data": ["x"]}]} → [(".series.0", "group data must be numbers")]
+    """
+    series = block.get("series")
+    if not isinstance(series, list) or not 1 <= len(series) <= 8:
+        return [(path, "a box plot takes 1-8 groups")]
+    problems: list[tuple[str, str]] = []
+    for i, s in enumerate(series):
+        data = s.get("data") if isinstance(s, dict) else None
+        if not isinstance(data, list) or not data:
+            problems.append((f"{path}.series.{i}", "group needs a data list"))
+        elif not all(is_number(v) for v in data):
+            problems.append((f"{path}.series.{i}", "group data must be numbers"))
+    return problems
+
+
+def _box_line(block: dict, series: list) -> str:
+    """Each group's median, named by its series (then by its x label): "Alpha median 3 · Beta median 3"."""
+    parts: list[str] = []
+    xs = block.get("x") if isinstance(block.get("x"), list) else []
+    for i, s in enumerate(series[:8]):
+        vals = sorted(v for v in (s.get("data") or []) if is_number(v))
+        if not vals:
+            continue
+        med = vals[len(vals) // 2] if len(vals) % 2 else (vals[len(vals) // 2 - 1] + vals[len(vals) // 2]) / 2
+        label = safe_text(s.get("name")) or (safe_text(xs[i]) if i < len(xs) else "") or "Group"
+        parts.append(f"{label} median {fmt_num(med)}")
+    return " · ".join(parts)
+
+
+def _steps_list_line(block: dict, series: dict) -> str:
+    """A funnel's or a pareto's stages in order: "Visit 1,200 · Signup 300"."""
+    cells: list[str] = []
+    for label, v in zip(block.get("x") or [], series.get("data") or []):
+        if is_number(v):
+            cells.append(f"{safe_text(label)} {fmt_num(v)}")
+    return " · ".join(cells)
+
+
+def _radar_line(series: list) -> str:
+    """Each series by name with its values: "Now 6 / 4; Goal 9 / 8"."""
+    return "; ".join(
+        f"{safe_text(s.get('name')) or 'Series'} "
+        + " / ".join(fmt_num(v) for v in (s.get("data") or []) if is_number(v))
+        for s in series[:3]
+    )
+
+
+def _control_line(block: dict, series: dict) -> str:
+    """A control chart's centre and count, how many readings sit outside the 3-sigma limits, and which (by their x
+    label, three at most): "mean 11.5, n 20, 1 outside the limits (W20)"."""
+    data = series.get("data") or []
+    vals = [v for v in data if is_number(v)]
+    if not vals:
+        return ""
+    mean = sum(vals) / len(vals)
+    sd = (sum((v - mean) ** 2 for v in vals) / len(vals)) ** 0.5
+    xs = block.get("x") if isinstance(block.get("x"), list) else []
+    out = [i for i, v in enumerate(data) if is_number(v) and sd > 0 and (v > mean + 3 * sd or v < mean - 3 * sd)]
+    if not out:
+        return f"mean {fmt_num(mean)}, n {len(vals)}, within the limits"
+    names = [safe_text(xs[i]) if i < len(xs) else f"#{i + 1}" for i in out]
+    more = f" and {len(names) - 3} more" if len(names) > 3 else ""
+    return f"mean {fmt_num(mean)}, n {len(vals)}, {len(out)} outside the limits ({', '.join(names[:3])}{more})"
+
+
+def _points_line(series: dict) -> str:
+    """One bubble series, spread rather than trend: {"name": "Samples", "data": [10, 14, 12]}
+    → "Samples 3 points, y 10 → 14"."""
+    data = [v for v in series.get("data", []) if is_number(v)]
+    if not data:
+        return ""
+    name = safe_text(series.get("name"))
+    line = f"{name} " if name else ""
+    return f"{line}{len(data)} points, y {fmt_num(min(data))} → {fmt_num(max(data))}"
+
+
+def _bubble_line(block: dict, series: list) -> str:
+    """The first series as points and its y range, with the points' names when there are some (`labels`, else a
+    non-numeric x); the second series is each bubble's size, not a reading."""
+    line = "; ".join(line for line in (_points_line(s) for s in series[:1]) if line)
+    xs = block.get("x") if isinstance(block.get("x"), list) else []
+    labels = block.get("labels") if isinstance(block.get("labels"), list) else []
+    names = [safe_text(n) for n in labels if isinstance(n, str) and safe_text(n)]
+    if not names and xs and not all(is_number(v) or (isinstance(v, str) and _looks_numeric(v)) for v in xs):
+        names = [safe_text(v) for v in xs if safe_text(v)]
+    return f"{line} ({', '.join(names[:6])})" if line and names else line
+
+
+def _looks_numeric(text: str) -> bool:
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _move(v: float, unit: str) -> str:
+    """A move with its sign kept: 1.8 → "+1.8%", -2.3 → "-2.3%", 0 → "0%"."""
+    word = fmt_num(abs(v)) + unit
+    return f"+{word}" if v > 0 else f"-{word}" if v < 0 else word
+
+
+def _treemap_line(block: dict, series: dict | None) -> str:
+    """The parts with an area, largest first, with each one's share and its signed change when there is one:
+    "Rent 30 (100%)", "Banks 40 (40%) -2.3%". With no weight the size is the absolute move: "Banks -2.3%"."""
+    x = block.get("x") or []
+    data = (series or {}).get("data") or []
+    change = block.get("change") if isinstance(block.get("change"), list) else None
+    if change is None and _named_heatmap(block) and any(is_number(v) and v < 0 for v in data):
+        change, data = data, []   # a signed series under the heatmap name is the change itself
+    unit = block.get("changeUnit") if isinstance(block.get("changeUnit"), str) else "%"
+    rows = []
+    for i, label in enumerate(x):
+        w = data[i] if i < len(data) and is_number(data[i]) and data[i] > 0 else None
+        c = change[i] if change and i < len(change) and is_number(change[i]) else None
+        rows.append((safe_text(label), w, c))
+    if any(w is not None for _, w, _ in rows):
+        rows = [r for r in rows if r[1] is not None]
+        total = sum(w for _, w, _ in rows) or 1
+        rows.sort(key=lambda r: r[1], reverse=True)
+        cells = [f"{label} {fmt_num(w)} ({round(w / total * 100)}%)" + (f" {_move(c, unit)}" if c is not None else "")
+                 for label, w, c in rows[:8]]
+    else:
+        moves = sorted((r for r in rows if r[2] is not None and r[2] != 0), key=lambda r: abs(r[2]), reverse=True)
+        cells = [f"{label} {_move(c, unit)}" for label, _, c in moves[:8]]
+    return " · ".join(cells)

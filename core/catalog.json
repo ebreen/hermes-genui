@@ -38,7 +38,7 @@
    "kind": "chart",
    "for": "A trend, a comparison, or parts of a whole.",
    "use_when": "line: trends. bar: periods or items; bars turn sideways for long labels or rankings; time stays upright. hbar: rankings, 2-5 named items. donut, pie: parts of a whole, 3-7 parts. stacked: parts of a total over time. area: growth that builds up. combo: two measures. 2-3 items on several metrics: a table, not a chart each. scatter: two measures. waterfall: steps to a total. histogram: a distribution. range: a low-to-high band with a dot for now.",
-   "fields": "kind. title. x: labels. series: [{name, data: numbers, null=gap}], 1-3 (stacked/area 6; pie/donut 1; histogram/range 1). combo: first bars, rest lines; another unit gets a right axis. stepped holds the line at each value. sortDesc ranks bars by the first series. height 120-480. unit: \"%\", \"₹Cr\", \"$M\" or word. tone: \"change\" colours a line. caveat ≤120: a data limit. xLabel/yLabel ≤40: name axes. source: site. scatter: points [{x, y, label}], ≤2 series, ≤200 points. waterfall: points [{label, value, total: true}], null breaks. histogram: bins in x, counts in data, null draws no column. range: points [{label, low, high, now}], one series.",
+   "fields": "kind. title. x: labels. series: [{name, data: numbers, null=gap}], 1-3 (stacked/area 6; pie/donut 1; histogram/range 1). combo: first bars, rest lines; another unit gets a right axis. stepped holds the line at each value. sortDesc ranks bars by the first series. height 120-480. unit: \"%\", \"₹Cr\", \"$M\" or word. tone: \"change\" colours a line. caveat ≤120: a data limit. xLabel/yLabel ≤40: name axes. source: site. scatter: points [{x, y, label}], ≤2 series, ≤200 points. waterfall: points [{label, value, total: true}], null breaks. histogram: bins in x, counts in data, null draws no column. range: points [{label, low, high, now}], one series. More kinds, each with its own spec from block_guide: gauge, bullet, funnel, pareto, radar, control, bubble, box, treemap (also named heatmap).",
    "example": {
     "type": "chart",
     "kind": "bar",
@@ -338,7 +338,7 @@
   {
    "kind": "heatmap",
    "for": "A grid of cells shaded by value.",
-   "use_when": "Sectors by quarter, habits by weekday.",
+   "use_when": "Sectors by quarter, habits by weekday. Tiles sized by weight and coloured by change: chart treemap.",
    "fields": "title. rows, cols: ≤12 labels each. values: a list per row. unit. scale: diverging (default with a value < 0) | sequential.",
    "example": {
     "type": "heatmap",
@@ -1048,6 +1048,272 @@
     "type": "bar",
     "label": "Budget used",
     "value": 62
+   }
+  }
+ ],
+ "chart_kinds": [
+  {
+   "kind": "gauge",
+   "fields": "title. series: [{data: [value]}] (one number). min (default 0), max (default 100), target: a goal mark. bands: range ends worst to best, drawn as quiet bands. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "gauge",
+    "title": "Uptime",
+    "unit": "%",
+    "series": [
+     {
+      "data": [
+       68
+      ]
+     }
+    ],
+    "min": 0,
+    "max": 100,
+    "target": 75
+   }
+  },
+  {
+   "kind": "bullet",
+   "fields": "title. x: row labels. series: [{name, data: actual}, {name, data: target}] (target optional), one shared scale. bands: range ends. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "bullet",
+    "title": "Load",
+    "x": [
+     "CPU",
+     "RAM"
+    ],
+    "unit": "%",
+    "series": [
+     {
+      "name": "Used",
+      "data": [
+       68,
+       40
+      ]
+     },
+     {
+      "name": "Limit",
+      "data": [
+       80,
+       80
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "funnel",
+   "fields": "title. x: stage labels in order. series: 1, [{data: counts}] (a null stage is skipped). The step conversion is drawn. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "funnel",
+    "title": "Signup",
+    "x": [
+     "Visits",
+     "Signups",
+     "Paid"
+    ],
+    "series": [
+     {
+      "name": "People",
+      "data": [
+       1000,
+       200,
+       40
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "pareto",
+   "fields": "title. x: category names. series: 1, [{data: counts}]; sorted largest first, with the running share. Zero and negative values are dropped. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "pareto",
+    "title": "Defects",
+    "x": [
+     "Scratch",
+     "Dent",
+     "Crack",
+     "Other"
+    ],
+    "series": [
+     {
+      "name": "Count",
+      "data": [
+       50,
+       30,
+       12,
+       8
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "radar",
+   "fields": "title. x: the axes (3-8 read best). series: 1-3, [{name, data: one value per axis}], all on one scale. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "radar",
+    "title": "Fit",
+    "x": [
+     "Speed",
+     "Cost",
+     "Quality",
+     "Safety"
+    ],
+    "series": [
+     {
+      "name": "Now",
+      "data": [
+       6,
+       4,
+       8,
+       5
+      ]
+     },
+     {
+      "name": "Goal",
+      "data": [
+       9,
+       8,
+       9,
+       9
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "control",
+   "fields": "title. x: time labels. series: 1, [{data: measurements in time order}]. Draws the mean and 3-sigma limits and marks any reading outside them. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "control",
+    "title": "Cycle time",
+    "unit": "d",
+    "x": [
+     "W1",
+     "W2",
+     "W3",
+     "W4",
+     "W5"
+    ],
+    "series": [
+     {
+      "name": "Days",
+      "data": [
+       10,
+       11,
+       9,
+       10,
+       10
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "bubble",
+   "fields": "title. x: numbers place the dots (words are spaced evenly and name them). labels: [names], one per x. series: [{name, data: y}, {name, data: bubble size}] (size optional). xLabel/yLabel name the axes. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "bubble",
+    "title": "Deals",
+    "x": [
+     1,
+     5,
+     9
+    ],
+    "labels": [
+     "Alpha",
+     "Beta",
+     "Gamma"
+    ],
+    "series": [
+     {
+      "name": "Margin %",
+      "data": [
+       10,
+       30,
+       20
+      ]
+     },
+     {
+      "name": "Revenue",
+      "data": [
+       5,
+       100,
+       40
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "box",
+   "fields": "title. series: one per group (1-8), [{name, data: that group's raw numbers}]; x labels optional (a series name stands in). Draws median, quartiles, whiskers and a value scale. unit.",
+   "example": {
+    "type": "chart",
+    "kind": "box",
+    "title": "Latency",
+    "unit": "ms",
+    "x": [
+     "A",
+     "B"
+    ],
+    "series": [
+     {
+      "data": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       9
+      ]
+     },
+     {
+      "data": [
+       4,
+       5,
+       6,
+       7
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "treemap",
+   "fields": "title. x: part names. series: 1, [{data: sizes}] (weights; zero or negative are dropped). change: [signed move per x, null for none] makes it a heatmap (kind \"heatmap\" means the same): green up, red down, deeper for the bigger move, sign kept in the labels. With change and no series the size is the absolute move. changeUnit (default \"%\"). unit.",
+   "example": {
+    "type": "chart",
+    "kind": "heatmap",
+    "title": "Sectors, today",
+    "x": [
+     "IT",
+     "Banks",
+     "Auto"
+    ],
+    "series": [
+     {
+      "name": "Weight %",
+      "data": [
+       30,
+       40,
+       20
+      ]
+     }
+    ],
+    "change": [
+     1.8,
+     -2.3,
+     0.2
+    ]
    }
   }
  ]

@@ -26,8 +26,22 @@ def spec(kind: str) -> str | None:
     catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     entry = next((e for e in catalog["blocks"] if e["kind"] == kind), None)
     if entry is None:
-        return None
+        return chart_kind_spec(kind, catalog)
     return f'{kind}: write {{"type": "{kind}", ...}}. Fields: {entry['fields']}\nExample: {_example(entry)}'
+
+
+def chart_kind_spec(kind: str, catalog: dict | None = None) -> str | None:
+    """How to write one of the chart kinds that have a spec of their own (gauge, funnel, treemap ...): asked for by name
+    from block_guide, so the chart block's own spec and the always-on menu stay short. None for any other name.
+
+    chart_kind_spec("gauge") → 'gauge (a chart kind): write {"type": "chart", "kind": "gauge", ...}. Fields: ...'
+    """
+    catalog = catalog or json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    entry = next((e for e in catalog.get("chart_kinds", []) if e["kind"] == kind), None)
+    if entry is None:
+        return None
+    head = f'{kind} (a chart kind): write {{"type": "chart", "kind": "{kind}", ...}}.'
+    return f'{head} Fields: {entry["fields"]}\nExample: {_example(entry)}'
 
 
 def icons_line() -> str:

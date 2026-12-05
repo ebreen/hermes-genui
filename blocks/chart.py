@@ -360,25 +360,6 @@ def _series_line(series: dict, labels: list) -> str:
     return line
 
 
-def _slices_note(block: dict, x: list) -> str:
-    """The words in a donut's middle and the slice it lights, kept for a reader who cannot see the drawing.
-
-    {"center": {"label": "PLAN", "value": "smooth"}} → " · centre PLAN smooth"
-    {"highlight": 1, "x": ["PLAN", "TRACK"]} → " · highlighted TRACK"
-    """
-    note = ""
-    centre = block.get("center")
-    if isinstance(centre, dict):
-        label = safe_text(centre.get("label"), 40)
-        value = safe_text(centre.get("value"), 40)
-        if label and value:
-            note += f" · centre {label} {value}"
-    highlight = block.get("highlight")
-    if isinstance(highlight, int) and not isinstance(highlight, bool) and 0 <= highlight < len(x):
-        note += f" · highlighted {safe_text(x[highlight], 40)}"
-    return note
-
-
 def _slices(x: list, series: dict, top: int = 4) -> str:
     """A pie or donut as its biggest slices with their shares: "A 50%, B 20%, C 15%, D 10%, +1 more"."""
     data = series.get("data", [])
@@ -592,7 +573,7 @@ def text_chart(block: dict) -> str:
         if isinstance(ns, list):
             series = [s for s in ns if isinstance(s, dict)]
     if kind in ("pie", "donut"):
-        body = _slices(x, series[0]) + _slices_note(block, x)
+        body = _slices(x, series[0])
         if body:
             body += _centre_words(block, x)
     elif kind == "histogram":

@@ -48,3 +48,11 @@ def test_text_says_the_centre_words_and_the_highlighted_slice():
     assert "centre PLAN smooth" in only_centre and "highlighted" not in only_centre
     only_highlight = tf.blocks_as_text([{**DONUT, "highlight": 2}])
     assert "highlighted IMPLEMENT" in only_highlight and "centre" not in only_highlight
+
+
+def test_text_says_the_centre_and_the_highlight_once():
+    """One helper writes these words: the text fallback must not repeat them."""
+    block = {**DONUT, "center": {"label": "PLAN", "value": "smooth"}, "highlight": 1}
+    text = tf.blocks_as_text([block])
+    assert text.count("centre PLAN smooth") == 1
+    assert text.count("highlighted TRACK") == 1

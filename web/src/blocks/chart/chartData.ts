@@ -61,6 +61,9 @@ export type ChartSpec = {
   sizeBy?: "move";
   /** bubble: each bubble's name, parallel to x (x itself names them when it is not numbers). */
   labels?: string[];
+  /** pie, donut: the words in the middle (the drawing's own headline when absent), and the slice to emphasise. */
+  center?: { label: string; value: string };
+  highlight?: number;
 };
 
 // Other names models use for the same kinds, written without spaces, dashes or underscores.

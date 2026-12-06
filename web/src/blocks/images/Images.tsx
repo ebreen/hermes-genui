@@ -1,6 +1,10 @@
 // A strip of real photos, each with its caption and credit. A photo that fails to load (a dead link, a hotlink
 // block) hides itself; when none load the strip disappears. Clicking one opens it full size.
-import { useEffect, useState } from "react";
+// A photo with details (`info`) has an ⓘ in its top-right corner, a button of its own beside the photo's: a click on
+// the photo still opens it large and only the ⓘ opens details, which sit once after the strip (core/info/ItemPeek.tsx).
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
+import { useInfo } from "../../core/info/useInfo";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
 import type { ImagesBlock, Photo } from "./read";
 
@@ -9,50 +13,68 @@ const GRID_FROM = 4; // four or more pictures open a compact grid; no layout fie
 export function Images({ block }: { block: ImagesBlock }) {
   const [failed, setFailed] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Photo | null>(null);
-  const shown = block.images.filter((p) => !failed.has(p.url));
+  // Each photo keeps its place in the block (its id for details), whichever of the others failed to load.
+  const shown = block.images.map((photo, i) => ({ photo, i })).filter(({ photo }) => !failed.has(photo.url));
   if (!shown.length) return null;
   const fail = (url: string) => setFailed((before) => new Set(before).add(url));
   const grid = shown.length >= GRID_FROM;
-  const download = (p: Photo) => (
-    <a className="hb-photo-download" href={p.url} download={p.caption || "photo"} aria-label={`Download ${p.caption ?? "photo"}`}
-       onClick={(e) => e.stopPropagation()}><span aria-hidden="true">↓</span></a>
-  );
 
   return (
     <figure className={grid ? "hb-photos hb-photos-grid" : "hb-photos"}>
       {block.title && <figcaption className="hb-chart-title">{block.title}</figcaption>}
-      <div className="hb-photo-strip">
-        {shown.map((p) => grid ? (
-          <div key={p.url} className="hb-photo">
-            <button type="button" className="hb-photo-open" onClick={() => setOpen(p)} aria-label={p.caption ?? "Open photo"}>
-              <img src={p.url} alt={p.caption ?? ""} loading="lazy" referrerPolicy="no-referrer" onError={() => fail(p.url)} />
-            </button>
-            <div className="hb-photo-text">
-              <button type="button" className="hb-photo-label" onClick={() => setOpen(p)}>
-                {p.caption && <span className="hb-photo-caption">{p.caption}</span>}
-                {p.source && <span className="hb-photo-source">{p.source}</span>}
-              </button>
-              {download(p)}
-            </div>
-          </div>
-        ) : (
-          <div key={p.url} className="hb-photo">
-            <button type="button" className="hb-photo-open" onClick={() => setOpen(p)} aria-label={p.caption ?? "Open photo"}>
-              <img src={p.url} alt={p.caption ?? ""} loading="lazy" referrerPolicy="no-referrer" onError={() => fail(p.url)} />
-              {(p.caption || p.source) && (
-                <span className="hb-photo-text">
-                  {p.caption && <span className="hb-photo-caption">{p.caption}</span>}
-                  {p.source && <span className="hb-photo-source">{p.source}</span>}
-                </span>
-              )}
-            </button>
-            {download(p)}
-          </div>
-        ))}
-      </div>
+      <StripPeeks has={shown.some(({ photo }) => photo.info?.length)}>
+        <div className="hb-photo-strip">
+          {shown.map(({ photo, i }) => (
+            <PhotoCard key={photo.url} photo={photo} grid={grid} id={`images.${i}`} onOpen={() => setOpen(photo)}
+              onFail={() => fail(photo.url)} />
+          ))}
+        </div>
+      </StripPeeks>
       {open && <PhotoOverlay photo={open} onClose={() => setOpen(null)} />}
     </figure>
   );
+}
+
+/** One photo: the picture and its words open it large, the download link downloads it, and, with details, the ⓘ in
+ *  the photo's corner opens them (its peek goes to the strip's one place after it). `id` is the photo's index path
+ *  ("images.2"; useInfo puts the block's slot in front). The same one mark in the strip and in the grid. */
+function PhotoCard({ photo: p, grid, id, onOpen, onFail }: {
+  photo: Photo; grid: boolean; id: string; onOpen: () => void; onFail: () => void;
+}) {
+  const details = useInfo({ info: p.info, title: p.infoTitle ?? p.caption ?? "Photo", id });
+  const card = useRef<HTMLDivElement | null>(null);
+  const download: ReactNode = (
+    <a className="hb-photo-download" href={p.url} download={p.caption || "photo"} aria-label={`Download ${p.caption ?? "photo"}`}
+       onClick={(e) => e.stopPropagation()}><span aria-hidden="true">↓</span></a>
+  );
+  const picture = <img src={p.url} alt={p.caption ?? ""} loading="lazy" referrerPolicy="no-referrer" onError={onFail} />;
+  const words = (
+    <>
+      {p.caption && <span className="hb-photo-caption">{p.caption}</span>}
+      {p.source && <span className="hb-photo-source">{p.source}</span>}
+    </>
+  );
+  const drawn = grid ? (
+    <div ref={card} className={details.has ? "hb-photo hb-photo-info" : "hb-photo"}>
+      <button type="button" className="hb-photo-open" onClick={onOpen} aria-label={p.caption ?? "Open photo"}>{picture}</button>
+      <div className="hb-photo-text">
+        <button type="button" className="hb-photo-label" onClick={onOpen}>{words}</button>
+        {download}
+      </div>
+      {details.mark}
+    </div>
+  ) : (
+    <div ref={card} className={details.has ? "hb-photo hb-photo-info" : "hb-photo"}>
+      <button type="button" className="hb-photo-open" onClick={onOpen} aria-label={p.caption ?? "Open photo"}>
+        {picture}
+        {(p.caption || p.source) && <span className="hb-photo-text">{words}</span>}
+      </button>
+      {download}
+      {details.mark}
+    </div>
+  );
+  if (!details.has) return drawn;
+  return <>{drawn}<ItemPeek peek={details.peek} item={card} /></>;
 }
 
 /** The photo full size, fixed over the window (plugins get no react-dom, so no portal); a click anywhere

@@ -45,3 +45,10 @@
 .hb-cal-week li.is-selected { background: var(--hb-ink); color: var(--hb-surface, #fff); }
 .hb-cal-week li.is-selected b { color: var(--hb-surface, #fff); }
 .hb-cal-week li.is-selected.has-events i { background: var(--hb-surface, #fff); }
+/* An event with details: a tap anywhere on it opens them, the ⓘ follows its name (smaller than elsewhere, with no
+   height of its own, so the pill keeps its size; its centre stays within 2px of where the peek's notch aims), and the
+   open details take the one place after the row (core/info/ItemPeek.tsx). */
+.hb-cal-event-open { cursor: pointer; }
+.hb-cal-event-open > .hb-info-mark { width: 18px; height: 18px; margin: -4px 0; }
+.hb-cal-event-open > .hb-info-mark svg { width: 14px; height: 14px; }
+.hb-cal-mid > .hb-info-peeks > .hb-info-peek-at > .hb-info-peek { margin-top: 0; }

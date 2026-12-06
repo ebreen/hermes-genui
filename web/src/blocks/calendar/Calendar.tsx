@@ -1,7 +1,12 @@
 // A day at a glance, flat and wide: the date on the left (weekday, the day as a big number, month), the next event
 // with Ask about it and the day's events as a row in the middle, and the week strip on the right, with the day
 // selected and a dot on days that have something on. On a phone the three parts stack.
-import { useContext } from "react";
+// An event with details (`info`) has an ⓘ after its name and opens them on a tap anywhere on it (an event does nothing
+// else on a tap; the ⓘ is the keyboard way in). The open details sit once after the row of events, with a notch under
+// the event.
+import { useContext, useRef } from "react";
+import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
+import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
 import { Icon } from "../../lib/Icon";
 import type { CalendarBlock, CalendarEvent } from "./read";
@@ -29,6 +34,33 @@ export function nextEvent(events: CalendarEvent[], iso: string, now: Date): Cale
   if (!sameDay(parts(iso), now)) return events[0];
   const hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   return events.find((e) => (e.end ?? e.start) > hm) ?? events.at(-1);
+}
+
+/** One event of the day's row. `id` is its index path ("events.2"; useInfo puts the block's slot in front); the details
+ *  carry its time and place: "09:00–10:00 · Ballard Ave NW". */
+function Event({ event: e, id }: { event: CalendarEvent; id: string }) {
+  const when = e.end ? `${e.start}–${e.end}` : e.start;
+  const details = useInfo({ info: e.info, title: e.infoTitle ?? e.title, meta: e.place ? `${when} · ${e.place}` : when, id });
+  const item = useRef<HTMLLIElement | null>(null);
+  if (!details.has) {
+    return (
+      <li title={e.place}>
+        <span className="hb-cal-event-time">{e.start}</span>
+        <span className="hb-cal-event-title">{e.title}</span>
+      </li>
+    );
+  }
+  // The peek goes to the row's one place after it (never inside the event, so a tap in the details is not a tap on it).
+  return (
+    <>
+      <li ref={item} title={e.place} className="hb-cal-event-open" onClick={details.open}>
+        <span className="hb-cal-event-time">{e.start}</span>
+        <span className="hb-cal-event-title">{e.title}</span>
+        {details.mark}
+      </li>
+      <ItemPeek peek={details.peek} item={item} />
+    </>
+  );
 }
 
 export function Calendar({ date, title, events, week, ask }: CalendarBlock) {
@@ -60,14 +92,11 @@ export function Calendar({ date, title, events, week, ask }: CalendarBlock) {
           )}
         </div>
         {events.length ? (
-          <ul className="hb-cal-events">
-            {events.map((e, i) => (
-              <li key={i} title={e.place}>
-                <span className="hb-cal-event-time">{e.start}</span>
-                <span className="hb-cal-event-title">{e.title}</span>
-              </li>
-            ))}
-          </ul>
+          <StripPeeks has={events.some((e) => e.info?.length)}>
+            <ul className="hb-cal-events">
+              {events.map((e, i) => <Event key={i} event={e} id={`events.${i}`} />)}
+            </ul>
+          </StripPeeks>
         ) : <div className="hb-cal-empty">Nothing planned</div>}
       </div>
       {week.length > 0 && (

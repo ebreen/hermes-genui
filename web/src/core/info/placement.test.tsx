@@ -1,5 +1,5 @@
-// Placement of the ⓘ on timeline stops, list rows, structured table rows, Up next cards, tiles, cards, tasks and
-// checklist items (spec section 6).
+// Placement of the ⓘ on timeline stops, list rows, structured table rows, Up next cards, tiles, cards, tasks,
+// checklist items, kpi tiles, photos, calendar events and block corners (spec section 6).
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Blocks } from "../Blocks";
@@ -622,5 +622,251 @@ describe("a checklist item with details", () => {
   it("the compact strip has no marks", () => {
     draw(list({}, { density: "compact" }));
     expect(marks()).toEqual([]);
+  });
+});
+
+// Items without details, captured from the code before the third part of placement existed.
+describe("items without details draw as before (third part)", () => {
+  it("kpis and stat", () => {
+    expect(draw([{ type: "kpis", items: [
+      { label: "Revenue", value: 72275, unit: "₹Cr", change: 2.2, trend: [1, 3, 2] },
+      { label: "Margin", value: 18.6, unit: "%" },
+    ] }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-kpis"><div class="hb-card hb-kpi"><div class="hb-kpi-label">Revenue</div><div class="hb-kpi-value">₹72,275 Cr</div><div class="hb-kpi-change hb-kpi-up">▲ 2.2%</div><svg class="hb-kpi-spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26L60 2L120 14"></path></svg></div><div class="hb-card hb-kpi"><div class="hb-kpi-label">Margin</div><div class="hb-kpi-value">18.6%</div></div></div></div></div>"`);
+    cleanup();
+    expect(draw([{ type: "stat", label: "Rain", value: 12, unit: "mm" }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-card hb-kpi"><div class="hb-kpi-label">Rain</div><div class="hb-kpi-value">12 mm</div></div></div></div>"`);
+  });
+
+  it("images, as a strip and as a grid", () => {
+    const photo = (n: number) => ({ url: `https://x.example/${n}.jpg`, caption: `Photo ${n}`, source: "Unsplash" });
+    expect(draw([{ type: "images", title: "Lisbon", images: [photo(1), { url: "https://x.example/2.jpg" }] }])
+      .container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><figure class="hb-photos"><figcaption class="hb-chart-title">Lisbon</figcaption><div class="hb-photo-strip"><div class="hb-photo"><button type="button" class="hb-photo-open" aria-label="Photo 1"><img alt="Photo 1" loading="lazy" referrerpolicy="no-referrer" src="https://x.example/1.jpg"><span class="hb-photo-text"><span class="hb-photo-caption">Photo 1</span><span class="hb-photo-source">Unsplash</span></span></button><a class="hb-photo-download" href="https://x.example/1.jpg" download="Photo 1" aria-label="Download Photo 1"><span aria-hidden="true">↓</span></a></div><div class="hb-photo"><button type="button" class="hb-photo-open" aria-label="Open photo"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://x.example/2.jpg"></button><a class="hb-photo-download" href="https://x.example/2.jpg" download="photo" aria-label="Download photo"><span aria-hidden="true">↓</span></a></div></div></figure></div></div>"`);
+    cleanup();
+    expect(draw([{ type: "images", images: [1, 2, 3, 4].map(photo) }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><figure class="hb-photos hb-photos-grid"><div class="hb-photo-strip"><div class="hb-photo"><button type="button" class="hb-photo-open" aria-label="Photo 1"><img alt="Photo 1" loading="lazy" referrerpolicy="no-referrer" src="https://x.example/1.jpg"></button><div class="hb-photo-text"><button type="button" class="hb-photo-label"><span class="hb-photo-caption">Photo 1</span><span class="hb-photo-source">Unsplash</span></button><a class="hb-photo-download" href="https://x.example/1.jpg" download="Photo 1" aria-label="Download Photo 1"><span aria-hidden="true">↓</span></a></div></div><div class="hb-photo"><button type="button" class="hb-photo-open" aria-label="Photo 2"><img alt="Photo 2" loading="lazy" referrerpolicy="no-referrer" src="https://x.example/2.jpg"></button><div class="hb-photo-text"><button type="button" class="hb-photo-label"><span class="hb-photo-caption">Photo 2</span><span class="hb-photo-source">Unsplash</span></button><a class="hb-photo-download" href="https://x.example/2.jpg" download="Photo 2" aria-label="Download Photo 2"><span aria-hidden="true">↓</span></a></div></div><div class="hb-photo"><button type="button" class="hb-photo-open" aria-label="Photo 3"><img alt="Photo 3" loading="lazy" referrerpolicy="no-referrer" src="https://x.example/3.jpg"></button><div class="hb-photo-text"><button type="button" class="hb-photo-label"><span class="hb-photo-caption">Photo 3</span><span class="hb-photo-source">Unsplash</span></button><a class="hb-photo-download" href="https://x.example/3.jpg" download="Photo 3" aria-label="Download Photo 3"><span aria-hidden="true">↓</span></a></div></div><div class="hb-photo"><button type="button" class="hb-photo-open" aria-label="Photo 4"><img alt="Photo 4" loading="lazy" referrerpolicy="no-referrer" src="https://x.example/4.jpg"></button><div class="hb-photo-text"><button type="button" class="hb-photo-label"><span class="hb-photo-caption">Photo 4</span><span class="hb-photo-source">Unsplash</span></button><a class="hb-photo-download" href="https://x.example/4.jpg" download="Photo 4" aria-label="Download Photo 4"><span aria-hidden="true">↓</span></a></div></div></div></figure></div></div>"`);
+  });
+
+  it("calendar", () => {
+    expect(draw([{ type: "calendar", date: "2026-11-14", title: "Saturday", ask: "What's on?", events: [
+      { title: "Farmers market", start: "09:00", end: "10:00", place: "Ballard Ave NW" },
+      { title: "Dinner", start: "19:30" },
+    ], week: [{ date: "2026-11-14", count: 2 }] }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-card hb-cal"><div class="hb-cal-date"><span class="hb-cal-weekday">Saturday</span><span class="hb-cal-day">14</span><span class="hb-cal-month">November 2026</span></div><div class="hb-cal-mid"><div class="hb-cal-next-row"><span class="hb-cal-title">Saturday</span><span class="hb-cal-next"><span class="hb-cal-next-when">Sat 14 Nov</span><span class="hb-cal-next-time">09:00–10:00</span><span class="hb-cal-next-title">Farmers market</span></span><button type="button" class="hb-cal-ask"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg> Ask about it</button></div><ul class="hb-cal-events"><li title="Ballard Ave NW"><span class="hb-cal-event-time">09:00</span><span class="hb-cal-event-title">Farmers market</span></li><li><span class="hb-cal-event-time">19:30</span><span class="hb-cal-event-title">Dinner</span></li></ul></div><ul class="hb-cal-week" aria-label="This week"><li class="is-selected has-events" aria-label="Saturday 14: 2 events"><span>S</span><b>14</b><i aria-hidden="true"></i></li></ul></div></div></div>"`);
+  });
+});
+
+describe("a kpi tile with details", () => {
+  const kpis = (extra: object = {}) => [{ type: "kpis", items: [
+    { label: "Revenue", value: 72275, unit: "₹Cr", info: facts, ...extra },
+    { label: "Margin", value: 18.6, unit: "%", info: facts },
+    { label: "Plain", value: 4 },
+  ] }];
+
+  it("has one mark in the corner of each tile with info only, named after infoTitle else the label", () => {
+    const { container } = draw(kpis());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Revenue", "Details: Margin"]);
+    expect(marks()[0].parentElement!.classList.contains("hb-kpi")).toBe(true);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+    cleanup();
+    draw(kpis({ info_title: "How revenue is counted" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: How revenue is counted");
+  });
+
+  it("a tap on the tile opens the details once after the row, outside any tile, and a second tap closes them", () => {
+    boxes({ "hb-info-peeks": [20, 420], "hb-kpi": [100, 300] });
+    const { container } = draw(kpis());
+    fireEvent.click(screen.getByText("Revenue"));
+    const row = container.querySelector(".hb-kpis")!;
+    const region = screen.getByRole("region", { name: "Details: Revenue" });
+    expect(row.nextElementSibling!.className).toBe("hb-info-peeks");
+    expect(row.nextElementSibling!.contains(region)).toBe(true);
+    expect(row.contains(region)).toBe(false);
+    expect(notch(container)).toBe("261px");
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(regions()).toHaveLength(1);
+    fireEvent.click(screen.getByText("72,275 Cr", { exact: false }));
+    expect(regions()).toEqual([]);
+  });
+
+  it("the mark opens details, keeps its node, and one opens at a time", () => {
+    draw(kpis());
+    const [a, b] = marks();
+    fireEvent.keyDown(a, { key: "Enter" });
+    fireEvent.click(a);
+    expect(a.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(b);
+    expect(screen.getByRole("region", { name: "Details: Margin" })).toBeTruthy();
+    expect(regions()).toHaveLength(1);
+    expect(marks()).toEqual([a, b]);
+  });
+
+  it("a tile without details does nothing on a tap", () => {
+    draw(kpis());
+    fireEvent.click(screen.getByText("Plain"));
+    expect(regions()).toEqual([]);
+  });
+
+  it("a stat with its own details has the corner mark and no mark of its own on the card", () => {
+    const { container } = draw([{ type: "stat", label: "Rain", value: 12, unit: "mm", info: facts }]);
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Rain"]);
+    expect(marks()[0].parentElement!.className).toBe("hb-info-corner");
+    expect(container.querySelector(".hb-kpi")!.querySelector(".hb-info-mark")).toBeNull();
+    fireEvent.click(screen.getByText("Rain"));
+    expect(regions()).toEqual([]);
+    fireEvent.click(marks()[0]);
+    expect(regions()).toHaveLength(1);
+  });
+});
+
+describe("a photo with details", () => {
+  const photo = (n: number, extra: object = {}) => ({ url: `https://x.example/${n}.jpg`, caption: `Photo ${n}`, ...extra });
+  const images = (extra: object = {}, more: object[] = []) => [{ type: "images", images: [
+    photo(1, { info: facts, ...extra }),
+    { url: "https://x.example/2.jpg", info: facts },
+    photo(3),
+    ...more,
+  ] }];
+
+  it("has one mark in the corner of each photo with info only, named after infoTitle, else caption, else Photo", () => {
+    const { container } = draw(images());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Photo 1", "Details: Photo"]);
+    expect(marks()[0].parentElement!.classList.contains("hb-photo")).toBe(true);
+    expect(marks()[0].closest("button.hb-photo-open")).toBeNull();
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+    cleanup();
+    draw(images({ info_title: "Alfama at dawn" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: Alfama at dawn");
+  });
+
+  it("keeps one mark per photo in the grid layout too, in the same place", () => {
+    const { container } = draw(images({}, [photo(4)]));
+    expect(container.querySelector(".hb-photos-grid")).toBeTruthy();
+    expect(marks()).toHaveLength(2);
+    expect(marks()[0].parentElement!.classList.contains("hb-photo")).toBe(true);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+  });
+
+  it("a tap on the photo still opens it large once, with the details shut", () => {
+    draw(images());
+    fireEvent.click(screen.getByRole("button", { name: "Photo 1" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.getByRole("dialog", { name: "Photo 1" })).toBeTruthy();
+    expect(regions()).toEqual([]);
+  });
+
+  it("the mark opens details and not the photo; its keys do not open the photo either", () => {
+    const { container } = draw(images());
+    const mark = marks()[0];
+    fireEvent.keyDown(mark, { key: "Enter" });
+    fireEvent.click(mark);
+    expect(screen.queryByRole("dialog", { name: "Photo 1" })).toBeNull();
+    const peeks = container.querySelector(".hb-photo-strip")!.nextElementSibling!;
+    expect(peeks.className).toBe("hb-info-peeks");
+    expect(peeks.contains(screen.getByRole("region", { name: "Details: Photo 1" }))).toBe(true);
+    expect(marks()[0]).toBe(mark);
+    fireEvent.click(marks()[1]);
+    expect(regions()).toHaveLength(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a photo that fails to load takes its mark away and keeps the others by their own index", () => {
+    const { container } = draw(images());
+    fireEvent.error(container.querySelector("img")!);
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Photo"]);
+    fireEvent.click(marks()[0]);
+    expect(regions()).toHaveLength(1);
+  });
+});
+
+describe("a calendar event with details", () => {
+  const calendar = (extra: object = {}) => [{ type: "calendar", date: "2026-11-14", events: [
+    { title: "Farmers market", start: "09:00", end: "10:00", place: "Ballard Ave NW", info: facts, ...extra },
+    { title: "Dinner", start: "19:30", info: facts },
+    { title: "Walk", start: "21:00" },
+  ] }];
+
+  it("has one mark after the name of each event with info only, named after infoTitle else the title", () => {
+    const { container } = draw(calendar());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Farmers market", "Details: Dinner"]);
+    const li = marks()[0].parentElement!;
+    expect(li.tagName).toBe("LI");
+    expect(li.lastElementChild).toBe(marks()[0]);
+    expect(li.querySelector(".hb-cal-event-title")!.nextElementSibling).toBe(marks()[0]);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+    cleanup();
+    draw(calendar({ info_title: "Market tips" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: Market tips");
+  });
+
+  it("a tap on the event opens the details after the row with its time and place, and a second tap closes them", () => {
+    boxes({ "hb-info-peeks": [20, 420], "hb-cal-event-open": [100, 300] });
+    const { container } = draw(calendar());
+    fireEvent.click(container.querySelector(".hb-cal-event-title")!);
+    const region = screen.getByRole("region", { name: "Details: Farmers market" });
+    expect(region.textContent).toContain("09:00–10:00 · Ballard Ave NW");
+    const row = container.querySelector(".hb-cal-events")!;
+    expect(row.nextElementSibling!.className).toBe("hb-info-peeks");
+    expect(row.nextElementSibling!.contains(region)).toBe(true);
+    expect(row.contains(region)).toBe(false);
+    expect(notch(container)).toBe("261px");
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(regions()).toHaveLength(1);
+    fireEvent.click(container.querySelector(".hb-cal-event-title")!);
+    expect(regions()).toEqual([]);
+  });
+
+  it("the mark opens details, keeps its node, and one opens at a time", () => {
+    draw(calendar());
+    const [a, b] = marks();
+    fireEvent.click(a);
+    fireEvent.click(b);
+    expect(screen.getByRole("region", { name: "Details: Dinner" })).toBeTruthy();
+    expect(regions()).toHaveLength(1);
+    expect(marks()).toEqual([a, b]);
+  });
+
+  it("an event without details does nothing on a tap, and Ask about it still fills", () => {
+    draw([{ ...calendar()[0], ask: "What's on?" }]);
+    fireEvent.click(screen.getByText("Walk"));
+    expect(regions()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /Ask about it/ }));
+    expect(fill).toHaveBeenCalledWith("What's on?");
+  });
+});
+
+describe("a block with details of its own", () => {
+  const chart = (extra: object = {}) => ({ type: "chart", kind: "bar", title: "Monthly sales", unit: "$",
+    x: ["Feb", "Mar", "Apr"], series: [{ name: "Revenue", data: [1, 42000, 1] }], info: facts, ...extra });
+
+  it("a chart shows the corner mark, and a click on a point still opens its ChartDetail", () => {
+    const { container } = draw([chart()]);
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Monthly sales"]);
+    expect(marks()[0].parentElement!.className).toBe("hb-info-corner");
+    expect(marks()[0].previousElementSibling!.classList.contains("hb-chart")).toBe(true);
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue(
+      { width: 560, height: 210, left: 0, top: 0, right: 560, bottom: 210, x: 0, y: 0, toJSON: () => ({}) } as DOMRect);
+    const label = [...container.querySelectorAll("text.hb-chart-axis")].find((t) => t.textContent === "Mar")!;
+    const x = Number(label.getAttribute("x"));
+    fireEvent.pointerDown(svg, { clientX: x, clientY: 60 });
+    fireEvent.click(svg, { clientX: x, clientY: 60 });
+    expect(container.querySelector(".hb-chart-detail")!.getAttribute("aria-label")).toBe("Chart details: Mar");
+    expect(regions()).toEqual([]);
+    expect(container.querySelectorAll("svg.hb-chart-svg")).toHaveLength(1);
+  });
+
+  it("the chart's mark opens its own details without opening a chart detail", () => {
+    const { container } = draw([chart()]);
+    fireEvent.click(marks()[0]);
+    expect(screen.getByRole("region", { name: "Details: Monthly sales" })).toBeTruthy();
+    expect(container.querySelector(".hb-chart-detail")).toBeNull();
+  });
+
+  it("weather, calculator, stat and callout each keep one corner mark", () => {
+    draw([
+      { type: "weather", temp: 24, place: "Pune", info: facts },
+      { type: "calculator", title: "Loan", inputs: [{ id: "p", label: "Amount", min: 1, max: 10, value: 5 }],
+        outputs: [{ label: "Twice", formula: "p * 2" }], info: facts },
+      { type: "callout", title: "Packing", text: "Bring a jacket", info: facts },
+    ]);
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Pune", "Details: Loan", "Details: Packing"]);
+    expect(marks().every((m) => m.parentElement!.className === "hb-info-corner")).toBe(true);
   });
 });

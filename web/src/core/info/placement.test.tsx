@@ -423,6 +423,26 @@ describe("a tile with details", () => {
     expect(container.querySelectorAll(".hb-info-peek")).toHaveLength(1);
     expect(marks()).toHaveLength(3);
   });
+
+  it("keeps the strip's open peek current with a live update, and drops it when the item loses its details", () => {
+    const at = (blocks: unknown[]) => (
+      <BlockActions.Provider value={{ send, fill }}><Blocks blocks={readBlocks(blocks)} /></BlockActions.Provider>
+    );
+    const { container, rerender } = render(at(tiles()));
+    fireEvent.click(marks()[2]);
+    expect(screen.getByRole("region", { name: "Details: Static" }).textContent).toContain("Open 9–5");
+    const later = tiles();
+    (later[0].items[2] as { info: unknown[] }).info = [text("Closed today")];
+    rerender(at(later));
+    const region = screen.getByRole("region", { name: "Details: Static" });
+    expect(region.textContent).toContain("Closed today");
+    expect(region.textContent).not.toContain("Open 9–5");
+    const gone = tiles();
+    delete (gone[0].items[2] as { info?: unknown[] }).info;
+    rerender(at(gone));
+    expect(regions()).toEqual([]);
+    expect(container.querySelector(".hb-info-peeks")!.childElementCount).toBe(0);
+  });
 });
 
 describe("a card with details", () => {

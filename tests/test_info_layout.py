@@ -238,7 +238,7 @@ async function run(s: any) {
       out.facts = open ? [...open.querySelectorAll(".hb-info-fact")].map((f) => {
         const dt = f.querySelector("dt")!.getBoundingClientRect();
         const dd = f.querySelector("dd")!.getBoundingClientRect();
-        return { dt: dt.top, dd: dd.top };
+        return { dt: dt.top, dd: dd.top, ddPad: getComputedStyle(f.querySelector("dd")!).paddingLeft };
       }) : [];
       out.overflow = { boardScroll: board.scrollWidth, boardClient: board.clientWidth,
         pageScroll: document.documentElement.scrollWidth, view: innerWidth };
@@ -332,6 +332,7 @@ class TestFactsInTheHostChat:
         assert r["facts"], f"{sid}: the details drew no facts"
         off = [(round(f["dt"], 1), round(f["dd"], 1)) for f in r["facts"] if not near(f["dt"], f["dd"])]
         assert not off, f"{sid}: labels off their values (dt top, dd top): {off}"
+        assert {f["ddPad"] for f in r["facts"]} == {"0px"}, f"{sid}: the chat's dd indent reached the values"
 
 
 class TestPanelOnWideBoards:

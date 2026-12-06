@@ -232,7 +232,7 @@ def test_the_info_file_is_a_bounded_reference_and_says_the_rules():
     for words in ("1-6 blocks", "No `info` or `point_info` inside", "≤12 items", "≤24 per board", "find_photos",
                   "fetched this turn", "point_info", "info_title", "≤60 characters",
                   # seen in the 6 Dec evals: a heading repeating the title, and a button beside calendar_add
-                  "no heading repeating it", "calendar_add is its own button"):
+                  "no heading repeating it", "no `button` that adds the same event"):
         assert words in INFO_BODY, words
 
 

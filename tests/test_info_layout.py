@@ -420,7 +420,9 @@ class TestNotShippedControl:
         assert r["panel"]["position"] == "static", r.get("panel")
         grown = r["after"]["board"]["h"] - r["before"]["board"]["h"]
         assert grown > 150.0, grown  # the panel's whole height joined the column
-        assert moved(r) == [] or grown > 150.0
+        # Nothing above it moved, so "nothing on the board moves" alone can't tell it from the shipped panel: the
+        # growth above is the check that does.
+        assert moved(r) == [], moved(r)
         shipped = opened(runs["panel-timeline-900"])
         assert near(shipped["after"]["board"]["h"], shipped["before"]["board"]["h"], 0.01)  # the shipped one: zero
 

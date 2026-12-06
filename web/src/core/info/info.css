@@ -1,5 +1,9 @@
-/* Details (core/info): the ⓘ mark an item or a block with details carries, and the inline peek it opens under the
-   item on a narrow board (direction C of mockups/popover-ux-2026-12-06.html). */
+/* Details (core/info): the ⓘ mark an item or a block with details carries, the panel it opens beside the ⓘ on a
+   wide board (direction A of mockups/popover-ux-2026-12-06.html) and the inline peek it opens under the item on a
+   narrow board, or when the panel has no room (direction C). */
+
+/* The board's panel is placed in board coordinates (InfoPanel.tsx). */
+.hb-blocks { position: relative; }
 
 /* The mark: a quiet 22px circle, accent-tinted on hover and filled while its details are open. The ::after grows
    the tap target to 40px without moving anything around it. */
@@ -79,10 +83,79 @@
   border-bottom: 0;
   background: var(--hb-surface);
 }
-.hb-info-peek-head { display: flex; align-items: center; gap: 6px; padding: 10px 8px 0 14px; }
-.hb-info-peek-heading { flex: 1; min-width: 0; }
-.hb-info-peek-title { font-size: 15px; line-height: 21px; font-weight: 700; letter-spacing: -0.01em; }
-.hb-info-peek-meta { margin-top: 1px; font-size: 12.5px; color: var(--hb-muted); font-variant-numeric: tabular-nums; }
+.hb-info-peek > .hb-info-head { padding: 10px 8px 0 14px; }
+.hb-info-peek .hb-info-title { font-size: 15px; line-height: 21px; }
+.hb-info-peek > .hb-info-body { padding: 8px 14px 14px; }
+
+/* The anchored panel: floats over the board beside its ⓘ, at most 560px tall (the details scroll inside it), with a
+   notch on the side facing the ⓘ at --hb-info-notch along that side. Its width (340px, or 480px with a chart or a
+   table inside) and its place are set by InfoPanel.tsx. */
+.hb-info-panel {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  max-height: min(560px, calc(100vh - 16px));
+  border: 1px solid var(--hb-line-strong);
+  border-radius: 16px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  box-shadow: var(--hb-shadow);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: start;
+  cursor: auto;
+}
+/* While a photo (or a chart's detail) is open large from inside the panel, the panel stops being a stacking context,
+   so the full-window layer stacks against the whole page rather than under the panel's own z-index. */
+.hb-info-panel:has(.hb-photo-overlay, .hb-chart-detail) { z-index: auto; }
+/* It slides in from its ⓘ: the animation starts once it is placed (data-side), never while it is measured. */
+.hb-info-panel[data-side] { animation: hb-info-slide 0.2s var(--hb-ease-out); }
+.hb-info-panel[data-side="right"] { --hb-info-from: translateX(-6px); }
+.hb-info-panel[data-side="left"] { --hb-info-from: translateX(6px); }
+.hb-info-panel[data-side="below"] { --hb-info-from: translateY(-6px); }
+.hb-info-panel[data-side="above"] { --hb-info-from: translateY(6px); }
+.hb-info-panel-notch {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--hb-line-strong);
+  border-top: 0;
+  border-right: 0;
+  background: var(--hb-surface);
+}
+.hb-info-panel[data-side="right"] > .hb-info-panel-notch {
+  left: -7px; top: calc(var(--hb-info-notch) - 6px);
+  transform: rotate(45deg);
+}
+.hb-info-panel[data-side="left"] > .hb-info-panel-notch {
+  right: -7px; top: calc(var(--hb-info-notch) - 6px);
+  transform: rotate(225deg);
+}
+.hb-info-panel[data-side="below"] > .hb-info-panel-notch {
+  top: -7px; left: calc(var(--hb-info-notch) - 6px);
+  transform: rotate(135deg);
+}
+.hb-info-panel[data-side="above"] > .hb-info-panel-notch {
+  bottom: -7px; left: calc(var(--hb-info-notch) - 6px);
+  transform: rotate(-45deg);
+}
+.hb-info-panel > .hb-info-head { align-items: flex-start; padding: 14px 12px 0 16px; }
+.hb-info-panel .hb-info-title { font-size: 16px; line-height: 22px; }
+.hb-info-panel > .hb-info-body {
+  min-height: 0;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* What the peek and the panel share: the head (title, the item's time or place, ✕) and the body. The title takes
+   focus only by script, when the panel opens. */
+.hb-info-head { flex: none; display: flex; align-items: center; gap: 6px; }
+.hb-info-heading { flex: 1; min-width: 0; }
+.hb-info-title { font-weight: 700; letter-spacing: -0.01em; }
+.hb-info-title:focus { outline: none; }
+.hb-info-meta { margin-top: 1px; font-size: 12.5px; color: var(--hb-muted); font-variant-numeric: tabular-nums; }
 .hb-info-close {
   appearance: none;
   box-sizing: border-box;
@@ -101,10 +174,11 @@
 }
 .hb-info-close:hover { background: var(--hb-well); color: var(--hb-ink); }
 .hb-info-close:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 1px; }
-.hb-info-peek-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 8px 14px 14px; }
+.hb-info-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 @keyframes hb-info-appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes hb-info-slide { from { opacity: 0; transform: var(--hb-info-from, none); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .hb-info-mark { transition: none; }
-  .hb-info-peek { animation: none; }
+  .hb-info-peek, .hb-info-panel[data-side] { animation: none; }
 }

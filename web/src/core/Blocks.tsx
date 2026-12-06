@@ -21,8 +21,9 @@
 // than clipping them. Nothing offered, no strip: the same DOM as always.
 // Details (core/info): each board holds its own open details (InfoBoard, one open at a time) and hands the board's
 // drawing to the details through DrawBlocks. A block that carries details of its own grows a .hb-info-corner
-// wrapper with its ⓘ in the corner and, while open, its details under it; every other block draws the DOM it
-// always drew.
+// wrapper with its ⓘ in the corner and, while open inline, its details under it; every other block draws the DOM
+// it always drew. On a wide board details open in the board's one panel (BoardInfoPanel), the root's last child,
+// which draws nothing while no panel is open.
 import { Component as ReactComponent, createContext, Fragment, useContext, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
 import { installWheelPassthrough } from "../host/wheel";
 import { FlowLightBoard } from "../blocks/flow/highlight";
@@ -37,6 +38,7 @@ import type { Align } from "./fields";
 import { alignOf, textAlignOf } from "./readBlocks";
 import { DrawBlocks } from "./info/context";
 import { InfoBoard } from "./info/InfoBoard";
+import { BoardInfoPanel } from "./info/InfoPanel";
 import { infoOf, NO_OWN_INFO } from "./info/types";
 import { useInfo } from "./info/useInfo";
 
@@ -75,8 +77,9 @@ function blockTitle(block: Block): string {
   return "Details";
 }
 
-/** A block with details of its own: the ⓘ sits in its corner, and the open details sit right under it (Task 9
- *  floats them beside the ⓘ on a wide board). Inside details, or outside a board, the block draws bare. */
+/** A block with details of its own: the ⓘ sits in its corner, and details open inline sit right under it (on a
+ *  wide board they float beside the ⓘ in the board's panel). Inside details, or outside a board, the block draws
+ *  bare. */
 function InfoCorner({ block, children }: { block: Block; children: ReactNode }) {
   const { info, infoTitle } = infoOf(block);
   const { has, mark, peek } = useInfo({ info, title: infoTitle ?? blockTitle(block), id: "block" });
@@ -180,6 +183,7 @@ export function Blocks({ blocks, boardAlign, boardTextAlign, live, boardFollowUp
             <FlowLightBoard>{slotList(drawAll(blocks))}</FlowLightBoard>
             {!!boardFollowUps?.length && <FollowUps items={boardFollowUps} />}
             {(parts.length > 0 || live === true) && <ProvenanceFooter parts={parts} live={live} />}
+            <BoardInfoPanel />
           </div>
         </InfoBoard>
       </DrawBlocks.Provider>

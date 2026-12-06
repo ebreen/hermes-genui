@@ -1,6 +1,7 @@
 // What an item (or a block) with details draws: its ⓘ mark, and the peek it places right after itself while its
-// details are open. One call per item, with `id` its index path inside its block; the block's identity slot is put
-// in front, so ids stay unique across the board and the same after an update.
+// details are open inline (a wide board shows them in its panel instead, InfoPanel.tsx). One call per item, with
+// `id` its index path inside its block; the block's identity slot is put in front, so ids stay unique across the
+// board and the same after an update.
 //   in a timeline at slot "timeline:0": useInfo({info, title: "Kempty Falls", meta: "10:00 · Kempty Falls Road",
 //   id: "groups.0.items.2"}) → its details open as "timeline:0#groups.0.items.2"
 // Nothing is drawn (has false, no mark, no peek) for an item without details, for one drawn inside details (nothing
@@ -17,7 +18,8 @@ export type UseInfo = {
   has: boolean;
   /** The ⓘ, for the item to place where its mark belongs. */
   mark: ReactNode;
-  /** The open details, for the item to place right after itself (outside its own tappable element); null when shut. */
+  /** The open details, for the item to place right after itself (outside its own tappable element); null when shut
+   *  or when they are open as the board's panel. */
   peek: ReactNode;
   /** What tapping the item does when the item has no tap of its own: the same as tapping the ⓘ (opens, or closes). */
   open: () => void;
@@ -46,7 +48,10 @@ export function useInfo({ info, title, meta, id }: { info?: Block[]; title: stri
   return {
     has: true,
     mark: <InfoMark ref={markRef} title={title} expanded={isOpen} onToggle={open} />,
-    peek: isOpen ? <InfoPeek title={title} meta={meta} info={info} onClose={close} /> : null,
+    // Open as a panel, the details float beside the ⓘ instead (the board draws them: InfoPanel.tsx).
+    peek: isOpen && board.open?.mode === "peek"
+      ? <InfoPeek title={title} meta={meta} info={info} onClose={close} />
+      : null,
     open,
   };
 }

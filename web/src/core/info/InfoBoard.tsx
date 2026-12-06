@@ -1,14 +1,19 @@
 // One board's details: which item's details are open (one at a time on the whole board) and how wide the board is.
 // Blocks (core/Blocks.tsx) puts one around every board it draws, so each board, the Expand view's fresh one
-// included, starts with nothing open. Items reach it through useInfo (useInfo.tsx); it adds no DOM of its own.
-//   tap Kempty's ⓘ → open = {id: "timeline:0#groups.0.items.2", …, mode: "peek"}; tap it again → open = null
+// included, starts with nothing open. Items reach it through useInfo (useInfo.tsx); it adds no DOM of its own (the
+// board's one panel, BoardInfoPanel in InfoPanel.tsx, sits inside the board root, where Blocks places it).
+//   a wide board: tap Kempty's ⓘ → open = {id: "timeline:0#groups.0.items.2", …, mode: "panel"}; no room for the
+//   panel beside it → showPeek → mode "peek"; tap the ⓘ again → open = null
+//   a narrow board: the same tap → mode "peek"; the board widens past 560px → mode "panel" (placed afresh)
 //   Kempty open, tap Sahastradhara's ⓘ → open = Sahastradhara (Kempty closes)
+//   a live update takes Kempty off the board (its ⓘ leaves the page) → open = null
 import {
   createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject,
 } from "react";
 import type { Block } from "../../registry";
 
-/** At this board width and above, details open as a panel beside the ⓘ (Task 9); below it, inline under the item. */
+/** At this board width and above, details open as a panel beside the ⓘ (InfoPanel.tsx); below it, inline under
+ *  the item. */
 export const INFO_WIDE_MIN = 560;
 
 /** The details open on a board: whose (`id`), what they hold, the ⓘ they belong to, and how they show. */
@@ -28,6 +33,10 @@ export type InfoBoardValue = {
 /** The board an item sits on, or null for a block drawn outside one (a bare component in a test). */
 export const InfoBoardContext = createContext<InfoBoardValue | null>(null);
 
+/** The board's measured width in px, for the panel alone: it places itself again whenever the width changes. (Items
+ *  read `wide` from InfoBoardContext, so a resize redraws them only when it crosses 560px.) */
+export const BoardWidth = createContext(0);
+
 const NO_BOARD: InfoBoardValue = { wide: false, open: null, toggle: () => {}, close: () => {}, showPeek: () => {} };
 
 /** The board's details state; outside a board, a board where nothing ever opens. */
@@ -38,18 +47,33 @@ export function useInfoBoard(): InfoBoardValue {
 /** Holds one board's open details. `boardRef` is the board's `.hb-blocks` root, measured for its width. */
 export function InfoBoard({ boardRef, children }: { boardRef: RefObject<HTMLElement | null>; children: ReactNode }) {
   const width = useBoardWidth(boardRef);
+  const wide = width >= INFO_WIDE_MIN;
   const [open, setOpen] = useState<OpenInfo | null>(null);
+  // A wide board tries the panel first (the panel falls back to showPeek when it finds no room); a narrow one peeks.
   const toggle = useCallback((o: Omit<OpenInfo, "mode">) => {
-    // Task 9 tries the panel first on a wide board; until then every open is a peek.
-    setOpen((cur) => (cur?.id === o.id ? null : { ...o, mode: "peek" }));
-  }, []);
+    setOpen((cur) => (cur?.id === o.id ? null : { ...o, mode: wide ? "panel" : "peek" }));
+  }, [wide]);
   const close = useCallback(() => setOpen(null), []);
   const showPeek = useCallback((id: string) => {
     setOpen((cur) => (cur && cur.id === id && cur.mode !== "peek" ? { ...cur, mode: "peek" } : cur));
   }, []);
-  const wide = width >= INFO_WIDE_MIN;
+  // The board crossed 560px with details open: open them again the new way (a panel is placed afresh), before the
+  // board paints, so no panel is ever left where the old width put it.
+  useLayoutEffect(() => {
+    const mode = wide ? "panel" : "peek";
+    setOpen((cur) => (cur && cur.mode !== mode ? { ...cur, mode } : cur));
+  }, [wide]);
+  // Open details keep the ⓘ they were opened from. When an update takes that ⓘ off the page (its item was replaced
+  // or removed), they close rather than show what is no longer on the board. Checked after every draw of the board.
+  useLayoutEffect(() => {
+    setOpen((cur) => (cur && !cur.anchor.isConnected ? null : cur));
+  });
   const value = useMemo(() => ({ wide, open, toggle, close, showPeek }), [wide, open, toggle, close, showPeek]);
-  return <InfoBoardContext.Provider value={value}>{children}</InfoBoardContext.Provider>;
+  return (
+    <InfoBoardContext.Provider value={value}>
+      <BoardWidth.Provider value={width}>{children}</BoardWidth.Provider>
+    </InfoBoardContext.Provider>
+  );
 }
 
 /** The board's width in whole px, measured before the first paint and again whenever it changes; 0 until then. */

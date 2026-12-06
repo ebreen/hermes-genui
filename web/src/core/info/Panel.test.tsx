@@ -1,0 +1,234 @@
+// The anchored panel (direction A): on a board 560px or wider, details open beside their ⓘ, and fall back to the
+// inline peek when they don't fit. jsdom lays nothing out, so every test says how big the board, the ⓘ and the
+// panel are.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useRef } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Block } from "../../registry";
+import { Blocks } from "../Blocks";
+import { popLayer, pushLayer } from "../overlays";
+import { readBlocks } from "../readBlocks";
+import { DrawBlocks } from "./context";
+import { InfoBoard, useInfoBoard, type InfoBoardValue } from "./InfoBoard";
+import { BoardInfoPanel } from "./InfoPanel";
+import { useInfo } from "./useInfo";
+
+let size = { width: 900, height: 1200 };
+let mark = { left: 40, top: 100 };
+let resize = () => {};
+
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} }) as DOMRect;
+
+beforeEach(() => {
+  size = { width: 900, height: 1200 };
+  mark = { left: 40, top: 100 };
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains("hb-blocks")) return rect(0, 0, size.width, size.height);
+    if (this.classList.contains("hb-info-mark")) return rect(mark.left, mark.top, 22, 22);
+    if (this.classList.contains("hb-info-panel")) return rect(0, 0, parseFloat(this.style.width) || 0, 300);
+    return rect(0, 0, 0, 0);
+  });
+  vi.stubGlobal("ResizeObserver", vi.fn(function (this: unknown, cb: () => void) {
+    resize = cb;
+    return { observe: () => {}, disconnect: () => {} };
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const text = (t: string) => ({ type: "text", text: t });
+const noted = (t: string, info: unknown[], title = "Hours") => ({ type: "callout", text: t, info, info_title: title });
+const photo = { type: "images", images: [{ url: "https://x.example/a.jpg", caption: "Falls" }] };
+const draw = (blocks: unknown[]) => render(<Blocks blocks={readBlocks(blocks)} />);
+const theMark = () => screen.getByRole("button", { name: /^Details/ });
+const dialogs = () => screen.queryAllByRole("dialog");
+const regions = () => screen.queryAllByRole("region");
+const widen = (width: number) => { size = { ...size, width }; act(() => resize()); };
+
+describe("on a wide board", () => {
+  it("opens the details as a dialog beside the ⓘ, with focus on its title", () => {
+    draw([noted("Hello", [text("Open 9–5")])]);
+    fireEvent.click(theMark());
+    const panel = screen.getByRole("dialog", { name: "Hours" });
+    expect(panel.getAttribute("aria-modal")).toBe("false");
+    expect(panel.textContent).toContain("Open 9–5");
+    expect(regions()).toEqual([]);
+    expect(panel.parentElement!.classList.contains("hb-blocks")).toBe(true);
+    expect(panel.dataset.side).toBe("right");
+    expect(panel.style.left).toBe(`${40 + 22 + 8}px`);
+    expect(panel.style.visibility).toBe("");
+    expect(document.activeElement).toBe(screen.getByText("Hours"));
+    expect(document.activeElement!.getAttribute("tabindex")).toBe("-1");
+    expect(theMark().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("is 340px wide for words and 480px when a table is inside", () => {
+    const table = { type: "table", columns: ["x", "y"], rows: [["1", "2"]] };
+    draw([noted("A", [text("words")], "A"), noted("B", [table], "B")]);
+    fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
+    expect(screen.getByRole("dialog").style.width).toBe("340px");
+    fireEvent.click(screen.getByRole("button", { name: "Details: B" }));
+    expect(screen.getByRole("dialog").style.width).toBe("480px");
+  });
+
+  it("sits left of an ⓘ at the board's right edge", () => {
+    mark = { left: 860, top: 100 };
+    draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    expect(screen.getByRole("dialog").dataset.side).toBe("left");
+  });
+
+  it("Esc closes it and hands focus back to the ⓘ", () => {
+    draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(dialogs()).toEqual([]);
+    expect(document.activeElement).toBe(theMark());
+    expect(theMark().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("the ✕ closes it and hands focus back to the ⓘ; a second tap on the ⓘ closes it too", () => {
+    draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    fireEvent.click(screen.getByRole("button", { name: "Close details" }));
+    expect(dialogs()).toEqual([]);
+    expect(document.activeElement).toBe(theMark());
+    fireEvent.click(theMark());
+    expect(dialogs()).toHaveLength(1);
+    fireEvent.click(theMark());
+    expect(dialogs()).toEqual([]);
+  });
+
+  it("a photo opened large from the panel closes first on Esc, then the panel", () => {
+    draw([noted("Hello", [photo])]);
+    fireEvent.click(theMark());
+    fireEvent.click(screen.getByRole("button", { name: "Falls" }));
+    expect(dialogs()).toHaveLength(2);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(dialogs()).toHaveLength(1);
+    expect(screen.getByRole("dialog", { name: "Hours" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(dialogs()).toEqual([]);
+    expect(document.activeElement).toBe(theMark());
+  });
+
+  it("closes on a press outside it, but not on a press inside it, on its ⓘ, or in a photo over it", () => {
+    draw([text("Elsewhere"), noted("Hello", [photo])]);
+    fireEvent.click(theMark());
+    const panel = screen.getByRole("dialog", { name: "Hours" });
+    fireEvent.pointerDown(panel.querySelector(".hb-info-body")!);
+    fireEvent.pointerDown(theMark());
+    expect(dialogs()).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Falls" }));
+    fireEvent.pointerDown(screen.getByRole("dialog", { name: "Falls" }));
+    expect(screen.getByRole("dialog", { name: "Hours" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.pointerDown(screen.getByText("Elsewhere"));
+    expect(dialogs()).toEqual([]);
+  });
+
+  it("leaves a press to a layer opened over it elsewhere on the page", () => {
+    draw([text("Elsewhere"), noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    const over = pushLayer();
+    fireEvent.pointerDown(screen.getByText("Elsewhere"));
+    expect(dialogs()).toHaveLength(1);
+    popLayer(over);
+    fireEvent.pointerDown(screen.getByText("Elsewhere"));
+    expect(dialogs()).toEqual([]);
+  });
+
+  it("a board too short for the panel opens the details inline instead", () => {
+    size = { width: 900, height: 200 };
+    draw([noted("Hello", [text("Open 9–5")])]);
+    fireEvent.click(theMark());
+    expect(dialogs()).toEqual([]);
+    expect(screen.getByRole("region", { name: "Details: Hours" }).textContent).toContain("Open 9–5");
+    expect(theMark().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("follows the board across 560px while open: inline when narrow, a panel again when wide", () => {
+    draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    expect(dialogs()).toHaveLength(1);
+    widen(400);
+    expect(dialogs()).toEqual([]);
+    expect(regions()).toHaveLength(1);
+    expect(document.activeElement).toBe(theMark());
+    widen(900);
+    expect(regions()).toEqual([]);
+    expect(dialogs()).toHaveLength(1);
+  });
+
+  it("finds a new place when the board narrows but stays wide", () => {
+    mark = { left: 500, top: 100 };
+    draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    expect(screen.getByRole("dialog").dataset.side).toBe("right");
+    widen(700);
+    expect(screen.getByRole("dialog").dataset.side).toBe("left");
+  });
+
+  it("closes when a live update takes its item off the board, and never places against it", () => {
+    const view = draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    const measured = vi.mocked(HTMLElement.prototype.getBoundingClientRect).mock.contexts;
+    const placed = measured.length;
+    view.rerender(<Blocks blocks={readBlocks([text("Replaced")])} />);
+    expect(dialogs()).toEqual([]);
+    expect(regions()).toEqual([]);
+    expect(measured.slice(placed).some((el) => (el as HTMLElement).classList.contains("hb-info-mark"))).toBe(false);
+  });
+});
+
+// showPeek, through a board whose item and probe say what the board holds.
+let board: InfoBoardValue;
+function Probe() {
+  board = useInfoBoard();
+  return null;
+}
+function Item() {
+  const i = useInfo({ info: [text("Entry free") as Block], title: "Kempty Falls", id: "items.0" });
+  return <div>{i.mark}{i.peek}</div>;
+}
+function TestBoard() {
+  const root = useRef<HTMLDivElement | null>(null);
+  const drawText = (blocks: Block[]) => blocks.map((b, k) => <p key={k}>{(b as { text: string }).text}</p>);
+  return (
+    <InfoBoard boardRef={root}>
+      <DrawBlocks.Provider value={drawText}>
+        <div className="hb-blocks" ref={root}><Item /><Probe /><BoardInfoPanel /></div>
+      </DrawBlocks.Provider>
+    </InfoBoard>
+  );
+}
+
+describe("showPeek", () => {
+  it("turns the open panel into a peek, and does nothing for other details", () => {
+    render(<TestBoard />);
+    fireEvent.click(theMark());
+    expect(board.open).toMatchObject({ id: "#items.0", mode: "panel" });
+    const before = board.open;
+    act(() => board.showPeek("#items.1"));
+    expect(board.open).toBe(before);
+    expect(dialogs()).toHaveLength(1);
+    act(() => board.showPeek("#items.0"));
+    expect(board.open).toMatchObject({ id: "#items.0", mode: "peek" });
+    expect(dialogs()).toEqual([]);
+    expect(screen.getByRole("region", { name: "Details: Kempty Falls" }).textContent).toContain("Entry free");
+    const peeked = board.open;
+    act(() => board.showPeek("#items.0"));
+    expect(board.open).toBe(peeked);
+  });
+
+  it("does nothing when nothing is open", () => {
+    render(<TestBoard />);
+    act(() => board.showPeek("#items.0"));
+    expect(board.open).toBeNull();
+  });
+});

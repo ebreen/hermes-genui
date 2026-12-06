@@ -11,8 +11,16 @@
   text-decoration: none;
 }
 .hb-list > .hb-list-row:first-child, .hb-list-heading + .hb-list-row { border-top: 0; }
-.hb-list-link { cursor: pointer; transition: background 0.15s; }
-.hb-list-link:hover { background: var(--hb-well); }
+.hb-list-link, .hb-list-open { cursor: pointer; transition: background 0.15s; }
+.hb-list-link:hover, .hb-list-open:hover { background: var(--hb-well); }
+/* A row with details: the ⓘ closes the row at its right end. A row that sends or links keeps its own tap, so its ⓘ
+   sits beside it: this wrapper draws the row line, and the button or link inside fills the rest. */
+.hb-list-split { display: flex; align-items: center; border-top: 1px solid var(--hb-line); }
+.hb-list > .hb-list-split:first-child, .hb-list-heading + .hb-list-split { border-top: 0; }
+.hb-list-split > .hb-list-row { flex: 1 1 auto; min-width: 0; border-top: 0; padding-inline-end: 10px; }
+.hb-list-split > .hb-info-mark { margin-inline-end: 16px; }
+/* The open details sit under their row, inset like the row's own padding, the notch over the ⓘ. */
+.hb-list > .hb-info-peek { margin: 4px 12px 10px; --hb-info-notch-x: calc(100% - 15px); }
 .hb-list-rank {
   flex: none;
   display: grid;

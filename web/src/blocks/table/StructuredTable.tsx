@@ -8,8 +8,9 @@
 // row's DATA, not to a seat, a page or a hidden filter, so it rides filtering and paging and survives a
 // refresh that keeps the data (pick.ts has the whole rule). A table without that word draws exactly what it
 // drew before it existed.
-import { useContext, useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState, type MouseEvent } from "react";
 import { BlockActions, SENT_WORDS, type SendResult } from "../../host/actions";
+import { useInfo } from "../../core/info/useInfo";
 import { Icon } from "../../lib/Icon";
 import { formatNumber } from "../../lib/format";
 import { shownCell } from "./cells";
@@ -80,6 +81,8 @@ export function StructuredTable({ caption, columns, rows, filterable, page, aggr
   const chosen = selectedRows(rows, columns, picked);
   const message = pickedMessage(caption, columns, rows, picked);
   const span = columns.length + (interactive ? 1 : 0);
+  // The first column stays put (sticky) once any row has details, so a row's ⓘ is always in view.
+  const anyInfo = rows.some((r) => r.info?.length);
 
   return (
     <div className={`hb-card hb-table-card hb-table hb-table-structured${interactive ? " hb-table-interactive" : ""}`}>
@@ -88,7 +91,7 @@ export function StructuredTable({ caption, columns, rows, filterable, page, aggr
         <thead>
           <tr>
             {interactive && <th className="hb-pick" scope="col" aria-label="Select" />}
-            {columns.map((c) => <th key={c.id} scope="col" className={c.align ? `hb-align-${c.align}` : undefined}>{c.label}</th>)}
+            {columns.map((c, ci) => <th key={c.id} scope="col" className={cellClass(c.align, anyInfo && ci === 0)}>{c.label}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -96,49 +99,21 @@ export function StructuredTable({ caption, columns, rows, filterable, page, aggr
             const key = rowKey(row, columns);
             const first = columns[0] ? shownCell(row.cells[columns[0].id], columns[0]) : "";
             return (
-              <tr key={rowKeys.get(row) ?? rowKey(row, columns)}>
-                {interactive && (
-                  <td className="hb-pick">
-                    <input
-                      type="checkbox"
-                      checked={picked.includes(key)}
-                      onChange={() => {
-                        setPicked((p) => (p.includes(key) ? p.filter((x) => x !== key) : [...p, key]));
-                      }}
-                      aria-label={`Select row ${first || `#${(current - 1) * PAGE + i + 1}`}`}
-                    />
-                  </td>
-                )}
-                {columns.map((column, ci) => (
-                  <td key={column.id} className={column.align ? `hb-align-${column.align}` : undefined}>
-                    {column.kind === "sources" ? (
-                      <span className="hb-table-sources">
-                        {row.sources.length ? row.sources.map((s, si) => s.url ? (
-                          <a key={si} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>
-                        ) : <span key={si}>{s.label}</span>
-                        ) : <span className="hb-table-empty">{shownCell(undefined, column)}</span>}
-                      </span>
-                    ) : column.kind === "bar" ? (
-                      <span className="hb-table-bar">
-                        <span className="hb-table-bar-fill"
-                          style={{ width: `${Math.min(100, Math.max(0, ((row.cells[column.id]?.value ?? 0) / (column.max ?? Math.max(1, ...rows.map((r) => r.cells[column.id]?.value ?? 0)))) * 100))}%` }} />
-                        <span className="hb-table-bar-value">{shownCell(row.cells[column.id], column)}</span>
-                      </span>
-                    ) : column.kind === "badge" ? (
-                      <span className={`hb-chip hb-chip-${row.cells[column.id]?.tone ?? column.tone ?? "plain"}`}>
-                        {shownCell(row.cells[column.id], column)}
-                      </span>
-                    ) : column.kind === "link" && row.cells[column.id]?.url ? (
-                      <a href={row.cells[column.id].url} target="_blank" rel="noreferrer">{shownCell(row.cells[column.id], column)}</a>
-                    ) : (
-                      <span>{shownCell(row.cells[column.id], column)}</span>
-                    )}
-                    {ci === 0 && row.sources.length > 0 && column.kind !== "sources" && (
-                      <span className="hb-table-source-hint" aria-label={`Sources: ${row.sources.map((s) => s.label).join(", ")}`}>•</span>
-                    )}
-                  </td>
-                ))}
-              </tr>
+              <TableRow
+                key={rowKeys.get(row) ?? rowKey(row, columns)}
+                row={row}
+                rows={rows}
+                columns={columns}
+                id={`rows.${rows.indexOf(row)}`}
+                first={first}
+                span={span}
+                sticky={anyInfo}
+                pick={interactive ? {
+                  checked: picked.includes(key),
+                  onChange: () => setPicked((p) => (p.includes(key) ? p.filter((x) => x !== key) : [...p, key])),
+                  label: `Select row ${first || `#${(current - 1) * PAGE + i + 1}`}`,
+                } : null}
+              />
             );
           })}
           {!slice.length && (
@@ -202,5 +177,69 @@ export function StructuredTable({ caption, columns, rows, filterable, page, aggr
         </div>
       )}
     </div>
+  );
+}
+
+/** `hb-align-right` etc., and `hb-table-sticky-first` on the first column of a table where a row has details. */
+function cellClass(align: string | undefined, sticky: boolean): string | undefined {
+  const classes = [align ? `hb-align-${align}` : "", sticky ? "hb-table-sticky-first" : ""].filter(Boolean);
+  return classes.length ? classes.join(" ") : undefined;
+}
+
+type RowPick = { checked: boolean; onChange: () => void; label: string };
+
+/** One row. A row with details (`info`) has its ⓘ in the first cell, opens them on a tap (the tick box, a link and
+ *  the ⓘ keep their own taps; the ⓘ is the keyboard way in) and shows them in a row under itself. `id` is the row's
+ *  index path, e.g. "rows.3", in the whole table (not its page). */
+function TableRow({ row, rows, columns, id, first, span, sticky, pick }: {
+  row: StructuredRow; rows: StructuredRow[]; columns: TableBlock["columns"]; id: string; first: string; span: number;
+  sticky: boolean; pick: RowPick | null;
+}) {
+  const details = useInfo({ info: row.info, title: row.infoTitle ?? first, id });
+  const tap = (e: MouseEvent) => {
+    if ((e.target as Element).closest("a, button, input, .hb-pick")) return;
+    details.open();
+  };
+  return (
+    <>
+      <tr className={details.has ? "hb-table-row-open" : undefined} onClick={details.has ? tap : undefined}>
+        {pick && (
+          <td className="hb-pick">
+            <input type="checkbox" checked={pick.checked} onChange={pick.onChange} aria-label={pick.label} />
+          </td>
+        )}
+        {columns.map((column, ci) => (
+          <td key={column.id} className={cellClass(column.align, sticky && ci === 0)}>
+            {column.kind === "sources" ? (
+              <span className="hb-table-sources">
+                {row.sources.length ? row.sources.map((s, si) => s.url ? (
+                  <a key={si} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>
+                ) : <span key={si}>{s.label}</span>
+                ) : <span className="hb-table-empty">{shownCell(undefined, column)}</span>}
+              </span>
+            ) : column.kind === "bar" ? (
+              <span className="hb-table-bar">
+                <span className="hb-table-bar-fill"
+                  style={{ width: `${Math.min(100, Math.max(0, ((row.cells[column.id]?.value ?? 0) / (column.max ?? Math.max(1, ...rows.map((r) => r.cells[column.id]?.value ?? 0)))) * 100))}%` }} />
+                <span className="hb-table-bar-value">{shownCell(row.cells[column.id], column)}</span>
+              </span>
+            ) : column.kind === "badge" ? (
+              <span className={`hb-chip hb-chip-${row.cells[column.id]?.tone ?? column.tone ?? "plain"}`}>
+                {shownCell(row.cells[column.id], column)}
+              </span>
+            ) : column.kind === "link" && row.cells[column.id]?.url ? (
+              <a href={row.cells[column.id].url} target="_blank" rel="noreferrer">{shownCell(row.cells[column.id], column)}</a>
+            ) : (
+              <span>{shownCell(row.cells[column.id], column)}</span>
+            )}
+            {ci === 0 && row.sources.length > 0 && column.kind !== "sources" && (
+              <span className="hb-table-source-hint" aria-label={`Sources: ${row.sources.map((s) => s.label).join(", ")}`}>•</span>
+            )}
+            {ci === 0 && details.mark}
+          </td>
+        ))}
+      </tr>
+      {details.peek && <tr className="hb-info-peek-row"><td colSpan={span}>{details.peek}</td></tr>}
+    </>
   );
 }

@@ -113,3 +113,11 @@
 .hb-table-status { width: 0; min-width: 100%; color: var(--hb-ink-2); font-size: 12px; line-height: 17px;
   white-space: normal; overflow-wrap: anywhere; }
 .hb-table-status:not(:empty) { padding: 4px 16px 10px; }
+/* A row with details: a tap on it opens them (not on its tick box or a link), in a row of their own under it. The
+   first column stays in view while the table scrolls sideways, painted like the card so cells don't show through. */
+.hb-table-structured .hb-table-row-open { cursor: pointer; }
+.hb-table-structured .hb-table-row-open:hover > td { background: var(--hb-well); }
+.hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }
+.hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }
+.hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }
+.hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; }

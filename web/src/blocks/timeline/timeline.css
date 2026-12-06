@@ -36,3 +36,8 @@
   color: var(--hb-muted);
 }
 .hb-stop-note { margin-top: 3px; font-size: 13px; line-height: 18px; color: var(--hb-ink-2); }
+/* A stop with details: the ⓘ sits after the title, a tap anywhere on the stop opens them, and the open details sit
+   under the stop, in line with the rail. */
+.hb-stop-open { cursor: pointer; }
+.hb-stop-title .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }
+.hb-timeline-group > .hb-info-peek { margin: 0 0 14px 54px; --hb-info-notch-x: 22px; }

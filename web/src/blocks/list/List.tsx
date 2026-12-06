@@ -1,7 +1,11 @@
 // Rich rows: a rank number, then an icon or photo (or, with neither, the title's first letter in a coloured circle), a
 // title with a line under it, and a value on the right. A row with `run` sends that message when tapped; a row with a
 // url is a plain link that opens in the browser.
+// A row with details (`info`) has an ⓘ at its right end and its details open right under it. A row with a `run` or a
+// url keeps that tap: only the ⓘ opens details (it sits beside the button or link, never inside it). A row with
+// neither opens them on a tap anywhere (the ⓘ is the keyboard way in).
 import { useContext, useState } from "react";
+import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
 import type { ListBlock, ListItem } from "./read";
 import { InlineText } from "../../lib/InlineText";
@@ -17,13 +21,14 @@ export function List({ title, ranked, items, max }: ListBlock) {
   return (
     <div className={hasBars ? "hb-card hb-list hb-list-bars" : "hb-card hb-list"}>
       {title && <div className="hb-list-heading"><InlineText text={title} /></div>}
-      {items.map((item, i) => <ListRow key={i} item={item} rank={ranked ? i + 1 : null} ceiling={ceiling} />)}
+      {items.map((item, i) => <ListRow key={i} item={item} rank={ranked ? i + 1 : null} ceiling={ceiling} id={`items.${i}`} />)}
     </div>
   );
 }
 
-function ListRow({ item, rank, ceiling }: { item: ListItem; rank: number | null; ceiling: number }) {
+function ListRow({ item, rank, ceiling, id }: { item: ListItem; rank: number | null; ceiling: number; id: string }) {
   const { send } = useContext(BlockActions);
+  const details = useInfo({ info: item.info, title: item.infoTitle ?? item.title, id });
   const [photoFailed, setPhotoFailed] = useState(false);
   const lead = rowLead(item, rank !== null, photoFailed);
   const width = ceiling > 0 ? Math.max(0, Math.min(1, (item.bar ?? 0) / ceiling)) * 100 : 0;
@@ -54,14 +59,25 @@ function ListRow({ item, rank, ceiling }: { item: ListItem; rank: number | null;
       {(item.run || item.url) && <Chevron />}
     </>
   );
-  if (item.run) {
+  // Always a fragment around the row and its peek, so opening the details never remounts the row and its ⓘ.
+  if (item.run || item.url) {
     const run = item.run;
-    return <button type="button" className="hb-list-row hb-list-link hb-list-button" title={run} onClick={() => send(run)}>{body}</button>;
+    const link = run
+      ? <button type="button" className="hb-list-row hb-list-link hb-list-button" title={run} onClick={() => send(run)}>{body}</button>
+      : <a className="hb-list-row hb-list-link" href={item.url} target="_blank" rel="noreferrer">{body}</a>;
+    // The ⓘ is a button of its own, so it sits beside the row's button or link, in a wrapper that draws the row line.
+    return details.has
+      ? <><div className="hb-list-split">{link}{details.mark}</div>{details.peek}</>
+      : <>{link}{details.peek}</>;
   }
-  if (item.url) {
-    return <a className="hb-list-row hb-list-link" href={item.url} target="_blank" rel="noreferrer">{body}</a>;
-  }
-  return <div className="hb-list-row">{body}</div>;
+  return (
+    <>
+      <div className={details.has ? "hb-list-row hb-list-open" : "hb-list-row"} onClick={details.has ? details.open : undefined}>
+        {body}{details.mark}
+      </div>
+      {details.peek}
+    </>
+  );
 }
 
 function Chevron() {

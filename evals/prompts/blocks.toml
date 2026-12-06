@@ -509,3 +509,33 @@ id = "widget-triage-empty"
 text = "Keep me a triage list I can click through: BUG-11 Row overlaps on mobile, detail 'The second row sits under the first below 360px'; BUG-12 Chart legend clipped, detail 'The legend loses its last item'. When a list has nothing in it say so plainly, and let me send the issue I picked back to you as a message."
 expect = "widget"
 from = "#62"
+
+# Details (the ⓘ panel behind an item): a good answer draws the block and gives at least one item an `info`. The runner
+# scores the block, not the `info`; read the run's boards for that. The model has no photo tool here, so the prompts
+# carry the facts, and a good answer leaves photos out.
+
+[[prompt]]
+id = "timeline-details-mussoorie"
+text = "Plan a one-day Mussoorie trip as a timeline: 9:00 Gun Hill, 11:00 Kempty Falls, 13:30 lunch on Mall Road, 16:00 Camel's Back Road walk. For the sights, tap-to-open details with the entry fee and opening hours: Gun Hill ropeway ₹150, 9-17; Kempty Falls free, 8-17; Camel's Back Road free, always open."
+expect = "timeline"
+from = "details"
+
+[[prompt]]
+id = "timeline-details-conference"
+text = "Our conference day as a timeline: 9:30 Opening keynote by Dr. Meera Rao (CTO, Acme Labs), 11:00 Panel on data privacy, 14:00 Workshop on evals with Arun Shah, 16:30 Closing. For the keynote and the workshop, let people tap for the speaker, a line about the talk and a button to add it to their calendar. The conference is on 2027-03-12 in Hall A."
+expect = "timeline"
+from = "details"
+
+[[prompt]]
+id = "list-details-hotels"
+text = "Compare 3 hotels in Manali for 2 nights, as a ranked list I can tap into: Snow Crest ₹4,800 a night, rating 4.6, quote from a guest on Tripadvisor: 'Warm rooms and a great breakfast'; Pine View ₹3,500, rating 4.2, quote from Google Maps: 'Quiet, a short walk from the Mall'; River Edge ₹6,200, rating 4.8, quote from Booking.com: 'Best view of the Beas'. In each hotel's details, put the quote and the price facts."
+expect = "list"
+alternatives = ["table", "cards"]
+from = "details"
+
+[[prompt]]
+id = "kpis-details-revenue"
+text = "Revenue report for 2026: total revenue $4.2M, up 12%; gross margin 18%; new customers 340. For revenue, tapping the number should show quarterly revenue in $M: Q1 0.9, Q2 1.0, Q3 1.1, Q4 1.2."
+expect = "kpis"
+alternatives = ["stat"]
+from = "details"

@@ -19,6 +19,7 @@ TOPIC_FILES = {
     "widget.state": "widget.state.md",
     "widget.collections": "widget.collections.md",
     "widget.blocks": "widget.blocks.md",
+    "info": "info.md",  # details; the menu names it among the blocks, so a block name "info" is served as this
 }
 MAX_TOPIC_CHARS = 2000
 NEXT = "\n\nNow call show_blocks once, with all your blocks in order."
@@ -68,6 +69,7 @@ def block_guide(params: dict, **kwargs) -> str:
 
     block_guide({"blocks": ["chart"]}) → chart's spec, then the next step.
     block_guide({"blocks": ["widget"], "topics": ["widget.blocks"]}) → widget's spec, then that reference.
+    block_guide({"blocks": ["info"]}) → the details reference, the same as block_guide({"topics": ["info"]}).
     """
     params = params if isinstance(params, dict) else {}
     names = _as_names(params.get("blocks"))
@@ -75,16 +77,22 @@ def block_guide(params: dict, **kwargs) -> str:
     if not names and not wanted:
         return ASK
     # Off: there is no widget to describe, and the next step (show_blocks) would refuse one; say what the setting is
-    # instead of handing the model a reference it cannot use.
-    if advanced.mode() == "off" and (wanted or "widget" in names):
+    # instead of handing the model a reference it cannot use. The "info" reference is not a widget's, so Off keeps it.
+    if advanced.mode() == "off" and ("widget" in names or any(name.startswith("widget.") for name in wanted)):
         return advanced.SWITCH_OFF_PLAIN
     parts: list[str] = []
+    given: set[str] = set()
     for name in names:
+        if name == "info":  # the menu lists details among the blocks; its fields are the reference
+            given.add(name)
+            parts.append(topic(name) or "")
+            continue
         found = spec(name)
         parts.append(found or f'No block named "{name}". Pick names from the show_blocks menu.')
-    topics = [name for name in wanted if name in TOPIC_FILES]
-    for name in topics:
-        parts.append(topic(name) or "")
+    for name in wanted:
+        if name in TOPIC_FILES and name not in given:
+            given.add(name)
+            parts.append(topic(name) or "")
     for name in wanted:
         if name not in TOPIC_FILES:
             parts.append(f'No topic named "{name}". Topics are {", ".join(TOPIC_FILES)}.')

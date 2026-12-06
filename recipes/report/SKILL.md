@@ -21,6 +21,9 @@ project status, a research summary. For a dashboard of numbers, use `dashboard`;
      `table`, a `list` or a `chart`. Put the most important theme first and leave it open (`collapsed: false`);
    - a `callout` (tone `info`, title "Bottom line") with the conclusion in one or two sentences;
    - a `source` line naming the sites or documents.
+
+   A `kpis` tile or a structured `table` row may carry an `info` holding a small `chart` (the trend behind the
+   number); call `block_guide` for "info" first. Only for the one or two numbers readers will question.
 4. **Reply** with one sentence, then the tag on its own line.
 
 ## Layout example (a project status the user described)

@@ -39,13 +39,14 @@ def info_items(block: dict) -> list[tuple[str, dict]]:
     path inside the block. Found under any key, at any depth, so every item list the web reader accepts (calendar
     `items`, a timeline group's `stops`, a checklist's `sections`/`tasks`, cards' `cards`...) is checked alike. The
     walk does not go into the details it finds (they are checked as details), nor into the block's own details or the
-    blocks a container holds. Only a structured table's rows ({cells, sources}) take info, not a plain table's.
+    blocks a container holds. Only a structured table's rows ({cells, sources}) take info, not a plain table's, and
+    not when one of its columns is named "info" (a row's `info` is then that column's cell).
 
     timeline with groups [{"stops": [a, b]}] (b has info)  → [("groups.0.stops.1", b)]
     calendar {"items": [{"title": "Run", "info": [c]}]}     → [("items.0", {...})]
     table with plain (string) rows                          → []   (only structured rows, {cells, sources}, take info)
     """
-    if block.get("type") == "table" and not is_structured(block):
+    if block.get("type") == "table" and (not is_structured(block) or _info_is_a_column(block)):
         return []
     found: list[tuple[str, dict]] = []
     stack: list[tuple[str, object]] = [(key, value) for key, value in reversed(block.items())
@@ -59,6 +60,15 @@ def info_items(block: dict) -> list[tuple[str, dict]]:
         elif isinstance(here, list):
             stack += [(f"{where}.{i}", value) for i, value in reversed(list(enumerate(here)))]
     return found
+
+
+def _info_is_a_column(table: dict) -> bool:
+    """Whether a structured table names one of its columns "info".
+
+    {"columns": [{"id": "shop", "label": "Shop"}, {"id": "info", "label": "Info"}], ...} → True
+    """
+    columns = table.get("columns")
+    return isinstance(columns, list) and any(isinstance(c, dict) and c.get("id") == "info" for c in columns)
 
 
 def info_lists(block: dict) -> list[tuple[str, list]]:

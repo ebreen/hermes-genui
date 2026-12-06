@@ -159,6 +159,7 @@ function readStructuredTable(
   const columns = readStructuredColumns(raw.columns, here.at("columns"));
   if (!columns.length) return here.drop("table needs columns");
   const rawRows = Array.isArray(raw.rows) ? raw.rows : [];
+  const infoIsAColumn = columns.some((column) => column.id === "info");
   const rows: StructuredRow[] = [];
   rawRows.slice(0, MAX_ROWS).forEach((row: any, ri: number) => {
     const cells: Record<string, TableCell> = {};
@@ -178,9 +179,11 @@ function readStructuredTable(
       const cell = readStructuredCell(value, column);
       if (cell) { cells[column.id] = cell; hasCell = true; }
     });
-    // Only a structured row takes details; a table drawn inside a widget has no reader to read them with.
+    // Only a structured row takes details; a table drawn inside a widget has no reader to read them with, and a table
+    // with a column named "info" has that column's cell under a row's `info`, not details.
     if (hasCell || sources.length) {
-      rows.push({ cells, sources, ...(readChild && readItemInfo(row, here.at("rows").at(ri), depth, readChild)) });
+      const details = readChild && !infoIsAColumn && readItemInfo(row, here.at("rows").at(ri), depth, readChild);
+      rows.push({ cells, sources, ...details });
     }
   });
   if (rawRows.length > MAX_ROWS) here.drop("table keeps 30 rows");
@@ -205,7 +208,8 @@ function readStructuredTable(
  * - caption: optional (also `title`).
  *   {type: "table", headers: ["Phone", "Price"], data: [["Pixel", 44999], {Phone: "Galaxy", Price: "₹42,999"}], highlight: 0}
  *   → {type: "table", columns: ["Phone", "Price"], rows: [["Pixel", "44999"], ["Galaxy", "₹42,999"]], highlight: {row: 0}}
- * A structured row (an object) may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
+ * A structured row (an object) may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo. In a
+ * table with a column whose id is "info", a row's `info` is that column's cell and no row has details.
  * Dropped: no columns. With columns but no usable row it is kept with rows: [] (noted), and draws an empty state.
  * The original `columns: string[]` and `rows: (string|number)[][]` form is unchanged. A structured table writes columns
  * as objects with an id, label and kind, rows as objects keyed by id, and may add filterable, page, aggregates and a

@@ -121,7 +121,8 @@ def text_structured(block: dict) -> str:
     cells = [[structured_cell(row, column) for column in columns] for row in rows[:MAX_TABLE_ROWS]]
     caption = safe_text(block.get("caption") or block.get("title"))
     lines = ([f"**{caption}**"] if caption else []) + md_table(names, cells)
-    lines += _row_details(rows[:MAX_TABLE_ROWS], columns[0])
+    if not any(c.get("id") == "info" for c in columns):  # a column named "info" holds a cell there, not details
+        lines += _row_details(rows[:MAX_TABLE_ROWS], columns[0])
     if len(rows) > MAX_TABLE_ROWS:
         lines.append(f"_({len(rows) - MAX_TABLE_ROWS} more rows)_")
     for aggregate in block.get("aggregates") or []:

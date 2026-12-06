@@ -184,3 +184,19 @@ describe("table sorting", () => {
     expect(isNumberColumn([["a", "₹1"], ["b", "n/a"]], 1)).toBe(false);
   });
 });
+
+describe("a structured table's row details", () => {
+  it("reads a column named info as a cell, so that table's rows take no details", () => {
+    const columns = [{ id: "shop", label: "Shop" }, { id: "info", label: "Info" }];
+    const r = readBlocksNoted([{ type: "table", columns, rows: [{ shop: "A", info: "Open late" }] }]);
+    const row = (r.blocks[0] as any).rows[0];
+    expect(row.cells.info).toEqual({ text: "Open late" });
+    expect(row.info).toBeUndefined();
+    expect(r.dropped).toEqual([]);
+    const listed = readBlocksNoted([{ type: "table", columns, rows: [{ shop: "A", info: [{ type: "text", text: "x" }] }] }]);
+    expect((listed.blocks[0] as any).rows[0].info).toBeUndefined();
+    const other = readBlocksNoted([{ type: "table", columns: [{ id: "shop", label: "Shop" }],
+      rows: [{ shop: "A", info: [{ type: "text", text: "x" }] }] }]);
+    expect((other.blocks[0] as any).rows[0].info).toEqual([{ type: "text", text: "x" }]);
+  });
+});

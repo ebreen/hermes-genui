@@ -7612,6 +7612,7 @@ function readStructuredTable(raw, here, caption2, depth, readChild) {
   const columns = readStructuredColumns(raw.columns, here.at("columns"));
   if (!columns.length) return here.drop("table needs columns");
   const rawRows = Array.isArray(raw.rows) ? raw.rows : [];
+  const infoIsAColumn = columns.some((column) => column.id === "info");
   const rows = [];
   rawRows.slice(0, MAX_ROWS).forEach((row, ri) => {
     const cells = {};
@@ -7633,7 +7634,8 @@ function readStructuredTable(raw, here, caption2, depth, readChild) {
       }
     });
     if (hasCell || sources.length) {
-      rows.push({ cells, sources, ...readChild && readItemInfo(row, here.at("rows").at(ri), depth, readChild) });
+      const details2 = readChild && !infoIsAColumn && readItemInfo(row, here.at("rows").at(ri), depth, readChild);
+      rows.push({ cells, sources, ...details2 });
     }
   });
   if (rawRows.length > MAX_ROWS) here.drop("table keeps 30 rows");

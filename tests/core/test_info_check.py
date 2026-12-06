@@ -258,3 +258,12 @@ def test_a_containers_children_are_walked_as_blocks_not_as_items():
     row = {"type": "row", "children": [list_with_info(2)]}
     assert info_mod.info_lists(row) == []
     assert check_blocks([row]) == []
+
+
+def test_a_structured_table_with_a_column_named_info_has_cells_there_not_details():
+    table = {"type": "table", "columns": [{"id": "shop", "label": "Shop"}, {"id": "info", "label": "Info"}],
+             "rows": [{"shop": "A", "info": "Open late"},
+                      {"cells": {"shop": {"value": "B"}, "info": {"value": "Shut"}}}]}
+    assert check_blocks([table]) == []
+    assert info_mod.info_items(table) == []
+    assert info_mod.count_info({**table, "info": [TEXT]}) == 1  # the table's own details still count

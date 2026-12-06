@@ -897,6 +897,13 @@ def test_a_structured_table_row_gets_its_details_after_the_table_under_its_first
     assert lines[4:] == ["  - TCS: Large IT services firm."]
 
 
+def test_a_table_with_a_column_named_info_gives_no_details_lines():
+    out = render({"type": "table", "columns": [{"id": "name", "label": "Stock"}, {"id": "info", "label": "Info"}],
+                  "rows": [{"cells": {"name": {"text": "TCS"}, "info": {"text": "IT"}},
+                            "info": [text("Large IT services firm.")]}]})
+    assert out.split("\n") == ["| Stock | Info |", "| --- | --- |", "| TCS | IT |"]
+
+
 def test_a_chart_point_has_a_line_per_label_and_the_chart_its_own_details_line():
     chart = {"type": "chart", "kind": "bar", "title": "Revenue", "x": ["Q1", "Q2"], "series": [{"data": [1, 2]}],
              "point_info": {"Q1": [text("Launch quarter.")], "Q2": [text("Price cut."), text("Sales rose.")]},

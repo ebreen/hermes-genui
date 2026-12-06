@@ -604,3 +604,17 @@ def test_unknown_photo_inside_a_section_inside_details_is_refused(store_dir):
     section = {"type": "section", "title": "More", "children": [{"type": "image", "url": "https://made.up/s.jpg"}]}
     callout = {"type": "callout", "tone": "tip", "text": "Ask her.", "info": [section]}
     assert tools.unknown_photos([callout], set()) == [f"0.info.0.children.0.url: {WHY_PHOTO}"]
+    assert tools.unknown_photos([callout], {"https://made.up/s.jpg"}) == []
+
+
+def test_person_photo_written_as_photo_is_checked():
+    person = {"type": "person", "name": "Ada", "photo": "https://made.up/ada.jpg"}
+    callout = {"type": "callout", "tone": "tip", "text": "Ask her.", "info": [person]}
+    assert tools.unknown_photos([person], set()) == [f"0.photo: {WHY_PHOTO}"]
+    assert tools.unknown_photos([callout], set()) == [f"0.info.0.photo: {WHY_PHOTO}"]
+    assert tools.unknown_photos([person, callout], {"https://made.up/ada.jpg"}) == []
+
+
+def test_person_image_wins_over_photo():
+    both = {"type": "person", "name": "Ada", "image": "https://a.example/i.jpg", "photo": "https://made.up/p.jpg"}
+    assert tools.photos_in(both) == [("image", "https://a.example/i.jpg")]

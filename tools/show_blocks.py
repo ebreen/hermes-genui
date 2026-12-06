@@ -107,11 +107,14 @@ def photos_in(block: dict) -> list[tuple[str, object]]:
     {"type": "tiles", "items": [{"title": "Kyoto", "image": "https://a/k.jpg"}]} → [("items.0.image", "https://a/k.jpg")]
     {"type": "steps", "items": [{"title": "Attend", "image": "https://a/s.jpg"}]} → [("items.0.image", "https://a/s.jpg")]
     {"type": "person", "name": "Ada", "image": "https://a/ada.jpg"}                 → [("image", "https://a/ada.jpg")]
+    {"type": "person", "name": "Ada", "photo": "https://a/ada.jpg"}                 → [("photo", "https://a/ada.jpg")]
     (A photo inside details is found by unknown_photos, which walks the details' blocks as it does any child.)
     """
     kind = block.get("type")
     if kind == "person":
-        return [("image", block["image"])] if isinstance(block.get("image"), str) else []
+        # The web reader draws `image`, else `photo`; check the one it would draw.
+        field = next((k for k in ("image", "photo") if isinstance(block.get(k), str)), None)
+        return [(field, block[field])] if field else []
     if kind == "images":
         return [(f"images.{j}", p.get("url") if isinstance(p, dict) else None)
                 for j, p in enumerate(block.get("images") or [])]

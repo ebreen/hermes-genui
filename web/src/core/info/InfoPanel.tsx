@@ -4,7 +4,8 @@
 // transformed ancestor would capture a fixed box, see blocks/chart/ChartDetail.tsx). It scrolls with the board.
 // Placing it: it is drawn hidden first, measured, and placed by placePanel (place.ts) before the board paints, so it
 // never flashes in the wrong place. With no room beside, below or above the ⓘ, the details open inline instead (the
-// peek). It is placed again whenever the board's width changes.
+// peek). It is placed again after every draw of the board (a live update may move its ⓘ, a resize may narrow the
+// board), and draws its item's current details (useInfo keeps the board's open details up to date).
 //   900px board, Kempty's ⓘ at x 40 → a 340px panel right of the ⓘ;  the same board 200px tall → the inline peek
 // A non-modal dialog named by its title: focus moves to the title when it opens and back to the ⓘ when it closes.
 // It holds an overlay layer (core/overlays.ts) while it is up, so Esc closes it only when nothing sits over it (a
@@ -14,24 +15,23 @@ import { BlockSlot } from "../blockState";
 import { isTopLayer, popLayer, pushLayer } from "../overlays";
 import { BoardWidth, InfoBoardContext, type OpenInfo } from "./InfoBoard";
 import { InfoBody, InfoHead } from "./InfoParts";
-import { panelWidth, placePanel, type Box, type Spot } from "./place";
+import { clamp, panelWidth, placePanel, type Box, type Spot } from "./place";
 
 /** The board's panel: the open details when they are open as a panel on a wide board, else nothing. */
 export function BoardInfoPanel() {
   const board = useContext(InfoBoardContext);
-  const boardWidth = useContext(BoardWidth);
+  // Read only to redraw on every change of the board's width, which places the panel again (items redraw only when
+  // the board crosses 560px).
+  useContext(BoardWidth);
   const open = board?.open;
   // Never placed against an ⓘ that has left the page (InfoBoard closes such details after this draw).
   if (!board?.wide || !open || open.mode !== "panel" || !open.anchor.isConnected) return null;
-  return (
-    <InfoPanel key={open.id} open={open} boardWidth={boardWidth} onClose={board.close} onNoRoom={board.showPeek} />
-  );
+  return <InfoPanel key={open.id} open={open} onClose={board.close} onNoRoom={board.showPeek} />;
 }
 
 /** The notch stays this far from the panel's corners, clear of the rounding. */
 const NOTCH_INSET = 18;
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const boxOf = ({ left, top, width, height }: DOMRect): Box => ({ left, top, width, height });
 
 /** The slot of the block the details belong to, so blocks drawn in the panel keep the chain (core/blockState.ts)
@@ -41,15 +41,24 @@ function slotOf(id: string): string | null {
   return at > 0 ? id.slice(0, at) : null;
 }
 
-function InfoPanel({ open, boardWidth, onClose, onNoRoom }: {
-  open: OpenInfo; boardWidth: number; onClose: () => void; onNoRoom: (id: string) => void;
+type Placed = Spot & { notch: number };
+const samePlace = (a: Placed, b: Placed) =>
+  a.side === b.side && a.left === b.left && a.top === b.top && a.notch === b.notch;
+
+function InfoPanel({ open, onClose, onNoRoom }: {
+  open: OpenInfo; onClose: () => void; onNoRoom: (id: string) => void;
 }) {
   const root = useRef<HTMLDivElement | null>(null);
   const title = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   // Where the panel sits, and where along its edge the notch points at the ⓘ; null while it is being measured.
-  const [at, setAt] = useState<(Spot & { notch: number }) | null>(null);
+  const [at, setAt] = useState<Placed | null>(null);
+  // The ⓘ as of this draw (a live update can draw it afresh); the listeners below read it without re-subscribing.
+  const anchor = useRef(open.anchor);
+  anchor.current = open.anchor;
 
+  // After every draw: the board redraws when an update lands or its width changes, and either can move the ⓘ.
+  // Setting the same place again is skipped, so this settles after one extra draw at most.
   useLayoutEffect(() => {
     const panel = root.current;
     const board = panel?.parentElement;
@@ -65,8 +74,9 @@ function InfoPanel({ open, boardWidth, onClose, onNoRoom }: {
     }
     const sideways = spot.side === "right" || spot.side === "left";
     const notch = sideways ? a.top + a.height / 2 - b.top - spot.top : a.left + a.width / 2 - b.left - spot.left;
-    setAt({ ...spot, notch: clamp(notch, NOTCH_INSET, (sideways ? p.height : p.width) - NOTCH_INSET) });
-  }, [open, boardWidth, onNoRoom]);
+    const next = { ...spot, notch: clamp(notch, NOTCH_INSET, (sideways ? p.height : p.width) - NOTCH_INSET) };
+    setAt((cur) => (cur && samePlace(cur, next) ? cur : next));
+  });
 
   // Focus moves in once the panel shows (a hidden element takes no focus) …
   const shown = at !== null;
@@ -76,11 +86,11 @@ function InfoPanel({ open, boardWidth, onClose, onNoRoom }: {
   // … and back to the ⓘ when it closes, if it was still inside and the ⓘ is still on the page.
   useLayoutEffect(() => {
     const panel = root.current;
-    const anchor = open.anchor;
     return () => {
-      if (panel?.contains(document.activeElement) && anchor.isConnected) anchor.focus({ preventScroll: true });
+      const mark = anchor.current;
+      if (panel?.contains(document.activeElement) && mark.isConnected) mark.focus({ preventScroll: true });
     };
-  }, [open.anchor]);
+  }, []);
 
   useEffect(() => {
     const layer = pushLayer();
@@ -92,7 +102,7 @@ function InfoPanel({ open, boardWidth, onClose, onNoRoom }: {
     const onPress = (e: PointerEvent) => {
       if (!isTopLayer(layer)) return;  // a press in a layer over the panel belongs to that layer
       const target = e.target as Node | null;
-      if (target && (root.current?.contains(target) || open.anchor.contains(target))) return;
+      if (target && (root.current?.contains(target) || anchor.current.contains(target))) return;
       onClose();
     };
     window.addEventListener("keydown", onKey);
@@ -102,7 +112,7 @@ function InfoPanel({ open, boardWidth, onClose, onNoRoom }: {
       document.removeEventListener("pointerdown", onPress, true);
       popLayer(layer);
     };
-  }, [onClose, open.anchor]);
+  }, [onClose]);
 
   const style = {
     width: panelWidth(open.info),

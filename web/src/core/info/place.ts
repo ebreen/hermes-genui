@@ -13,7 +13,8 @@ export type Spot = { left: number; top: number; side: Side };
  *  ⓘ (then the edges push it along when they must). */
 const TITLE_Y = 24;
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** v held between lo and hi (lo wins when they cross). */
+export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /**
  * The panel's place beside `anchor` (the ⓘ), relative to the board's top-left corner, or null when no side has

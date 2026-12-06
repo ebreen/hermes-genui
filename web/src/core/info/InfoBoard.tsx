@@ -6,7 +6,8 @@
 //   panel beside it → showPeek → mode "peek"; tap the ⓘ again → open = null
 //   a narrow board: the same tap → mode "peek"; the board widens past 560px → mode "panel" (placed afresh)
 //   Kempty open, tap Sahastradhara's ⓘ → open = Sahastradhara (Kempty closes)
-//   a live update takes Kempty off the board (its ⓘ leaves the page) → open = null
+//   a live update changes Kempty's details (or draws its ⓘ afresh) → open follows them (useInfo calls update)
+//   a live update takes Kempty off the board (its ⓘ leaves the page), or its details away → open = null
 import {
   createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject,
 } from "react";
@@ -26,6 +27,9 @@ export type InfoBoardValue = {
   /** Opens these details, closing any others; closes them when they are the ones open. */
   toggle(o: Omit<OpenInfo, "mode">): void;
   close(): void;
+  /** Brings the open details up to date with their item (new details, title, time, ⓘ, or id) when they are the
+   *  ones open (the same id, or the same ⓘ); nothing changes when they already match. */
+  update(o: Omit<OpenInfo, "mode">): void;
   /** Shows the open details inline when they are the ones open (a panel that found no room falls back to this). */
   showPeek(id: string): void;
 };
@@ -37,7 +41,9 @@ export const InfoBoardContext = createContext<InfoBoardValue | null>(null);
  *  read `wide` from InfoBoardContext, so a resize redraws them only when it crosses 560px.) */
 export const BoardWidth = createContext(0);
 
-const NO_BOARD: InfoBoardValue = { wide: false, open: null, toggle: () => {}, close: () => {}, showPeek: () => {} };
+const NO_BOARD: InfoBoardValue = {
+  wide: false, open: null, toggle: () => {}, close: () => {}, update: () => {}, showPeek: () => {},
+};
 
 /** The board's details state; outside a board, a board where nothing ever opens. */
 export function useInfoBoard(): InfoBoardValue {
@@ -54,6 +60,10 @@ export function InfoBoard({ boardRef, children }: { boardRef: RefObject<HTMLElem
     setOpen((cur) => (cur?.id === o.id ? null : { ...o, mode: wide ? "panel" : "peek" }));
   }, [wide]);
   const close = useCallback(() => setOpen(null), []);
+  const update = useCallback((o: Omit<OpenInfo, "mode">) => {
+    setOpen((cur) => (cur && (cur.id === o.id || cur.anchor === o.anchor) && !sameItem(cur, o)
+      ? { ...o, mode: cur.mode } : cur));
+  }, []);
   const showPeek = useCallback((id: string) => {
     setOpen((cur) => (cur && cur.id === id && cur.mode !== "peek" ? { ...cur, mode: "peek" } : cur));
   }, []);
@@ -68,12 +78,20 @@ export function InfoBoard({ boardRef, children }: { boardRef: RefObject<HTMLElem
   useLayoutEffect(() => {
     setOpen((cur) => (cur && !cur.anchor.isConnected ? null : cur));
   });
-  const value = useMemo(() => ({ wide, open, toggle, close, showPeek }), [wide, open, toggle, close, showPeek]);
+  const value = useMemo(() => ({ wide, open, toggle, close, update, showPeek }),
+    [wide, open, toggle, close, update, showPeek]);
   return (
     <InfoBoardContext.Provider value={value}>
       <BoardWidth.Provider value={width}>{children}</BoardWidth.Provider>
     </InfoBoardContext.Provider>
   );
+}
+
+/** Whether open details already show what their item says now. Details compare by content, so an item that
+ *  builds its details afresh on every draw does not redraw the board each time. */
+function sameItem(a: Omit<OpenInfo, "mode">, b: Omit<OpenInfo, "mode">): boolean {
+  return a.id === b.id && a.anchor === b.anchor && a.title === b.title && a.meta === b.meta
+    && (a.info === b.info || JSON.stringify(a.info) === JSON.stringify(b.info));
 }
 
 /** The board's width in whole px, measured before the first paint and again whenever it changes; 0 until then. */

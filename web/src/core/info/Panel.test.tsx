@@ -186,23 +186,89 @@ describe("on a wide board", () => {
   });
 });
 
+describe("a live update while the panel is open", () => {
+  it("keeps the details open when blocks are added above, and places them by the ⓘ's new spot", () => {
+    const view = draw([noted("Hello", [text("Open 9–5")])]);
+    fireEvent.click(theMark());
+    expect(screen.getByRole("dialog").style.top).toBe(`${111 - 24}px`);
+    mark = { left: 40, top: 300 };
+    view.rerender(<Blocks blocks={readBlocks([text("New first"), noted("Hello", [text("Open 9–5")])])} />);
+    const panel = screen.getByRole("dialog", { name: "Hours" });
+    expect(panel.textContent).toContain("Open 9–5");
+    expect(panel.style.top).toBe(`${311 - 24}px`);
+    expect(theMark().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("follows an ⓘ that stays put on the page but moves (a block above it grew)", () => {
+    const view = draw([text("Short"), noted("Hello", [text("x")])]);
+    const before = theMark();
+    fireEvent.click(before);
+    mark = { left: 40, top: 400 };
+    view.rerender(<Blocks blocks={readBlocks([text("Much longer now"), noted("Hello", [text("x")])])} />);
+    expect(theMark()).toBe(before);
+    const panel = screen.getByRole("dialog");
+    expect(panel.style.top).toBe(`${411 - 24}px`);
+    expect(panel.style.getPropertyValue("--hb-info-notch")).toBe("24px");
+  });
+
+  it("shows the item's new details and title", () => {
+    const view = draw([noted("Hello", [text("Open 9–5")])]);
+    fireEvent.click(theMark());
+    view.rerender(<Blocks blocks={readBlocks([noted("Hello", [text("Closed today")], "Today")])} />);
+    const panel = screen.getByRole("dialog", { name: "Today" });
+    expect(panel.textContent).toContain("Closed today");
+    expect(panel.textContent).not.toContain("Open 9–5");
+  });
+
+  it("shows what now sits at the open item's place, never the old item's details", () => {
+    const view = render(<TestBoard />);
+    fireEvent.click(theMark());
+    view.rerender(<TestBoard info="Tickets at the gate" title="Mall Road" />);
+    const panel = screen.getByRole("dialog", { name: "Mall Road" });
+    expect(panel.textContent).toContain("Tickets at the gate");
+    expect(board.open).toMatchObject({ title: "Mall Road", mode: "panel" });
+  });
+
+  it("closes when the item's details go away", () => {
+    const view = draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    view.rerender(<Blocks blocks={readBlocks([{ type: "callout", text: "Hello" }])} />);
+    expect(dialogs()).toEqual([]);
+    cleanup();
+    const again = render(<TestBoard />);
+    fireEvent.click(theMark());
+    again.rerender(<TestBoard info="" />);
+    expect(board.open).toBeNull();
+    expect(dialogs()).toEqual([]);
+  });
+
+  it("settles: an item that builds its details afresh on every draw does not redraw the board", () => {
+    const view = render(<TestBoard />);
+    fireEvent.click(theMark());
+    const opened = board.open;
+    view.rerender(<TestBoard />);
+    expect(board.open).toBe(opened);
+  });
+});
+
 // showPeek, through a board whose item and probe say what the board holds.
 let board: InfoBoardValue;
 function Probe() {
   board = useInfoBoard();
   return null;
 }
-function Item() {
-  const i = useInfo({ info: [text("Entry free") as Block], title: "Kempty Falls", id: "items.0" });
+// Its details are built afresh on every draw, as an item may: the board must not redraw for each.
+function Item({ info = "Entry free", title = "Kempty Falls" }: { info?: string; title?: string }) {
+  const i = useInfo({ info: info ? [text(info) as Block] : [], title, id: "items.0" });
   return <div>{i.mark}{i.peek}</div>;
 }
-function TestBoard() {
+function TestBoard({ info, title }: { info?: string; title?: string }) {
   const root = useRef<HTMLDivElement | null>(null);
   const drawText = (blocks: Block[]) => blocks.map((b, k) => <p key={k}>{(b as { text: string }).text}</p>);
   return (
     <InfoBoard boardRef={root}>
       <DrawBlocks.Provider value={drawText}>
-        <div className="hb-blocks" ref={root}><Item /><Probe /><BoardInfoPanel /></div>
+        <div className="hb-blocks" ref={root}><Item info={info} title={title} /><Probe /><BoardInfoPanel /></div>
       </DrawBlocks.Provider>
     </InfoBoard>
   );

@@ -6,7 +6,7 @@
 //   id: "groups.0.items.2"}) → its details open as "timeline:0#groups.0.items.2"
 // Nothing is drawn (has false, no mark, no peek) for an item without details, for one drawn inside details (nothing
 // nests) and outside a board.
-import { useContext, useRef, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Block } from "../../registry";
 import { BlockSlot } from "../blockState";
 import { DrawBlocks, InInfo } from "./context";
@@ -33,9 +33,18 @@ export function useInfo({ info, title, meta, id }: { info?: Block[]; title: stri
   const slot = useContext(BlockSlot);
   const board = useContext(InfoBoardContext);
   const markRef = useRef<HTMLButtonElement | null>(null);
+  const key = `${slot ?? ""}#${id}`;
+  // While its details are open, the item keeps them current after every draw: a live update that changes its
+  // details, title or time, draws its ⓘ afresh, or renames the item (its ⓘ stays, its id changes) reaches the open
+  // panel at once (the board skips what is unchanged). Details that went away close.
+  useLayoutEffect(() => {
+    const anchor = markRef.current;
+    if (inInfo || !board || !draw || !board.open || (board.open.id !== key && board.open.anchor !== anchor)) return;
+    if (!info?.length || !anchor) board.close();
+    else board.update({ id: key, info, title, ...(meta ? { meta } : {}), anchor });
+  });
   if (!info?.length || inInfo || !board || !draw) return NOTHING;
 
-  const key = `${slot ?? ""}#${id}`;
   const isOpen = board.open?.id === key;
   const open = () => {
     const anchor = markRef.current;

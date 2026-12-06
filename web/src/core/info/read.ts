@@ -27,10 +27,11 @@ export function leftOutOfDetails(kind: unknown, here: Trail): boolean {
 }
 
 /** One list of details → its blocks (up to 6, each of an allowed type), or undefined when nothing is left. A section
- *  read here is never collapsed: the panel is the place to read it. `readChild` is the board's own reader, which
- *  holds the children of a row to the same rules.
+ *  read here is never collapsed: the panel is the place to read it. The children are read at depth 0: details are
+ *  their own surface, so layout inside them does not depend on where the owning block sits. `readChild` is the
+ *  board's own reader, which holds the children of a row to the same rules.
  *   [{type: "text", text: "Hi"}, {type: "checklist", items: ["a"]}] → [{type: "text", text: "Hi"}], one note */
-function readList(raw: unknown, here: Trail, depth: number, readChild: ReadChild): Block[] | undefined {
+function readList(raw: unknown, here: Trail, readChild: ReadChild): Block[] | undefined {
   if (!Array.isArray(raw)) {
     here.drop("details must be a list of blocks");
     return undefined;
@@ -41,7 +42,7 @@ function readList(raw: unknown, here: Trail, depth: number, readChild: ReadChild
     raw.forEach((child, i) => {
       const at = here.at(i);
       if (child && typeof child === "object" && leftOutOfDetails((child as { type?: unknown }).type, at)) return;
-      blocks.push(...readChild(child, at, depth + 1));
+      blocks.push(...readChild(child, at, 0));
     });
   } finally {
     insideInfo--;
@@ -55,19 +56,20 @@ function readList(raw: unknown, here: Trail, depth: number, readChild: ReadChild
 }
 
 /**
+ * (`depth` is accepted so every caller passes what it has, and is not used: details are read at depth 0.)
  * A block's, or an item's, `info`: the blocks its ⓘ opens. Up to 6 are kept (the rest noted); a child whose type is
  * not allowed in details is left out with a note. Details inside details are left out whole, with a note.
  *   info: [{type: "text", text: "Open 9–5"}] → [{type: "text", text: "Open 9–5"}]
  *   info: [{type: "text", text: "a"}, {type: "callout", text: "b", info: [...]}] → both, the inner info noted and dropped
  * undefined when `raw` is absent or nothing is usable.
  */
-export function readInfo(raw: unknown, here: Trail, depth: number, readChild: ReadChild): Block[] | undefined {
+export function readInfo(raw: unknown, here: Trail, _depth: number, readChild: ReadChild): Block[] | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (insideInfo > 0) {
     here.drop("details inside details are left out");
     return undefined;
   }
-  return readList(raw, here, depth, readChild);
+  return readList(raw, here, readChild);
 }
 
 /**
@@ -90,7 +92,7 @@ export function readItemInfo(it: any, here: Trail, depth: number, readChild: Rea
  * undefined when `raw` is absent or nothing is usable.
  */
 export function readPointInfo(
-  raw: unknown, x: (string | number)[], here: Trail, depth: number, readChild: ReadChild,
+  raw: unknown, x: (string | number)[], here: Trail, _depth: number, readChild: ReadChild,
 ): Record<string, Block[]> | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (insideInfo > 0) {
@@ -109,7 +111,7 @@ export function readPointInfo(
       at.drop(`no such x label: ${label}`);
       continue;
     }
-    const blocks = readList(list, at, depth, readChild);
+    const blocks = readList(list, at, readChild);
     if (blocks) found.push([label, blocks]);
   }
   const kept = keepFirst(found, MAX_LABELS, here, "labels");

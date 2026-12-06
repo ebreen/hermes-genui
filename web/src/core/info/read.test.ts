@@ -1,9 +1,7 @@
 // Details (info and point_info) as the readers take them: each item block keeps its items' info, block-level info
 // is read after the type's own reader, and what does not fit is dropped with a note.
 import { describe, expect, it } from "vitest";
-import { Trail } from "../fields";
 import { readBlocksNoted } from "../readBlocks";
-import { readInfo } from "./read";
 import { infoOf } from "./types";
 
 const HI = { type: "text", text: "Hi" };
@@ -124,10 +122,21 @@ describe("block-level details", () => {
     expect(r.dropped).toEqual([{ path: "0.info", why: "details must be a list of blocks" }]);
   });
 
-  it("a section read as details is never collapsed", () => {
-    const section = { type: "section", title: "More", collapsed: true, children: [HI] };
-    const read = readInfo([section], new Trail(), 0, () => [section as any]);
-    expect(read).toEqual([{ ...section, collapsed: false }]);
+  it("a collapsed section in details reads back as a section that is not collapsed", () => {
+    const r = one({ type: "callout", text: "Hello", info: [
+      { type: "section", title: "More", collapsed: true, children: [HI, { type: "badge", text: "New" }] }] });
+    expect(r.dropped).toEqual([]);
+    expect(infoOf(r.blocks[0]).info).toEqual([
+      { type: "section", title: "More", collapsed: false, children: [HI, { type: "badge", text: "New" }] }]);
+  });
+
+  it("reads details as their own surface: an item inside a row or section keeps its row in details", () => {
+    const details = [{ type: "row", children: [{ type: "badge", text: "a" }, { type: "badge", text: "b" }] }];
+    const inRow = one({ type: "section", title: "S", children: [
+      { type: "list", items: [{ title: "A", info: details }] }, { type: "text", text: "t" }] });
+    const item = (inRow.blocks[0] as any).children[0].items[0];
+    expect(item.info).toEqual([{ type: "row", children: [{ type: "badge", text: "a" }, { type: "badge", text: "b" }] }]);
+    expect(inRow.dropped).toEqual([]);
   });
 });
 

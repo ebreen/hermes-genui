@@ -49,10 +49,10 @@
 .hb-info-corner { --hb-info-end: 8px; position: relative; display: flex; flex-direction: column; min-width: 0; }
 .hb-info-corner > :first-child { flex: 1 1 auto; }
 .hb-info-corner > .hb-info-mark { position: absolute; top: 8px; right: var(--hb-info-end); z-index: 1; }
-.hb-blocks > .hb-slot:first-child > .hb-info-corner,
-.hb-blocks > .hb-slot:first-child > .hb-place > .hb-info-corner { --hb-info-end: 42px; }
-/* (doubled class: this wins over the first-block rule above whichever block it is) */
-.hb-blocks .hb-info-corner.hb-info-corner:has(> :is(.hb-chart, .hb-table-card)) { --hb-info-end: 76px; }
+/* The first block, plain or inside the .hb-place box an aligned board gives it. :where() keeps this rule at the weight
+   of one class, so the chart and table rule under it wins however the first block is wrapped. */
+:where(.hb-blocks > .hb-slot:first-child, .hb-blocks > .hb-slot:first-child > .hb-place) > .hb-info-corner { --hb-info-end: 42px; }
+.hb-info-corner:has(> :is(.hb-chart, .hb-table-card)) { --hb-info-end: 76px; }
 .hb-info-corner:has(> .hb-kpis) { padding-top: 30px; }
 /* Words that run to the right edge keep clear of the mark. */
 .hb-blocks .hb-info-corner > .hb-callout, .hb-blocks .hb-info-corner > .hb-kpi, .hb-blocks .hb-info-corner > .hb-weather {

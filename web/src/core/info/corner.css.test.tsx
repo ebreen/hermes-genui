@@ -13,7 +13,8 @@ const css = Object.values(import.meta.glob("./info.css", { query: "?raw", import
 
 afterEach(cleanup);
 const facts = [{ type: "text", text: "Open 9–5" }];
-const drawn = (block: object) => render(<Blocks blocks={readBlocks([{ ...block, info: facts }])} />).container;
+const drawn = (block: object, board?: "center" | "right") =>
+  render(<Blocks blocks={readBlocks([{ ...block, info: facts }])} boardAlign={board} />).container;
 const corner = (c: HTMLElement) => c.querySelector<HTMLElement>(".hb-info-corner")!;
 
 /** The rules whose selector list or body holds `needle`. */
@@ -47,15 +48,57 @@ describe("the corner mark and the Export button", () => {
     });
   }
 
-  it("puts a chart's or a table's mark at 76px (clear of Export wherever it sits), after the first-block 42px rule", () => {
-    const rules = ruleWith("--hb-info-end: ").map((r) => r.selector.trim());
-    const first = rules.findIndex((sel) => sel.includes(".hb-slot:first-child > .hb-info-corner"));
-    const exported = rules.findIndex((sel) => sel.includes(":has(> :is(.hb-chart, .hb-table-card))"));
-    expect(first).toBeGreaterThanOrEqual(0);
-    expect(exported).toBeGreaterThan(first);
-    expect(ruleWith("--hb-info-end: 76px")[0].selector).toContain(":has(> :is(.hb-chart, .hb-table-card))");
-    expect(ruleWith("--hb-info-end: 42px")[0].selector).toContain(".hb-slot:first-child > .hb-info-corner");
+  it("puts a chart's or a table's mark at 76px (clear of Export wherever it sits), whichever way the first block is wrapped", () => {
+    const first = ruleWith("--hb-info-end: 42px");
+    expect(first).toHaveLength(1);
+    // :where() adds no weight, so the 76px rule below wins for a plain first block and for one in a .hb-place box alike.
+    expect(first[0].selector.trim()).toMatch(/^:where\(.*hb-slot:first-child, .*hb-slot:first-child > \.hb-place\) > \.hb-info-corner$/);
+    const exported = ruleWith("--hb-info-end: 76px");
+    expect(exported).toHaveLength(1);
+    expect(exported[0].selector.trim()).toBe(".hb-info-corner:has(> :is(.hb-chart, .hb-table-card))");
+    const rules = ruleWith("--hb-info-end: ").map((r) => r.body);
+    expect(rules.findIndex((b) => b.includes("76px"))).toBeGreaterThan(rules.findIndex((b) => b.includes("42px")));
   });
+
+  // A board that centres or right-aligns its blocks wraps the first one in a .hb-place box (core/Blocks.tsx), and
+  // ExportChrome then measures that full-width box, so Export slides to 46-72px: the mark must be at 76px there too.
+  const BLOCKS: Record<string, object> = {
+    chart: { type: "chart", kind: "line", title: "T", ...bars },
+    table: { type: "table", caption: "T", columns: ["A", "B"], rows: [["1", "2"]] },
+  };
+  it("the same cascade puts a first-block callout's mark at 42px, plain or placed (the control for the cases below)", () => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.head.appendChild(style);
+    try {
+      for (const board of [undefined, "center"] as const) {
+        const c = drawn({ type: "callout", title: "T", text: "x" }, board);
+        expect(getComputedStyle(corner(c)).getPropertyValue("--hb-info-end")).toBe("42px");
+        cleanup();
+      }
+    } finally {
+      style.remove();
+    }
+  });
+
+  for (const align of ["center", "right"] as const) {
+    for (const [name, block] of Object.entries(BLOCKS)) {
+      it(`a first-block ${name} on a ${align}-aligned board sits in a .hb-place box and its mark is at 76px`, () => {
+        const c = drawn(block, align);
+        const wrapper = c.querySelector(".hb-blocks > .hb-slot:first-child > .hb-place > .hb-info-corner")!;
+        expect(wrapper).toBeTruthy();
+        // The same cascade the browser runs, as far as jsdom has one: the custom property the mark's `right` reads.
+        const style = document.createElement("style");
+        style.textContent = css;
+        document.head.appendChild(style);
+        try {
+          expect(getComputedStyle(wrapper).getPropertyValue("--hb-info-end")).toBe("76px");
+        } finally {
+          style.remove();
+        }
+      });
+    }
+  }
 
   it("keeps a table's caption (and a pie's or bar list's lone title) clear of the mark; a caption-less table gets a strip", () => {
     const clear = ruleWith("padding-inline-end: calc(var(--hb-info-end) + 14px)").map((r) => r.selector).join(",");

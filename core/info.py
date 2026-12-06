@@ -10,8 +10,10 @@ the web reader (web/src/core/info/) is lenient where this one is strict, and the
 the walk), which is why this file never imports core/check.py.
 """
 
+import math
 from collections.abc import Callable
 
+from ..blocks.chart import chart_kind
 from ..blocks.table import is_structured
 
 # The block types that may sit inside details (the same list as web/src/core/info/types.ts). `include` is not one: a
@@ -28,6 +30,8 @@ MAX_INFO_PER_BLOCK = 12   # items of one block that carry details
 MAX_INFO_PER_BOARD = 24   # lists of details on a board: block-level, item-level and each point_info label
 MAX_POINT_INFO = 6        # x labels of one chart that carry details
 INFO_TITLE_MAX = 60
+SCATTER_POINTS = 200      # points of a scatter series the drawing reads (web/src/blocks/chart/read.ts)
+MAX_BOX_GROUPS = 8        # groups a box plot draws (web/src/blocks/chart/chartData.ts maxSeries)
 
 # A block's own keys that hold no items: its own details, and the blocks a container or tabs hold (each of those is
 # walked as a block of its own, core/check.py child_lists).
@@ -172,18 +176,68 @@ def _check_point_info(block: dict, path: str, check_child: Callable[[object, str
 
 
 def _x_labels(chart: dict) -> list:
-    """The labels along a chart's x axis: `x`, or for a chart written as points (a waterfall, a range) their labels.
+    """The names the drawing gives a chart's points, which point_info is keyed by (web/src/blocks/chart/read.ts):
+    `x` for most kinds; for a kind drawn from points, the same names the drawing uses.
 
-    {"x": ["Q1", "Q2"]} → ["Q1", "Q2"];  {"points": [{"label": "Start", "value": 5}]} → ["Start"]
+    {"x": ["Q1", "Q2"]}                                                      → ["Q1", "Q2"]
+    scatter: the labelled points of the first series that have a number along the bottom (x is not read)
+      {"kind": "scatter", "series": [{"points": [{"x": 1, "y": 2, "label": "Peak"}, {"x": 3, "y": 4}]}]} → ["Peak"]
+    waterfall: each point's label, else "Step N" (or "Total N" for a total) by its place
+      {"kind": "waterfall", "points": [{"label": "Start", "value": 5}, {"value": -2}]} → ["Start", "Step 2"]
+    range without x: each point's label (or x), else "Point N";  box: x, else the series' name, else "Group N"
+    gauge: none (it has no points to tap)
     """
-    if isinstance(chart.get("x"), list):
+    kind = chart_kind(chart.get("kind"))
+    if kind == "gauge":
+        return []
+    if kind == "scatter":
+        return [label for p in _points(chart)[:SCATTER_POINTS] if isinstance(p, dict) and _is_number(p.get("x"))
+                and (label := _label(p.get("label")))]
+    if kind == "waterfall":
+        points = [p for p in _points(chart) if isinstance(p, dict)]
+        return [_label(p.get("label")) or (f"Total {i}" if p.get("total") is True else f"Step {i}")
+                for i, p in enumerate(points, start=1)]
+    if kind == "box":
+        return _box_labels(chart)
+    if isinstance(chart.get("x"), list) and chart["x"]:
         return chart["x"]
+    if kind != "range":
+        return []
+    names = [(p.get("label") if p.get("label") is not None else p.get("x")) if isinstance(p, dict) else None
+             for p in _points(chart)]
+    return [f"Point {i}" if name is None else name for i, name in enumerate(names, start=1)]
+
+
+def _points(chart: dict) -> list:
+    """The points a chart drawn from points is read from: its first series' `points`, else the chart's own."""
     series = chart.get("series")
     first = series[0] if isinstance(series, list) and series and isinstance(series[0], dict) else {}
     points = first.get("points") if isinstance(first.get("points"), list) else chart.get("points")
-    if not isinstance(points, list):
-        return []
-    return [p.get("label", p.get("x")) for p in points if isinstance(p, dict)]
+    return points if isinstance(points, list) else []
+
+
+def _box_labels(chart: dict) -> list:
+    """A box plot's group names, as the drawing gives them: the x label of the group's series, else the series' name,
+    else "Group N" (N counts the groups drawn: series holding at least one number, up to 8).
+
+    {"series": [{"name": "North", "data": [1, 2]}, {"data": []}, {"data": [3]}]} → ["North", "Group 2"]
+    """
+    x = chart.get("x") if isinstance(chart.get("x"), list) else []
+    series = chart.get("series") if isinstance(chart.get("series"), list) else []
+    groups = [s for s in series if isinstance(s, dict) and isinstance(s.get("data"), list)]
+    named = [(x[k] if k < len(x) else None, s.get("name") if isinstance(s.get("name"), str) else None)
+             for k, s in enumerate(groups) if any(_is_number(v) for v in s["data"])][:MAX_BOX_GROUPS]
+    return [label if label is not None else name if name is not None else f"Group {k}"
+            for k, (label, name) in enumerate(named, start=1)]
+
+
+def _label(value: object) -> str | None:
+    """A point's written label as the web reads it: trimmed text, or None when absent or blank."""
+    return (value.strip() or None) if isinstance(value, str) else None
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def _carries_info(node: object) -> bool:

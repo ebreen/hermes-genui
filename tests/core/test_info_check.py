@@ -267,3 +267,47 @@ def test_a_structured_table_with_a_column_named_info_has_cells_there_not_details
     assert check_blocks([table]) == []
     assert info_mod.info_items(table) == []
     assert info_mod.count_info({**table, "info": [TEXT]}) == 1  # the table's own details still count
+
+
+def point_problems(chart: dict, *labels: str) -> list[str]:
+    """The point_info problems of a chart given details on these labels (other problems of the chart left out)."""
+    board = [{**chart, "point_info": {label: [TEXT] for label in labels}}]
+    return [p for p in check_blocks(board) if "point_info" in p]
+
+
+def no_label(label: str) -> str:
+    return f'0.point_info.{label}: no x label "{label}" in this chart'
+
+
+SCATTER = {"type": "chart", "kind": "scatter", "series": [
+    {"name": "Cars", "points": [{"x": 62, "y": 1.2, "label": "Maruti 800"}, {"x": 70, "y": 2.0},
+                                {"x": "n/a", "y": 3, "label": "Unplaced"}]},
+    {"name": "Bikes", "points": [{"x": 10, "y": 0.5, "label": "Splendor"}]}]}
+
+
+def test_a_scatter_takes_details_on_labelled_points_of_its_first_series_only():
+    assert point_problems(SCATTER, "Maruti 800") == []
+    assert point_problems(SCATTER, "70") == [no_label("70")]                # an unlabelled point: the web drops it
+    assert point_problems(SCATTER, "Splendor") == [no_label("Splendor")]    # the second series
+    assert point_problems(SCATTER, "Unplaced") == [no_label("Unplaced")]    # no number along the bottom: not drawn
+    assert point_problems({**SCATTER, "x": ["Maruti 800", "Q1"]}, "Q1") == [no_label("Q1")]  # a scatter's x is unread
+
+
+def test_a_waterfall_names_an_unlabelled_step_or_total_by_its_place():
+    chart = {"type": "chart", "kind": "waterfall", "series": [{"points": [
+        {"label": "Revenue", "value": 120, "total": True}, {"value": -8}, {"value": 112, "total": True}]}]}
+    assert point_problems(chart, "Revenue", "Step 2", "Total 3") == []
+    assert point_problems(chart, "None") == [no_label("None")]
+
+
+def test_a_range_written_as_points_names_an_unlabelled_one_by_its_place():
+    chart = {"type": "chart", "kind": "range", "series": [{"points": [
+        {"label": "Mon", "low": 18, "high": 34}, {"low": 19, "high": 30},
+        {"label": None, "x": "Wed", "low": 1, "high": 2}, "not a point"]}]}
+    assert point_problems(chart, "Mon", "Point 2", "Wed", "Point 4") == []
+    assert point_problems(chart, "None") == [no_label("None")]
+
+
+def test_a_box_plot_without_x_names_its_groups_like_the_drawing():
+    chart = {"type": "chart", "kind": "box", "series": [{"name": "North", "data": [1, 2, 3]}, {"data": [4, 5, 6]}]}
+    assert point_problems(chart, "North", "Group 2") == []

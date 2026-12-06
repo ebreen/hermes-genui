@@ -558,3 +558,49 @@ def test_an_explicit_passed_check_lets_the_first_widget_draw(store_dir, gate):
     gate_file = store_dir / "gate" / advanced.GATE_FILE
     record = json.loads(gate_file.read_text(encoding="utf-8"))
     assert record["models"]["small-local"] == {"status": "passed", "checks": 1}
+
+
+WHY_PHOTO = "use only image URLs that find_photos or image_generate returned"
+
+
+def test_person_photo_must_come_from_find_photos(store_dir):
+    person = {"type": "person", "name": "Ada", "image": "https://made.up/ada.jpg"}
+    result = tools.show_blocks({"blocks": [person]})
+    assert result == f"Not drawn. Fix these and call show_blocks again:\n- 0.image: {WHY_PHOTO}"
+    plugin_store.remember_photo_urls(["https://made.up/ada.jpg"])
+    assert tools.show_blocks({"blocks": [person]}).strip().splitlines()[-1].startswith('::blocks{id="')
+
+
+def test_photos_in_a_person_without_a_photo_is_empty():
+    assert tools.photos_in({"type": "person", "name": "Ada"}) == []
+
+
+def test_unknown_photo_inside_item_details_is_refused(store_dir):
+    images = {"type": "images", "images": [{"url": "https://made.up/b.jpg"}]}
+    timeline = {"type": "timeline", "groups": [{"label": "Day 1", "items": [
+        {"time": "09:00", "title": "Tower"}, {"time": "11:00", "title": "Alfama", "info": [images]}]}]}
+    result = tools.show_blocks({"blocks": [timeline]})
+    assert result == ("Not drawn. Fix these and call show_blocks again:\n"
+                      f"- 0.groups.0.items.1.info.0.images.0: {WHY_PHOTO}")
+    plugin_store.remember_photo_urls(["https://made.up/b.jpg"])
+    assert tools.show_blocks({"blocks": [timeline]}).strip().splitlines()[-1].startswith('::blocks{id="')
+
+
+def test_person_photo_inside_details_is_refused(store_dir):
+    person = {"type": "person", "name": "Ada", "image": "https://made.up/ada.jpg"}
+    callout = {"type": "callout", "tone": "tip", "text": "Ask her.", "info": [person]}
+    assert tools.unknown_photos([callout], set()) == [f"0.info.0.image: {WHY_PHOTO}"]
+    assert tools.unknown_photos([callout], {"https://made.up/ada.jpg"}) == []
+
+
+def test_unknown_photo_inside_a_chart_point_info_is_refused(store_dir):
+    chart = {"type": "chart", "kind": "bar", "x": ["Q1", "Q2"], "series": [{"name": "Sales", "y": [1, 2]}],
+             "point_info": {"Q1": [{"type": "image", "url": "https://made.up/q1.jpg"}]}}
+    assert tools.unknown_photos([chart], set()) == [f"0.point_info.Q1.0.url: {WHY_PHOTO}"]
+    assert tools.unknown_photos([chart], {"https://made.up/q1.jpg"}) == []
+
+
+def test_unknown_photo_inside_a_section_inside_details_is_refused(store_dir):
+    section = {"type": "section", "title": "More", "children": [{"type": "image", "url": "https://made.up/s.jpg"}]}
+    callout = {"type": "callout", "tone": "tip", "text": "Ask her.", "info": [section]}
+    assert tools.unknown_photos([callout], set()) == [f"0.info.0.children.0.url: {WHY_PHOTO}"]

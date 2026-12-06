@@ -247,7 +247,11 @@ def test_the_info_examples_pass_the_checker():
     examples = re.findall(r"^\{.*?\]\}+$", INFO_BODY, re.DOTALL | re.MULTILINE)
     assert len(examples) == 2
     for example in examples:
-        assert check_blocks([json.loads(example)]) == []
+        block = json.loads(example)
+        assert check_blocks([block]) == []
+        # Models copy an example's shape, so each shows details on one item and a plain sibling beside it.
+        items = [i for g in block.get("groups", [block]) for i in g["items"]]
+        assert any("info" in i for i in items) and any("info" not in i for i in items)
 
 
 def test_info_is_not_a_widget_topic_so_off_still_serves_it(monkeypatch):

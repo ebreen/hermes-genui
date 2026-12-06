@@ -30,7 +30,7 @@ For one stock in depth, use `stock-dashboard`; for 5 or more options, a ranked `
    - Use sourced `kpis` only when useful, and charts only for real comparable trends that matter.
    - When each option has more to see (hotels, places, products), give each option row an `info` with photos from
      `find_photos`, a `quote` from a page you fetched (with its `source`) and the key facts; call `block_guide` for
-     "info" first. The deciding criteria stay on the board.
+     "info" first.
    - State the verdict once, after tradeoffs. Reserve callouts for material risks. Avoid repeating the board in prose.
    - Use concise text or a numbered checklist for short next steps, not decorative cards or a second large board.
 4. **Reply** with one sentence, then the tag on its own line.

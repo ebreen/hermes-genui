@@ -97,6 +97,15 @@ export function https(v: unknown): string | undefined {
   return undefined;
 }
 
+/** An https link a block asked for, or undefined; a link that was given but isn't https is noted as left out.
+ *   (undefined, here, "url") → undefined;  ("https://x.org", …) → "https://x.org";  ("http://x.org", here, "url") → undefined, noted */
+export function httpsNoted(v: unknown, here: Trail, field: string): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  const url = https(v);
+  if (!url) here.at(field).drop(`${field} must be an https link; left out`);
+  return url;
+}
+
 // The one loopback exception to the https rule: visible cards link to the consumer's own machine (Mission Control at
 // http://127.0.0.1:8765). Plain http stays refused for every other host — a remote page may not ride a card's link.
 const LOOPBACK_HTTP = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?(?:[/?#]|$)/i;

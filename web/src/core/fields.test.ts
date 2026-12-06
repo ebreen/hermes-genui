@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actsBeforeTheModel, align, cutAtWord, firstWords } from "./fields";
+import { actsBeforeTheModel, align, cutAtWord, firstWords, httpsNoted, Trail } from "./fields";
 
 describe("cutAtWord", () => {
   it("leaves text that fits alone", () => {
@@ -62,5 +62,16 @@ describe("actsBeforeTheModel", () => {
     for (const m of ["Plan day 2", "Email name@example.com", "Meet @ 5pm", "Trip for the \u{1F468}\u200d\u{1F469}\u200d\u{1F467} family", undefined]) {
       expect(actsBeforeTheModel(m)).toBe(false);
     }
+  });
+});
+
+describe("httpsNoted", () => {
+  it("keeps an https link, says nothing when there is none and notes one that is left out", () => {
+    const here = new Trail("3");
+    expect(httpsNoted("https://x.org/a", here, "url")).toBe("https://x.org/a");
+    expect(httpsNoted(undefined, here, "url")).toBeUndefined();
+    expect(here.dropped).toEqual([]);
+    expect(httpsNoted("http://x.org/a", here, "url")).toBeUndefined();
+    expect(here.dropped).toEqual([{ path: "3.url", why: "url must be an https link; left out" }]);
   });
 });

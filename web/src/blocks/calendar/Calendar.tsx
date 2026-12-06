@@ -4,7 +4,7 @@
 // An event with details (`info`) has an ⓘ after its name and opens them on a tap anywhere on it (an event does nothing
 // else on a tap; the ⓘ is the keyboard way in). The open details sit once after the row of events, with a notch under
 // the event.
-import { useContext, useRef } from "react";
+import { useContext } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
@@ -41,7 +41,6 @@ export function nextEvent(events: CalendarEvent[], iso: string, now: Date): Cale
 function Event({ event: e, id }: { event: CalendarEvent; id: string }) {
   const when = e.end ? `${e.start}–${e.end}` : e.start;
   const details = useInfo({ info: e.info, title: e.infoTitle ?? e.title, meta: e.place ? `${when} · ${e.place}` : when, id });
-  const item = useRef<HTMLLIElement | null>(null);
   if (!details.has) {
     return (
       <li title={e.place}>
@@ -53,12 +52,12 @@ function Event({ event: e, id }: { event: CalendarEvent; id: string }) {
   // The peek goes to the row's one place after it (never inside the event, so a tap in the details is not a tap on it).
   return (
     <>
-      <li ref={item} title={e.place} className="hb-cal-event-open" onClick={details.open}>
+      <li title={e.place} className="hb-cal-event-open" onClick={details.open}>
         <span className="hb-cal-event-time">{e.start}</span>
         <span className="hb-cal-event-title">{e.title}</span>
         {details.mark}
       </li>
-      <ItemPeek peek={details.peek} item={item} />
+      <ItemPeek peek={details.peek} />
     </>
   );
 }

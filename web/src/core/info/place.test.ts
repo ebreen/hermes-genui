@@ -21,9 +21,9 @@ describe("placePanel", () => {
   it("puts it below an ⓘ with no room on either side, centred under it and kept inside the room", () => {
     const at = placePanel(box(290, 100, 22, 22), box(0, 0, 600, 1200), PANEL, VIEW);
     expect(at).toEqual({ side: "below", left: 301 - 170, top: 122 + 8 });
-    // The window ends at 500px: centred under the ⓘ would cross it, so the panel slides back in.
+    // The window ends at 500px: centred under the ⓘ would cross it, so the panel slides back in, 8px clear of it.
     const edge = placePanel(box(340, 100, 22, 22), box(0, 0, 600, 1200), PANEL, box(0, 0, 500, 2000));
-    expect(edge).toEqual({ side: "below", left: 500 - 340, top: 130 });
+    expect(edge).toEqual({ side: "below", left: 500 - 8 - 340, top: 130 });
   });
 
   it("puts it above when the board ends under the ⓘ", () => {
@@ -33,6 +33,30 @@ describe("placePanel", () => {
 
   it("finds no place on a board shorter than the panel", () => {
     expect(placePanel(box(40, 100, 22, 22), box(0, 0, 600, 300), PANEL, VIEW)).toBeNull();
+  });
+
+  it("keeps 8px clear of the board's edges where it is pushed back against them", () => {
+    // An ⓘ at the board's foot: the panel slides up to 8px above the bottom edge, not flush with it.
+    const foot = placePanel(box(40, 1170, 22, 22), box(0, 0, 900, 1200), PANEL, VIEW);
+    expect(foot).toMatchObject({ side: "right", top: 1200 - 8 - 420 });
+    // An ⓘ at the board's top: 8px under the top edge.
+    expect(placePanel(box(40, 0, 22, 22), box(0, 0, 900, 1200), PANEL, VIEW)).toMatchObject({ side: "right", top: 8 });
+    // An ⓘ so near the left edge that only the right side has room: still 8px from the right edge of the board.
+    const right = placePanel(box(500, 100, 22, 22), box(0, 0, 900, 1200), PANEL, VIEW);
+    expect(right!.left + 340).toBeLessThanOrEqual(900 - 8);
+  });
+
+  it("keeps 8px clear of the window's edges too", () => {
+    const view = box(0, 0, 1280, 768);
+    const at = placePanel(box(40, 700, 22, 22), box(0, -200, 900, 1400), PANEL, view);
+    expect(at!.top + -200 + 420).toBe(768 - 8);  // the board starts at -200, so top is board-relative
+  });
+
+  it("finds no place on a board too narrow or too short for the panel and the margins either side", () => {
+    // 340 + 2 × 8 = 356: a 355px board is wide enough for the panel alone, but not with its margins.
+    expect(placePanel(box(40, 100, 22, 22), box(0, 0, 355, 1200), PANEL, VIEW)).toBeNull();
+    expect(placePanel(box(40, 100, 22, 22), box(0, 0, 900, 435), PANEL, VIEW)).toBeNull();  // 420 + 16 = 436
+    expect(placePanel(box(40, 100, 22, 22), box(0, 0, 900, 436), PANEL, VIEW)).not.toBeNull();
   });
 
   it("finds no place when the window shows too little of the board", () => {

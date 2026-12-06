@@ -3,7 +3,7 @@
 // A tile of the row with details (`info`) has an ⓘ in its top-right corner and opens them on a tap anywhere on it (a
 // tile does nothing else on a tap; the ⓘ is the keyboard way in). The open details sit once after the row, with a
 // notch under the tile. A `stat` is not a tile: its details, if any, are the block's (the corner ⓘ, core/Blocks.tsx).
-import { useRef, type ReactNode, type Ref } from "react";
+import type { ReactNode } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { fmt, partColour, SHORT_FROM } from "../chart/chartData";
@@ -43,10 +43,10 @@ export function kpiValue(k: KpiItem, { full = false }: { full?: boolean } = {}):
 
 /** One card. `trendColour` colours its trend line; without it the line takes the first chart colour. A card whose
  *  value is unknown says "no data" in the quiet text colour, so it doesn't read as a figure. A tile of a row with
- *  details also gets its `mark`, an `onTap` (open them) and its `cardRef` (where the peek's notch points); a card
+ *  details also gets its `mark`, and an `onTap` (open them); a card
  *  without them draws exactly what it always drew. */
-export function KpiCard({ item, trendColour, mark, onTap, cardRef }: {
-  item: KpiItem; trendColour?: string; mark?: ReactNode; onTap?: () => void; cardRef?: Ref<HTMLDivElement>;
+export function KpiCard({ item, trendColour, mark, onTap }: {
+  item: KpiItem; trendColour?: string; mark?: ReactNode; onTap?: () => void;
 }) {
   const shown = kpiValue(item);
   const full = kpiValue(item, { full: true });
@@ -55,7 +55,7 @@ export function KpiCard({ item, trendColour, mark, onTap, cardRef }: {
   const empty = item.value === null;
   const valueClass = ["hb-kpi-value", isText ? "hb-kpi-value-text" : "", empty ? "hb-kpi-value-empty" : ""].filter(Boolean).join(" ");
   return (
-    <div ref={cardRef} className={mark ? "hb-card hb-kpi hb-kpi-info" : "hb-card hb-kpi"} onClick={onTap}>
+    <div className={mark ? "hb-card hb-kpi hb-kpi-info" : "hb-card hb-kpi"} onClick={onTap}>
       <div className="hb-kpi-label">{item.label}</div>
       <div className={valueClass} title={full !== shown ? full : undefined}>
         {shown}
@@ -71,13 +71,12 @@ export function KpiCard({ item, trendColour, mark, onTap, cardRef }: {
  *  useInfo puts the block's slot in front. */
 function Tile({ item, trendColour, id }: { item: KpiItem; trendColour?: string; id: string }) {
   const details = useInfo({ info: item.info, title: item.infoTitle ?? item.label, id });
-  const card = useRef<HTMLDivElement | null>(null);
   if (!details.has) return <KpiCard item={item} trendColour={trendColour} />;
   // The peek goes to the row's one place after it (never inside the tile, so a tap in the details is not a tap on it).
   return (
     <>
-      <KpiCard item={item} trendColour={trendColour} mark={details.mark} onTap={details.open} cardRef={card} />
-      <ItemPeek peek={details.peek} item={card} />
+      <KpiCard item={item} trendColour={trendColour} mark={details.mark} onTap={details.open} />
+      <ItemPeek peek={details.peek} />
     </>
   );
 }

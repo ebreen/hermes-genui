@@ -8,10 +8,11 @@
 #
 # Claims (spec: board width < 560px peeks, >= 560px anchors a panel; coordinates below are board-relative):
 #
-# (1) PANEL, 600px and 900px boards — the open panel lies inside the board's own rect, and every element of the
-#     board keeps its rect when it opens (the panel floats over the board, it never pushes it).
+# (1) PANEL, 600px and 900px boards — the open panel lies inside the board's own rect, 8px clear of its edges, and
+#     every element of the board keeps its rect when it opens (the panel floats over the board, it never pushes it).
 # (2) PEEK, 320px and 360px boards — the peek is in the flow under its item, no wider than the board, nothing
-#     overflows sideways, and the board grows by exactly the peek's own box (its height plus the 10px gap above it).
+#     overflows sideways, and the board grows by exactly the peek's own box (its height plus the margins and the
+#     row gap around it).
 # (3) A SHORT BOARD on a wide screen — a lone callout whose panel could not fit falls back to the peek.
 # (4) NOT-SHIPPED CONTROL — the same panel with position: static joins the flow and grows the board, so the
 #     checks in (1) can tell the difference.
@@ -54,6 +55,7 @@ def _find_chrome() -> str | None:
 CHROME = _find_chrome()
 
 WINDOW_W, WINDOW_H = 1600, 1200
+INSET = 8.0  # the panel keeps this far from the board's edges (place.ts)
 PHOTO = "https://photos.invalid/{}.jpg"  # never loads (reserved TLD); the collage has a fixed height either way
 
 
@@ -317,9 +319,9 @@ class TestPanelOnWideBoards:
         r = opened(runs[sid])
         p, b = r["panel"], r["after"]["board"]
         assert p["position"] == "absolute", p
-        assert p["l"] >= -0.5 and p["t"] >= -0.5, p
-        assert p["l"] + p["w"] <= b["w"] + 0.5, (p, b)
-        assert p["t"] + p["h"] <= b["h"] + 0.5, (p, b)
+        assert p["l"] >= INSET - 0.5 and p["t"] >= INSET - 0.5, p
+        assert p["l"] + p["w"] <= b["w"] - INSET + 0.5, (p, b)
+        assert p["t"] + p["h"] <= b["h"] - INSET + 0.5, (p, b)  # the edge boards push it against the foot: 8px clear
         assert p["w"] in (340.0, 480.0), p  # the shipped panel widths
 
     @pytest.mark.parametrize("sid", PANELS)
@@ -341,8 +343,8 @@ class TestPanelOnWideBoards:
         assert (p["l"] > mx) if side == "right" else (p["l"] + p["w"] < mx), (p, mx)
 
     def test_the_edge_margin_is_reported(self, runs):
-        # The placement keeps the panel inside the board with no inset (the mockup used 8px): where the board's edge
-        # pushes it back (the edge boards) it sits flush; this prints what the gaps are.
+        # The panel keeps 8px from the board's edges: where the board's edge pushes it back (the edge boards) it
+        # sits exactly 8px clear; this prints what the gaps are.
         lines = []
         for sid in PANELS:
             p, b = runs[sid]["panel"], runs[sid]["after"]["board"]
@@ -350,7 +352,9 @@ class TestPanelOnWideBoards:
                          f"right-gap={b['w'] - p['l'] - p['w']:.1f} bottom-gap={b['h'] - p['t'] - p['h']:.1f} "
                          f"size={p['w']:.0f}x{p['h']:.0f} board={b['w']:.0f}x{b['h']:.0f}")
         print("\n" + "\n".join(lines))
-        assert lines
+        for sid in ("panel-edge-600", "panel-edge-900"):
+            p, b = runs[sid]["panel"], runs[sid]["after"]["board"]
+            assert near(b["h"] - p["t"] - p["h"], INSET, 0.5), (sid, p, b)  # pushed against the foot, 8px clear
 
 
 class TestPeekOnNarrowBoards:
@@ -431,18 +435,11 @@ class TestNotShippedControl:
 class TestNotches:
     """The peek's notch is measured against the ⓘ it points at, for the three places a peek opens from."""
 
-    @pytest.mark.parametrize("sid", [
-        *[s for s in PEEKS if "list" in s],
-        "short-320",
-        *[pytest.param(s, marks=pytest.mark.xfail(strict=True, reason=(
-            "FINDING: a stop's peek keeps its notch 22px from the peek's left edge (timeline.css), but the ⓘ sits "
-            "after the title, wherever the title ends (about 107px further right for Kempty Falls)"))) for s in PEEKS
-          if "timeline" in s],
-    ])
+    @pytest.mark.parametrize("sid", [*PEEKS, "short-320"])
     def test_the_peeks_notch_sits_under_its_mark(self, runs, sid):
         r = opened(runs[sid])
         n, mk = r["peek"]["notch"], r["markAfter"]
-        assert near(n["l"] + n["w"] / 2, mk["l"] + mk["w"] / 2, 4.0), (sid, n, mk)
+        assert near(n["l"] + n["w"] / 2, mk["l"] + mk["w"] / 2, 2.0), (sid, n, mk)
 
 
 class TestChartDetailScrolls:

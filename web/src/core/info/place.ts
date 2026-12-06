@@ -1,8 +1,10 @@
 // Where the details panel sits on a wide board (direction A of mockups/popover-ux-2026-12-06.html): beside its ⓘ,
-// right of it, else left, else below, else above, wholly inside both the board and the window. When no side has
+// right of it, else left, else below, else above, wholly inside both the board and the window, at least 8px from
+// their edges. When no side has
 // room the panel does not open as a panel at all: the details open inline under their item instead (InfoPanel).
 //   a 900×1200 board, an ⓘ at x 40, a 340×420 panel → {side: "right", left: 70, top: 87}
 //   the same ⓘ at x 860 → {side: "left", left: 512, …};  a 600×300 board → null (the panel is taller than it)
+//   an ⓘ at the board's foot, a 420px panel on a 1200px board → bottom edge at 1192 (8px clear), not 1200
 import type { Block } from "../../registry";
 import { isFacts } from "./arrange";
 
@@ -14,22 +16,26 @@ export type Spot = { left: number; top: number; side: Side };
  *  ⓘ (then the edges push it along when they must). */
 const TITLE_Y = 24;
 
+/** How far the panel keeps from the edges of the board and the window. */
+export const INSET = 8;
+
 /** v held between lo and hi (lo wins when they cross). */
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /**
  * The panel's place beside `anchor` (the ⓘ), relative to the board's top-left corner, or null when no side has
  * room. `anchor`, `board` and `view` (the window) are boxes in one coordinate space (the page's own, from
- * getBoundingClientRect). A side fits only when the whole panel lies inside the board and the view at once; along
- * the side the panel slides (clamped) to stay inside. `gap` is the space between the ⓘ and the panel.
+ * getBoundingClientRect). A side fits only when the whole panel lies inside the board and the view at once, `inset`
+ * clear of their edges (a board too small for the panel and two insets has no room: null); along the side the panel
+ * slides (clamped) to stay inside. `gap` is the space between the ⓘ and the panel.
  */
 export function placePanel(anchor: Box, board: Box, panel: { width: number; height: number }, view: Box,
-  gap = 8): Spot | null {
-  // The room: the part of the board the window shows.
-  const x0 = Math.max(board.left, view.left);
-  const y0 = Math.max(board.top, view.top);
-  const x1 = Math.min(board.left + board.width, view.left + view.width);
-  const y1 = Math.min(board.top + board.height, view.top + view.height);
+  gap = 8, inset = INSET): Spot | null {
+  // The room: the part of the board the window shows, less the inset all round.
+  const x0 = Math.max(board.left, view.left) + inset;
+  const y0 = Math.max(board.top, view.top) + inset;
+  const x1 = Math.min(board.left + board.width, view.left + view.width) - inset;
+  const y1 = Math.min(board.top + board.height, view.top + view.height) - inset;
   const { width: w, height: h } = panel;
   const cx = anchor.left + anchor.width / 2;
   const cy = anchor.top + anchor.height / 2;

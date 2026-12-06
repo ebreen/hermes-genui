@@ -17,6 +17,6 @@ button.hb-task-hit:hover { background: var(--hb-well); }
 .hb-task-has { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .hb-task-has > .hb-task-hit { flex: 1 1 0; width: auto; min-width: 0; }
 .hb-task-has > .hb-info-mark { margin: 4px 8px 0 0; }
-.hb-task-has > .hb-info-peek { flex: 1 0 100%; margin: 4px 0 8px; --hb-info-notch-x: calc(100% - 19px); }
+.hb-task-has > .hb-info-peek { flex: 1 0 100%; margin: 4px 0 8px; }
 .hb-task-open { cursor: pointer; }
 .hb-task-open:hover { background: var(--hb-well); }

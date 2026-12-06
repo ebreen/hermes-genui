@@ -20,7 +20,7 @@
 .hb-list-split > .hb-list-row { flex: 1 1 auto; min-width: 0; border-top: 0; padding-inline-end: 10px; }
 .hb-list-split > .hb-info-mark { margin-inline-end: 16px; }
 /* The open details sit under their row, inset like the row's own padding, the notch over the ⓘ. */
-.hb-list > .hb-info-peek { margin: 4px 12px 10px; --hb-info-notch-x: calc(100% - 15px); }
+.hb-list > .hb-info-peek { margin: 4px 12px 10px; }
 .hb-list-rank {
   flex: none;
   display: grid;

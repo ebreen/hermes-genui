@@ -3,10 +3,9 @@
 //   - an Up next strip or a tile grid draws its peeks once, in one place after the strip (StripPeeks), and each item
 //     sends its peek there (a portal: the item keeps owning it, the board still opens one at a time);
 //   - a card in a wall draws its peek right after itself, as a row of its own (ItemPeek alone).
-// Either way the notch is moved under the item's right edge (where its ⓘ sits), measured from the item's position in
-// the strip or wall, so a card scrolled sideways still gets its notch under it.
-//   item spans x 300–420 on screen, the peek's row starts at x 20 → notch at 420 − 20 − 19 = 381px
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+// The peek (InfoPeek.tsx) points its own notch at the ⓘ, wherever the ⓘ is in the strip or wall; nothing here measures.
+// The wrapper draws no box (display: contents); the block sheets address the peek through it.
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /** The element after the strip that holds its open peek: null until it has mounted, undefined outside a strip. */
@@ -25,38 +24,10 @@ export function StripPeeks({ has, children }: { has: boolean; children: ReactNod
   );
 }
 
-/** The ⓘ's centre sits 19px inside the item's right edge (22px mark, 8px from the corner). */
-const MARK_FROM_EDGE = 19;
-const NOTCH_MARGIN = 14;
-
-/** `peek` is what useInfo gave the item (null while shut); `item` is the item's element. */
-export function ItemPeek({ peek, item }: { peek: ReactNode; item: RefObject<HTMLElement | null> }) {
+/** `peek` is what useInfo gave the item (null while shut). */
+export function ItemPeek({ peek }: { peek: ReactNode }) {
   const host = useContext(PeekHost);
-  const at = useRef<HTMLDivElement | null>(null);
-  const open = peek != null;
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      const wrap = at.current;
-      const el = item.current;
-      const row = wrap?.parentElement;
-      if (!wrap || !el || !row) return;
-      const a = el.getBoundingClientRect();
-      const r = row.getBoundingClientRect();
-      const x = Math.min(Math.max(a.right - r.left - MARK_FROM_EDGE, NOTCH_MARGIN), Math.max(r.width - NOTCH_MARGIN, NOTCH_MARGIN));
-      wrap.style.setProperty("--hb-info-notch-at", `${Math.round(x)}px`);
-    };
-    place();
-    // A strip scrolls sideways (any scroll, captured) and a board resizes: the item moves, so the notch follows.
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    return () => {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-    };
-  }, [open, item]);
-  if (!open || host === null) return null;
-  // A wrapper that draws no box of its own: only the variable it carries reaches the peek.
-  const wrapped = <div ref={at} className="hb-info-peek-at">{peek}</div>;
+  if (peek == null || host === null) return null;
+  const wrapped = <div className="hb-info-peek-at">{peek}</div>;
   return host ? createPortal(wrapped, host) : wrapped;
 }

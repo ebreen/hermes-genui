@@ -3,7 +3,7 @@
 // the owner, freshness and one action (plus a quieter second one). Cards come as one list, or as labelled shelves.
 // A card with details (`info`) has an ⓘ in its top-right corner; a tap on the card's body opens them (its action
 // buttons and links keep their own taps), and they open right after the card as a row of their own.
-import { useContext, useRef, type MouseEvent } from "react";
+import { useContext, type MouseEvent } from "react";
 import { ItemPeek } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
@@ -64,7 +64,6 @@ function Shelf({ shelf, layout, path }: { shelf: CardShelf; layout: Layout; path
 function Card({ card, layout, id }: { card: CardItem; layout: Layout; id: string }) {
   const { send } = useContext(BlockActions);
   const details = useInfo({ info: card.info, title: card.infoTitle ?? card.title, id });
-  const article = useRef<HTMLElement | null>(null);
   // A tap on the body opens the details; a tap on an action button or link is that action's alone.
   const tap = details.has
     ? (e: MouseEvent) => { if (!(e.target as Element).closest("a, button")) details.open(); }
@@ -76,7 +75,7 @@ function Card({ card, layout, id }: { card: CardItem; layout: Layout; id: string
   const wide = card.span === 2 && spanFillsRow(layout);
   const classes = ["hb-card", wide ? "hb-card-wide" : "", details.has ? "hb-card-open" : ""].filter(Boolean).join(" ");
   const drawn = (
-    <article ref={article} className={classes} aria-label={cardLabel(card)} onClick={tap}>
+    <article className={classes} aria-label={cardLabel(card)} onClick={tap}>
       <header className="hb-card-head">
         <div className="hb-card-titles">
           <h3 className="hb-card-title">{card.title}</h3>
@@ -138,7 +137,7 @@ function Card({ card, layout, id }: { card: CardItem; layout: Layout; id: string
   if (!details.has) return drawn;
   // The peek sits outside the card, so a tap inside the details never counts as a tap on the card. (Always a fragment,
   // so opening the details never remounts the card and its ⓘ.)
-  return <>{drawn}<ItemPeek peek={details.peek} item={article} /></>;
+  return <>{drawn}<ItemPeek peek={details.peek} /></>;
 }
 
 function Facts({ card }: { card: CardItem }) {

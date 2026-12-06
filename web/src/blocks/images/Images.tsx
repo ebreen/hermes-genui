@@ -2,7 +2,7 @@
 // block) hides itself; when none load the strip disappears. Clicking one opens it full size.
 // A photo with details (`info`) has an ⓘ in its top-right corner, a button of its own beside the photo's: a click on
 // the photo still opens it large and only the ⓘ opens details, which sit once after the strip (core/info/ItemPeek.tsx).
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
@@ -42,7 +42,6 @@ function PhotoCard({ photo: p, grid, id, onOpen, onFail }: {
   photo: Photo; grid: boolean; id: string; onOpen: () => void; onFail: () => void;
 }) {
   const details = useInfo({ info: p.info, title: p.infoTitle ?? p.caption ?? "Photo", id });
-  const card = useRef<HTMLDivElement | null>(null);
   const download: ReactNode = (
     <a className="hb-photo-download" href={p.url} download={p.caption || "photo"} aria-label={`Download ${p.caption ?? "photo"}`}
        onClick={(e) => e.stopPropagation()}><span aria-hidden="true">↓</span></a>
@@ -55,7 +54,7 @@ function PhotoCard({ photo: p, grid, id, onOpen, onFail }: {
     </>
   );
   const drawn = grid ? (
-    <div ref={card} className={details.has ? "hb-photo hb-photo-info" : "hb-photo"}>
+    <div className={details.has ? "hb-photo hb-photo-info" : "hb-photo"}>
       <button type="button" className="hb-photo-open" onClick={onOpen} aria-label={p.caption ?? "Open photo"}>{picture}</button>
       <div className="hb-photo-text">
         <button type="button" className="hb-photo-label" onClick={onOpen}>{words}</button>
@@ -64,7 +63,7 @@ function PhotoCard({ photo: p, grid, id, onOpen, onFail }: {
       {details.mark}
     </div>
   ) : (
-    <div ref={card} className={details.has ? "hb-photo hb-photo-info" : "hb-photo"}>
+    <div className={details.has ? "hb-photo hb-photo-info" : "hb-photo"}>
       <button type="button" className="hb-photo-open" onClick={onOpen} aria-label={p.caption ?? "Open photo"}>
         {picture}
         {(p.caption || p.source) && <span className="hb-photo-text">{words}</span>}
@@ -74,7 +73,7 @@ function PhotoCard({ photo: p, grid, id, onOpen, onFail }: {
     </div>
   );
   if (!details.has) return drawn;
-  return <>{drawn}<ItemPeek peek={details.peek} item={card} /></>;
+  return <>{drawn}<ItemPeek peek={details.peek} /></>;
 }
 
 /** The photo full size, fixed over the window (plugins get no react-dom, so no portal); a click anywhere

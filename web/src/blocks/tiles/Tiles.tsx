@@ -3,7 +3,7 @@
 // A tile with details (`info`) has an ⓘ in its top-right corner. A tile that sends or fills keeps that tap: only the ⓘ
 // opens details (a tile with neither opens them on a tap, a pointer convenience; the ⓘ is the keyboard way in). The
 // open details sit once after the tiles, with a notch under the tile.
-import { useContext, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
@@ -37,7 +37,6 @@ function tapOf(tile: TileItem, send: (t: string) => void, fill: (t: string) => v
 function Tile({ tile, wash, id }: { tile: TileItem; wash: number; id: string }) {
   const { send, fill } = useContext(BlockActions);
   const details = useInfo({ info: tile.info, title: tile.infoTitle ?? tile.title, id });
-  const cell = useRef<HTMLDivElement | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
   const tap = tapOf(tile, send, fill);
   const colour = `var(--hb-chart-${wash})`;
@@ -62,10 +61,10 @@ function Tile({ tile, wash, id }: { tile: TileItem; wash: number; id: string }) 
   // The ⓘ is a button of its own, so it sits beside the tile (never inside a tile that is a button), in a cell that
   // takes the tile's place in the grid; the open details go to the one place after the grid.
   return (
-    <div ref={cell} className="hb-tile-cell">
+    <div className="hb-tile-cell">
       {card}
       {details.mark}
-      <ItemPeek peek={details.peek} item={cell} />
+      <ItemPeek peek={details.peek} />
     </div>
   );
 }

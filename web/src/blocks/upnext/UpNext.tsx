@@ -2,7 +2,7 @@
 // the day as a big number, an illustration for its kind, the title, and the time or amount. A tap asks about it.
 // A card with details (`info`) has an ⓘ in its bottom-right corner; only the ⓘ opens them (a tap on the card still
 // fills the composer), and they open once after the row, with a notch under the card.
-import { useContext, useRef, type CSSProperties } from "react";
+import { useContext, type CSSProperties } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
@@ -19,7 +19,6 @@ const dayOf = (iso: string) => {
 function Card({ item, compact, id }: { item: UpNextItem; compact?: boolean; id: string }) {
   const { fill } = useContext(BlockActions);
   const details = useInfo({ info: item.info, title: item.infoTitle ?? item.title, meta: item.time ?? item.amount, id });
-  const cell = useRef<HTMLDivElement | null>(null);
   const day = dayOf(item.date);
   const card = (
     <button type="button" className="hb-up-card" style={kindVars(item.kind) as CSSProperties}
@@ -45,10 +44,10 @@ function Card({ item, compact, id }: { item: UpNextItem; compact?: boolean; id: 
   // The ⓘ is a button of its own, so it sits beside the card's button (never inside it) in a cell that takes the
   // card's place in the row; the open details go to the strip's one place after the row.
   return (
-    <div ref={cell} className="hb-up-cell">
+    <div className="hb-up-cell">
       {card}
       {details.mark}
-      <ItemPeek peek={details.peek} item={cell} />
+      <ItemPeek peek={details.peek} />
     </div>
   );
 }

@@ -262,7 +262,8 @@ describe("a structured table row with details", () => {
   });
 });
 
-// Where the notch goes: layout does not exist in jsdom, so each element answers with the box its class says.
+// Where the notch goes: layout does not exist in jsdom, so each element answers with the box its class says. The notch
+// points at the middle of the ⓘ, measured from the peek's left edge (InfoPeek.tsx).
 function boxes(by: Record<string, [left: number, right: number]>) {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const hit = Object.entries(by).find(([cls]) => this.classList.contains(cls));
@@ -271,7 +272,7 @@ function boxes(by: Record<string, [left: number, right: number]>) {
   });
 }
 const notch = (container: HTMLElement) =>
-  (container.querySelector(".hb-info-peek-at") as HTMLElement).style.getPropertyValue("--hb-info-notch-at");
+  (container.querySelector(".hb-info-peek") as HTMLElement).style.getPropertyValue("--hb-info-notch-x");
 
 describe("an up next card with details", () => {
   const upnext = (extra: object = {}) => [{ type: "upnext", items: [
@@ -312,7 +313,7 @@ describe("an up next card with details", () => {
   });
 
   it("shows its peek once, after the row and outside any card, one at a time, with a notch under the card", () => {
-    boxes({ "hb-info-peeks": [20, 420], "hb-up-cell": [100, 300] });
+    boxes({ "hb-info-peek": [20, 420], "hb-info-mark": [270, 292] });
     const { container } = draw(upnext());
     fireEvent.click(marks()[0]);
     const row = container.querySelector(".hb-up-row")!;
@@ -332,16 +333,16 @@ describe("an up next card with details", () => {
   });
 
   it("follows a sideways scroll of the row", () => {
-    const at = { left: 100 };
+    const at = { left: 270 };
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      const [left, right] = this.classList.contains("hb-info-peeks") ? [20, 420]
-        : this.classList.contains("hb-up-cell") ? [at.left, at.left + 200] : [0, 0];
+      const [left, right] = this.classList.contains("hb-info-peek") ? [20, 420]
+        : this.classList.contains("hb-info-mark") ? [at.left, at.left + 22] : [0, 0];
       return { left, right, width: right - left } as DOMRect;
     });
     const { container } = draw(upnext());
     fireEvent.click(marks()[0]);
     expect(notch(container)).toBe("261px");
-    at.left = 60;
+    at.left = 230;
     fireEvent.scroll(container.querySelector(".hb-up-row")!);
     expect(notch(container)).toBe("221px");
   });
@@ -408,7 +409,7 @@ describe("a tile with details", () => {
   });
 
   it("shows its peek once, after the tiles and outside any tile, one at a time, with a notch under the tile", () => {
-    boxes({ "hb-info-peeks": [0, 400], "hb-tile-cell": [210, 390] });
+    boxes({ "hb-info-peek": [0, 400], "hb-info-mark": [360, 382] });
     const { container } = draw(tiles());
     fireEvent.click(marks()[1]);
     const grid = container.querySelector(".hb-tiles")!;
@@ -487,7 +488,7 @@ describe("a card with details", () => {
   });
 
   it("opens one at a time across shelves, each by its own index path, with a notch under the card", () => {
-    boxes({ "hb-cards": [0, 500], "hb-card-open": [260, 500] });
+    boxes({ "hb-info-peek": [0, 500], "hb-info-mark": [470, 492] });
     const { container } = draw([{ type: "cards", shelves: [
       { label: "Now", items: [{ title: "Atlas", info: facts }] },
       { label: "Later", items: [{ title: "Atlas", info: facts }] },
@@ -670,7 +671,7 @@ describe("a kpi tile with details", () => {
   });
 
   it("a tap on the tile opens the details once after the row, outside any tile, and a second tap closes them", () => {
-    boxes({ "hb-info-peeks": [20, 420], "hb-kpi": [100, 300] });
+    boxes({ "hb-info-peek": [20, 420], "hb-info-mark": [270, 292] });
     const { container } = draw(kpis());
     fireEvent.click(screen.getByText("Revenue"));
     const row = container.querySelector(".hb-kpis")!;
@@ -796,7 +797,7 @@ describe("a calendar event with details", () => {
   });
 
   it("a tap on the event opens the details after the row with its time and place, and a second tap closes them", () => {
-    boxes({ "hb-info-peeks": [20, 420], "hb-cal-event-open": [100, 300] });
+    boxes({ "hb-info-peek": [20, 420], "hb-info-mark": [270, 292] });
     const { container } = draw(calendar());
     fireEvent.click(container.querySelector(".hb-cal-event-title")!);
     const region = screen.getByRole("region", { name: "Details: Farmers market" });
@@ -868,5 +869,46 @@ describe("a block with details of its own", () => {
     ]);
     expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Pune", "Details: Loan", "Details: Packing"]);
     expect(marks().every((m) => m.parentElement!.className === "hb-info-corner")).toBe(true);
+  });
+});
+
+// The peek places its own notch at the ⓘ it belongs to, whatever the item (InfoPeek.tsx).
+describe("the peek's notch", () => {
+  const stop = [{ type: "timeline", groups: [{ label: "Sat", items: [
+    { time: "10:00", title: "Kempty Falls", info: facts },
+  ] }] }];
+
+  it("points at the ⓘ after a stop's title, not at a fixed place", () => {
+    boxes({ "hb-info-peek": [71, 303], "hb-info-mark": [190, 212] });  // ⓘ centre 201 → 130 from the peek's left
+    const { container } = draw(stop);
+    fireEvent.click(marks()[0]);
+    expect(notch(container)).toBe("130px");
+  });
+
+  it("keeps 14px from the peek's corners", () => {
+    boxes({ "hb-info-peek": [100, 300], "hb-info-mark": [90, 112] });  // ⓘ centre 101: 1px from the left
+    const { container } = draw(stop);
+    fireEvent.click(marks()[0]);
+    expect(notch(container)).toBe("14px");
+    cleanup();
+    boxes({ "hb-info-peek": [100, 300], "hb-info-mark": [296, 318] });  // ⓘ centre 307: past the right edge
+    const again = draw(stop);
+    fireEvent.click(marks()[0]);
+    expect(notch(again.container)).toBe("186px");
+  });
+
+  it("follows the ⓘ when the window resizes", () => {
+    const at = { left: 190 };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const [left, right] = this.classList.contains("hb-info-peek") ? [71, 303]
+        : this.classList.contains("hb-info-mark") ? [at.left, at.left + 22] : [0, 0];
+      return { left, right, width: right - left } as DOMRect;
+    });
+    const { container } = draw(stop);
+    fireEvent.click(marks()[0]);
+    expect(notch(container)).toBe("130px");
+    at.left = 150;
+    fireEvent(window, new Event("resize"));
+    expect(notch(container)).toBe("90px");
   });
 });

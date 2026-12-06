@@ -15,7 +15,8 @@ import { useInfo } from "./useInfo";
 
 let size = { width: 900, height: 1200 };
 let mark = { left: 40, top: 100 };
-let resize = () => {};
+let observers: (() => void)[] = [];
+const resize = () => observers.forEach((cb) => cb());  // every ResizeObserver the board drew (board, peek)
 
 const rect = (left: number, top: number, width: number, height: number) =>
   ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} }) as DOMRect;
@@ -23,6 +24,7 @@ const rect = (left: number, top: number, width: number, height: number) =>
 beforeEach(() => {
   size = { width: 900, height: 1200 };
   mark = { left: 40, top: 100 };
+  observers = [];
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     if (this.classList.contains("hb-blocks")) return rect(0, 0, size.width, size.height);
     if (this.classList.contains("hb-info-mark")) return rect(mark.left, mark.top, 22, 22);
@@ -30,7 +32,7 @@ beforeEach(() => {
     return rect(0, 0, 0, 0);
   });
   vi.stubGlobal("ResizeObserver", vi.fn(function (this: unknown, cb: () => void) {
-    resize = cb;
+    observers.push(cb);
     return { observe: () => {}, disconnect: () => {} };
   }));
 });

@@ -7,6 +7,7 @@ either as one `items` list or as labelled `shelves` ("Needs you / Active / Parke
 """
 
 from .common import NO_SEND, acts_before_the_model, has_text, is_safe_link, md_link, safe_text, safe_url
+from .info_text import info_line
 from .kpis import is_trend
 
 CARD_MAX = 14
@@ -282,6 +283,8 @@ def _cards_text(raw_items: object) -> str:
         second = _secondary_line(item.get("secondary"))
         if second:
             lines.append(second)
+        if details := info_line(item):
+            lines.append(details)
         cards.append("\n".join(lines))
     return "\n\n".join(cards)
 

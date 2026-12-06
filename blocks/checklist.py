@@ -1,6 +1,7 @@
 """checklist: things to do or pack; the user's ticks are saved with the board."""
 
 from .common import has_text, safe_text
+from .info_text import info_line
 
 # An item's state: where the work stands. "done" is also reachable through the older done: true.
 STATES = ("pending", "active", "done", "blocked", "skipped")
@@ -106,7 +107,13 @@ def text_checklist(block: dict) -> str:
       "**Move**\\n- [ ] Copy (in progress, P)"
     """
     items = block.get("items") if isinstance(block.get("items"), list) else []
-    lines = [line for line in (_item_line(item) for item in items[:40]) if line]
+    lines = []
+    for item in items[:40]:
+        line = _item_line(item)
+        if line:
+            lines.append(line)
+            if details := info_line(item):
+                lines.append(details)
     title = safe_text(block.get("title"))
     return "\n".join(([f"**{title}**"] if title and lines else []) + lines)
 

@@ -850,3 +850,112 @@ def test_a_limit_too_small_for_the_note_never_overspends_it():
     packed = tf.blocks_as_text([{"type": "text", "text": "ab"}, {"type": "text", "text": "cd"}], limit=5)
     assert packed == "ab"  # whole costs 6 > 5; one piece fits (2 + 2 ≤ 5), the pair costs 8 — no note ever
     assert len(packed) <= 5
+
+
+# --- details (info) as indented lines ---------------------------------------------------------------
+
+FALLS_INFO = [
+    {"type": "images", "images": [{"url": "https://upload.wikimedia.org/falls.jpg", "caption": "Main cascade"}]},
+    {"type": "text", "text": "A tiered waterfall into a shallow pool. Calmer before noon."},
+    {"type": "table", "columns": ["", ""], "rows": [["Entry", "Free · ropeway ₹150"], ["Hours", "08:00–17:00"]]},
+    {"type": "link", "text": "Directions", "url": "https://maps.google.com/x"},
+    {"type": "button", "label": "Tell me more", "run": "Tell me more about Kempty Falls"},
+]
+FALLS_LINE = ("  - A tiered waterfall into a shallow pool. Calmer before noon. Entry: Free · ropeway ₹150; "
+              "Hours: 08:00–17:00 [Directions](https://maps.google.com/x) Next: Tell me more")
+
+
+def text(piece: str) -> dict:
+    return {"type": "text", "text": piece}
+
+
+def test_a_timeline_stop_has_its_details_on_the_line_under_it():
+    out = render({"type": "timeline", "groups": [{"label": "Day 1", "items": [
+        {"time": "10:00", "title": "Kempty Falls", "place": "Kempty Falls Road", "info": FALLS_INFO},
+        {"time": "12:00", "title": "Lunch"},
+    ]}]})
+    assert out == f"**Day 1**\n- 10:00 · Kempty Falls (Kempty Falls Road)\n{FALLS_LINE}\n- 12:00 · Lunch"
+    assert len(FALLS_LINE) <= 282 and "![" not in out  # the photo is not mentioned
+
+
+def test_a_list_row_has_its_details_under_it_and_a_ranked_one_keeps_its_number():
+    out = render({"type": "list", "ranked": True, "items": [
+        {"title": "Hotel A", "value": "₹4,000", "info": [text("Pool and breakfast.")]},
+        "Hotel B",
+        {"title": "Hotel C", "info": [text("Near the lake.")]},
+    ]})
+    assert out == ("1. Hotel A · ₹4,000\n  - Pool and breakfast.\n2. Hotel B\n3. Hotel C\n  - Near the lake.")
+
+
+def test_a_structured_table_row_gets_its_details_after_the_table_under_its_first_cell():
+    out = render({"type": "table", "columns": [{"id": "name", "label": "Stock"}, {"id": "px", "label": "Price"}],
+                  "rows": [{"cells": {"name": {"text": "TCS"}, "px": {"value": 3900}},
+                            "info": [text("Large IT services firm.")]},
+                           {"cells": {"name": {"text": "Infosys"}, "px": {"value": 1500}}}]})
+    lines = out.split("\n")
+    assert lines[:4] == ["| Stock | Price |", "| --- | --- |", "| TCS | 3,900 |", "| Infosys | 1,500 |"]
+    assert lines[4:] == ["  - TCS: Large IT services firm."]
+
+
+def test_a_chart_point_has_a_line_per_label_and_the_chart_its_own_details_line():
+    chart = {"type": "chart", "kind": "bar", "title": "Revenue", "x": ["Q1", "Q2"], "series": [{"data": [1, 2]}],
+             "point_info": {"Q1": [text("Launch quarter.")], "Q2": [text("Price cut."), text("Sales rose.")]},
+             "info": [{"type": "kpis", "items": [{"label": "Total", "value": 3}]}]}
+    out = render(chart)
+    head = out.split("\n")[0]
+    assert head.startswith("**Revenue**: ")
+    assert out.split("\n")[1:] == ["  - Q1: Launch quarter.", "  - Q2: Price cut. Sales rose.", "  - Total: 3"]
+
+
+def test_the_other_blocks_with_items_put_details_right_after_each_item():
+    info = [text("More.")]
+    more = "  - More."
+    cases = {
+        "upnext": {"type": "upnext", "items": [{"date": "2026-11-17", "title": "Emma", "info": info}]},
+        "calendar": {"type": "calendar", "date": "2026-11-14",
+                     "events": [{"start": "09:00", "title": "Market", "info": info}]},
+        "tiles": {"type": "tiles", "items": [{"title": "Arashiyama", "subtitle": "Bamboo", "info": info}]},
+        "cards": {"type": "cards", "items": [{"title": "Mission", "status": "active", "info": info}]},
+        "tasks": {"type": "tasks", "items": [{"title": "Pack", "info": info}]},
+        "checklist": {"type": "checklist", "items": [{"text": "Jacket", "info": info}]},
+        "kpis": {"type": "kpis", "items": [{"label": "Saved", "value": 5, "info": info}]},
+        "images": {"type": "images", "images": [{"url": "https://a.org/k.jpg", "caption": "Kyoto", "info": info}]},
+    }
+    for kind, block in cases.items():
+        lines = render(block).split("\n")
+        assert lines[-1] == more and lines[-2] != more, kind
+        assert len(lines) >= 2, kind
+
+
+def test_details_are_whole_pieces_within_the_cap_and_a_long_first_piece_is_cut():
+    long = render({"type": "list", "items": [{"title": "A", "info": [text("word " * 70), text("never shown")]}]})
+    detail = long.split("\n")[1]
+    assert detail.startswith("  - word word") and detail.endswith("…") and len(detail) <= 282
+    assert "never shown" not in long
+    three = [text("a" * 120), text("b" * 120), text("c" * 120)]
+    kept = render({"type": "list", "items": [{"title": "A", "info": three}]}).split("\n")[1]
+    assert kept == f"  - {'a' * 120} {'b' * 120}"
+
+
+def test_details_never_add_raw_model_text_or_a_photo_line():
+    nasty = [text("[x](javascript:alert(1))\n- item"), {"type": "link", "text": "Go", "url": "javascript:alert(1)"}]
+    out = render({"type": "list", "items": [{"title": "A", "info": nasty}]})
+    lines = out.split("\n")
+    assert len(lines) == 2 and "](javascript" not in lines[1].replace("\\](javascript", "")
+    assert lines[1].startswith("  - \\[x\\](javascript:alert(1)); item")
+    only_photo = render({"type": "list", "items": [{"title": "A", "info": [FALLS_INFO[0]]}]})
+    assert only_photo == "- A"
+
+
+def test_a_board_with_malformed_details_still_shows_its_items():
+    out = render({"type": "list", "items": [{"title": "A", "info": "oops"}, {"title": "B", "info": [None, 3]}]})
+    assert out == "- A\n- B"
+
+
+def test_details_read_a_wider_table_a_callout_and_a_section_as_one_line():
+    info = [{"type": "table", "columns": ["Phone", "Price", "Cam"], "rows": [["Pixel", "₹44", "Best"]]},
+            {"type": "callout", "title": "Note", "text": "Book early."},
+            {"type": "section", "children": [{"type": "kpis", "items": [{"label": "A", "value": 1},
+                                                                         {"label": "B", "value": 2}]}]}]
+    out = render({"type": "list", "items": [{"title": "X", "info": info}]})
+    assert out == "- X\n  - Phone · Price · Cam; Pixel · ₹44 · Best **Note**; Book early. A: 1; B: 2"

@@ -1,6 +1,7 @@
 """tasks: work-order / action-item cards — a title, an owner, a due date, a status and a priority."""
 
 from .common import NO_SEND, acts_before_the_model, has_text, safe_text
+from .info_text import info_line
 
 TASK_MAX = 40
 STATUSES = ("todo", "doing", "blocked", "done")
@@ -51,4 +52,6 @@ def text_tasks(block: dict) -> str:
             meta.append(f"!{priority}")
         tail = f" — {', '.join(meta)}" if meta else ""
         lines.append(f"- {box.get(status, '[ ]')} {title}{tail}")
+        if details := info_line(item):
+            lines.append(details)
     return "\n".join(lines)

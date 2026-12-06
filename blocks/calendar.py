@@ -4,6 +4,7 @@ the day's events in order, and a week strip with a dot on days that have somethi
 from datetime import date
 
 from .common import NO_SEND, acts_before_the_model, has_text, safe_text
+from .info_text import info_line
 
 MAX_EVENTS = 12
 MAX_DAYS = 7
@@ -62,4 +63,6 @@ def text_calendar(block: dict) -> str:
         when = _hm(event.get("start")) + (f"–{_hm(event.get('end'))}" if event.get("end") else "")
         place = safe_text(event.get("place"))
         lines.append(f"- {when} {safe_text(event.get('title'))}" + (f" · {place}" if place else ""))
+        if details := info_line(event):
+            lines.append(details)
     return "\n".join([head] + (lines or ["- Nothing planned"]))

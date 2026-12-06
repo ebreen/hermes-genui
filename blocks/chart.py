@@ -4,6 +4,7 @@ funnel, pareto, radar, control, bubble, box or treemap."""
 import re
 
 from .common import change_chip, fmt_num, has_text, is_number, safe_text, short_text
+from .info_text import point_info_lines
 
 CHART_KINDS = ("line", "bar", "area", "stacked", "hbar", "combo", "pie", "donut",
                "scatter", "waterfall", "histogram", "range", "gauge", "bullet", "funnel", "pareto",
@@ -542,6 +543,7 @@ def text_chart(block: dict) -> str:
     """The title (and unit), then each series first → last, a histogram's bins and counts, a range's windows, a
     scatter's ranges and highest point, a bridge's steps, or a pie's top slices. A written caveat becomes a second
     italic line: "**Revenue** (₹Cr): Revenue 67,087 → 74,010 (▲ 10.3%)\n_Q3 onward is a projection._"
+    A point with details then has its own line: "  - Q1: Launch quarter."
 
     → "**Calls**: 16 counted in 2 bins: 0-50 4, 50-100 12"
     → "**Price against mileage** (₹L): 4 points; mileage 9 to 62, price 1.2 to 24.6; highest 24.6 at 9 (Fortuner)"
@@ -608,7 +610,8 @@ def text_chart(block: dict) -> str:
     head = f"**{title or 'Chart'}**" + (f" ({unit})" if unit else "")
     line = f"{head}: {body}"
     caveat = safe_text(block.get("caveat"), 120)
-    return f"{line}\n_{caveat}_" if caveat else line
+    lines = [line, *([f"_{caveat}_"] if caveat else []), *point_info_lines(block)]
+    return "\n".join(lines)
 
 
 def _check_gauge(block: dict, path: str) -> list[tuple[str, str]]:

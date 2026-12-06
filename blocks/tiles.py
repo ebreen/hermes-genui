@@ -1,6 +1,7 @@
 """tiles: 2-8 cover cards, optionally interactive via ask or run."""
 
 from .common import NO_SEND, acts_before_the_model, has_text, safe_text
+from .info_text import info_line
 
 
 def check_tiles(block: dict, path: str) -> list[tuple[str, str]]:
@@ -31,4 +32,6 @@ def text_tiles(block: dict) -> str:
         subtitle = safe_text(item.get("subtitle")) if title else ""
         if title:
             lines.append(f"- {title}: {subtitle}" if subtitle else f"- {title}")
+            if details := info_line(item):
+                lines.append(details)
     return "\n".join(lines)

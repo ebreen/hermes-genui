@@ -1,5 +1,8 @@
 // Headline numbers: kpis (a row of up to 4) and stat (one on its own). Both read their numbers with readKpi.
 import { firstText, keepFirst, num, str, type Trail } from "../../core/fields";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
 export type KpiItem = {
   label: string;
@@ -9,7 +12,7 @@ export type KpiItem = {
   change_unit?: "%" | "pt";
   invert_tone?: true;
   trend?: (number | null)[];
-};
+} & ItemInfo;
 
 // A trend is a small line under the number: it needs 2 points, and more than 60 would not show in it.
 const TREND_FEWEST = 2;
@@ -88,9 +91,10 @@ function readTrend(v: unknown): (number | null)[] | undefined {
 /**
  * kpis: up to 4 headline numbers in cards. Items without a text label are dropped.
  *   {type: "kpis", items: [{label: "Steps", value: 8200}, {value: 3}]} → {type: "kpis", items: [{label: "Steps", value: 8200, …}]}
+ * An item may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
  * Dropped: no items list, or no item with a label.
  */
-export function readKpis(raw: any, here: Trail): KpisBlock | null {
+export function readKpis(raw: any, here: Trail, depth: number, readChild: ReadChild): KpisBlock | null {
   if (!Array.isArray(raw.items)) return here.drop("kpis needs items");
   const items: KpiItem[] = [];
   raw.items.forEach((item: any, i: number) => {
@@ -98,7 +102,7 @@ export function readKpis(raw: any, here: Trail): KpisBlock | null {
       here.at("items").at(i).drop("item has no label");
       return;
     }
-    items.push(readKpi(item));
+    items.push({ ...readKpi(item), ...readItemInfo(item, here.at("items").at(i), depth, readChild) });
   });
   if (!items.length) return here.drop("kpis has no item with a label");
   return { type: "kpis", items: keepFirst(items, 4, here, "items") };

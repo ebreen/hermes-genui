@@ -1,0 +1,152 @@
+// Details (info and point_info) as the readers take them: each item block keeps its items' info, block-level info
+// is read after the type's own reader, and what does not fit is dropped with a note.
+import { describe, expect, it } from "vitest";
+import { Trail } from "../fields";
+import { readBlocksNoted } from "../readBlocks";
+import { readInfo } from "./read";
+import { infoOf } from "./types";
+
+const HI = { type: "text", text: "Hi" };
+const one = (block: unknown) => readBlocksNoted([block]);
+
+// For each of the 11 blocks that carry details on an item: a raw block with one item holding info, and where the
+// read item sits.
+const ITEM_BLOCKS: [string, unknown, (b: any) => any][] = [
+  ["timeline groups", { type: "timeline", groups: [{ label: "D1", items: [{ title: "A", info: [HI] }] }] },
+    (b) => b.groups[0].items[0]],
+  ["timeline flat", { type: "timeline", events: [{ title: "A", info: [HI] }] }, (b) => b.groups[0].items[0]],
+  ["list", { type: "list", items: [{ title: "A", info: [HI] }] }, (b) => b.items[0]],
+  ["table", { type: "table", columns: [{ id: "a", label: "A" }], rows: [{ a: "x", info: [HI] }] },
+    (b) => b.rows[0]],
+  ["upnext", { type: "upnext", items: [{ date: "2026-12-01", title: "A", info: [HI] }] }, (b) => b.items[0]],
+  ["calendar", { type: "calendar", date: "2026-12-01", events: [{ title: "A", start: "09:00", info: [HI] }] },
+    (b) => b.events[0]],
+  ["tiles", { type: "tiles", items: [{ title: "A", info: [HI] }] }, (b) => b.items[0]],
+  ["cards", { type: "cards", items: [{ title: "A", info: [HI] }] }, (b) => b.items[0]],
+  ["cards shelves", { type: "cards", shelves: [{ label: "S", items: [{ title: "A", info: [HI] }] }] },
+    (b) => b.shelves[0].items[0]],
+  ["tasks", { type: "tasks", items: [{ title: "A", info: [HI] }] }, (b) => b.items[0]],
+  ["checklist", { type: "checklist", items: [{ text: "A", info: [HI] }] }, (b) => b.items[0]],
+  ["kpis", { type: "kpis", items: [{ label: "A", value: 1, info: [HI] }] }, (b) => b.items[0]],
+  ["images", { type: "images", images: [{ url: "https://x.example/a.jpg", info: [HI] }] }, (b) => b.images[0]],
+];
+
+describe("item details", () => {
+  it.each(ITEM_BLOCKS)("%s: an item keeps its info and its title", (_name, raw, itemOf) => {
+    const r = one(raw);
+    expect(r.dropped).toEqual([]);
+    expect(itemOf(r.blocks[0]).info).toEqual([HI]);
+    // The same item with a title that is too long for the panel's head.
+    const titled = JSON.parse(JSON.stringify(raw).replace('"info":', `"info_title":"${"x".repeat(80)}","info":`));
+    expect(itemOf(one(titled).blocks[0]).infoTitle).toBe("x".repeat(60));
+  });
+
+  it("an item without info reads as it always did", () => {
+    const r = one({ type: "list", items: [{ title: "A", subtitle: "b" }] });
+    expect(r.blocks).toEqual([{ type: "list", ranked: false, items: [{ title: "A", subtitle: "b" }] }]);
+  });
+
+  it("a legacy string-row table is unchanged", () => {
+    const r = one({ type: "table", columns: ["A", "B"], rows: [["1", "2"]] });
+    expect(r.blocks).toEqual([{ type: "table", columns: ["A", "B"], rows: [["1", "2"]] }]);
+    expect(r.dropped).toEqual([]);
+  });
+
+  it("a dropped item's details are not read", () => {
+    const r = one({ type: "list", items: [{ info: [HI] }, { title: "B" }] });
+    expect(r.blocks[0]).toMatchObject({ items: [{ title: "B" }] });
+    expect(r.dropped).toEqual([{ path: "0.items.0", why: "row has no title" }]);
+  });
+});
+
+describe("block-level details", () => {
+  it("attaches info and a cut info_title to a block", () => {
+    const b = one({ type: "callout", text: "Hello", info: [HI], info_title: "y".repeat(70) }).blocks[0];
+    expect(infoOf(b)).toEqual({ info: [HI], infoTitle: "y".repeat(60) });
+  });
+
+  it("drops block-level info on a heading, with a note", () => {
+    const r = one({ type: "heading", text: "Plan", info: [HI] });
+    expect(r.blocks).toEqual([{ type: "heading", text: "Plan" }]);
+    expect(r.dropped).toEqual([{ path: "0.info", why: "heading takes no details of its own" }]);
+  });
+
+  it("attaches to none when a container flattens into several blocks", () => {
+    const r = one({ type: "row", info: [HI], children: [{ type: "callout", text: "a" }, { type: "callout", text: "b" }] });
+    expect(r.blocks.every((b) => infoOf(b).info === undefined)).toBe(true);
+  });
+
+  it("keeps the first 6 blocks and notes the rest", () => {
+    const seven = Array.from({ length: 7 }, (_, i) => ({ type: "text", text: `t${i}` }));
+    const r = one({ type: "callout", text: "Hello", info: seven });
+    expect(infoOf(r.blocks[0]).info).toHaveLength(6);
+    expect(r.dropped).toEqual([{ path: "0.info", why: "kept the first 6 blocks of 7" }]);
+  });
+
+  it("drops a child type that does not belong in details, with a note", () => {
+    const r = one({ type: "callout", text: "Hello", info: [HI, { type: "checklist", items: ["a"] }] });
+    expect(infoOf(r.blocks[0]).info).toEqual([HI]);
+    expect(r.dropped).toEqual([{ path: "0.info.1", why: "left out of details: checklist" }]);
+  });
+
+  it("drops a type that does not belong even when it sits inside a row in details", () => {
+    const r = one({ type: "callout", text: "Hello", info: [
+      { type: "row", children: [{ type: "badge", text: "a" }, { type: "checklist", items: ["a"] }] }] });
+    expect(r.dropped.map((d) => d.why)).toContain("left out of details: checklist");
+  });
+
+  it("drops nested details, with a note, and keeps the block they sit on", () => {
+    const r = one({ type: "callout", text: "Hello", info: [{ type: "callout", text: "Inner", info: [HI] }] });
+    const inner = infoOf(r.blocks[0]).info![0];
+    expect(inner).toMatchObject({ type: "callout", text: "Inner" });
+    expect(infoOf(inner).info).toBeUndefined();
+    expect(r.dropped).toEqual([{ path: "0.info.0.info", why: "details inside details are left out" }]);
+  });
+
+  it("drops details on an item of a block inside details", () => {
+    const r = one({ type: "callout", text: "Hello", info: [
+      { type: "list", items: [{ title: "A", info: [HI] }] }] });
+    expect(infoOf(r.blocks[0]).info![0]).toMatchObject({ items: [{ title: "A" }] });
+    expect((infoOf(r.blocks[0]).info![0] as any).items[0].info).toBeUndefined();
+    expect(r.dropped.map((d) => d.why)).toEqual(["details inside details are left out"]);
+  });
+
+  it("reads the next block's details after nested ones were dropped", () => {
+    const r = readBlocksNoted([
+      { type: "callout", text: "A", info: [{ type: "callout", text: "B", info: [HI] }] },
+      { type: "callout", text: "C", info: [HI] }]);
+    expect(infoOf(r.blocks[1]).info).toEqual([HI]);
+  });
+
+  it("notes details that are not a list, and reads nothing", () => {
+    const r = one({ type: "callout", text: "Hello", info: "see below" });
+    expect(infoOf(r.blocks[0]).info).toBeUndefined();
+    expect(r.dropped).toEqual([{ path: "0.info", why: "details must be a list of blocks" }]);
+  });
+
+  it("a section read as details is never collapsed", () => {
+    const section = { type: "section", title: "More", collapsed: true, children: [HI] };
+    const read = readInfo([section], new Trail(), 0, () => [section as any]);
+    expect(read).toEqual([{ ...section, collapsed: false }]);
+  });
+});
+
+describe("chart point_info", () => {
+  const chart = { type: "chart", kind: "bar", x: ["Q1", "Q2"], series: [{ name: "Rev", data: [1, 2] }] };
+
+  it("keeps the labels that are on the x axis and drops the rest, with a note", () => {
+    const r = one({ ...chart, point_info: { Q1: [HI], Zz: [HI] } });
+    expect((r.blocks[0] as any).pointInfo).toEqual({ Q1: [HI] });
+    expect(r.dropped).toEqual([{ path: "0.point_info.Zz", why: "no such x label: Zz" }]);
+  });
+
+  it("a chart with no point_info reads as it always did", () => {
+    expect(Object.keys(one(chart).blocks[0])).toEqual(["type", "spec"]);
+  });
+
+  it("drops details a chart's point carries when the chart is itself inside details", () => {
+    const r = one({ type: "callout", text: "Hi", info: [{ ...chart, point_info: { Q1: [HI] } }] });
+    expect((infoOf(r.blocks[0]).info![0] as any).pointInfo).toBeUndefined();
+    expect(r.dropped.map((d) => d.why)).toEqual(["details inside details are left out"]);
+  });
+});

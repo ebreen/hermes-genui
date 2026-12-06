@@ -1,8 +1,11 @@
 // tiles: cover cards to explore; a tap puts a question in the composer (ask) or sends a message (run).
 import { actsBeforeTheModel, clean, cutAtWord, firstList, https, icon, keepFirst, NO_SEND, str, textOrNumber, type Trail } from "../../core/fields";
 import type { IconName } from "../../lib/icons";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
-export type TileItem = { title: string; subtitle?: string; image?: string; icon?: IconName; ask?: string; run?: string };
+export type TileItem = { title: string; subtitle?: string; image?: string; icon?: IconName; ask?: string; run?: string } & ItemInfo;
 export type TilesBlock = { type: "tiles"; items: TileItem[] };
 
 const MAX_TILES = 8;
@@ -44,9 +47,10 @@ function cutSubtitle(text: string): string {
  *   {type: "tiles", items: [{title: "Kyoto", image: "javascript:x", icon: "nope", run: "Plan Kyoto"}, {subtitle: "no title"}]}
  *   → {type: "tiles", items: [{title: "Kyoto", run: "Plan Kyoto"}]}
  * A tile whose ask or run is a command or an @-reference ({title: "B", ask: "/reset"}) is dropped, noted NO_SEND.
+ * An item may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
  * Dropped: no item with a title.
  */
-export function readTiles(raw: any, here: Trail): TilesBlock | null {
+export function readTiles(raw: any, here: Trail, depth: number, readChild: ReadChild): TilesBlock | null {
   const list = firstList([raw.items, raw.tiles]);
   if (!list) return here.drop("tiles needs items");
   const items: TileItem[] = [];
@@ -60,7 +64,7 @@ export function readTiles(raw: any, here: Trail): TilesBlock | null {
       here.at("items").at(i).drop(NO_SEND);
       return;
     }
-    items.push(tile);
+    items.push({ ...tile, ...readItemInfo(item, here.at("items").at(i), depth, readChild) });
   });
   if (!items.length) return here.drop("tiles has no item with a title");
   return { type: "tiles", items: keepFirst(items, MAX_TILES, here, "tiles") };

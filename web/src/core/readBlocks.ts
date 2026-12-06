@@ -2,6 +2,8 @@
 // in blocks/<type>/read.ts, with a comment and a worked example, listed in registry.tsx. The rule throughout:
 // drop what doesn't fit and note why; never show broken data.
 import { REGISTRY, type Block } from "../registry";
+import { insideDetails, leftOutOfDetails, readItemInfo } from "./info/read";
+import { NO_OWN_INFO } from "./info/types";
 import {
   actsBeforeTheModel, align, boardId, firstText, keepFirst, NO_SEND, str, Trail, version, type Align, type Diagnostic,
 } from "./fields";
@@ -152,6 +154,8 @@ function readOne(raw: unknown, here: Trail, depth: number): Block[] {
     return [];
   }
   const kind = (raw as any).type;
+  // Inside details only the allowed types are drawn, at any depth (a row in details holds no checklist either).
+  if (insideDetails() && leftOutOfDetails(kind, here)) return [];
   const entry = Object.hasOwn(REGISTRY, kind) ? REGISTRY[kind as Block["type"]] : undefined;
   if (!entry) {
     here.drop(`unknown type "${kind}"`);
@@ -160,6 +164,13 @@ function readOne(raw: unknown, here: Trail, depth: number): Block[] {
   const read = entry.read(raw, here, depth, readOne);
   if (!read) return [];
   const blocks = Array.isArray(read) ? read : [read];
+  // The block's own details (the ⓘ on the block itself), read after its type's reader. A container flattened into
+  // several blocks has none to give; row, section, grid, columns and tabs never carry their own.
+  if ((raw as any).info != null && NO_OWN_INFO.has(kind)) {
+    here.at("info").drop(`${kind} takes no details of its own`);
+  } else if (blocks.length === 1) {
+    Object.assign(blocks[0], readItemInfo(raw, here, depth, readOne));
+  }
   // An ask the drawing didn't want for itself belongs to it: a row drawn as a stack places every block of the
   // stack where the row said, and reads its words the way the row said. (Blocks drawn inside a container that
   // survives are placed by the container, not here.)

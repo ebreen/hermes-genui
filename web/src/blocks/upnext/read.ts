@@ -1,10 +1,13 @@
 // upnext: what's coming, as a row of illustrated cards after Odie's Today.
 import { clean, firstList, firstText, firstTextOrNumber, keepFirst, type Trail } from "../../core/fields";
 import { KIND_BG } from "../../lib/EventArt";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
 export type UpNextState = "overdue" | "today" | "soon";
 export type UpNextItem = { date: string; title: string; kind: string; time?: string; amount?: string;
-  source?: "mail" | "calendar"; ask?: string; state?: UpNextState; stateText?: string };
+  source?: "mail" | "calendar"; ask?: string; state?: UpNextState; stateText?: string } & ItemInfo;
 export type UpNextBlock = { type: "upnext"; title?: string; items: UpNextItem[]; compact?: boolean };
 const STATES: UpNextState[] = ["overdue", "today", "soon"];
 
@@ -29,9 +32,10 @@ export function kindOf(v: unknown): string {
  * that wrap instead of scrolling.
  *   {type: "upnext", events: [{date: "2026-11-24", name: "Flight to Austin", kind: "flight"}]}
  *   → {type: "upnext", items: [{date: "2026-11-24", title: "Flight to Austin", kind: "travel"}]}
+ * An item may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
  * Dropped: no item with a date and a title.
  */
-export function readUpNext(raw: any, here: Trail): UpNextBlock | null {
+export function readUpNext(raw: any, here: Trail, depth: number, readChild: ReadChild): UpNextBlock | null {
   const items: UpNextItem[] = [];
   (firstList([raw.items, raw.events]) ?? []).forEach((it: any, i) => {
     const date = firstText([it?.date], 40)?.slice(0, 10);
@@ -44,7 +48,8 @@ export function readUpNext(raw: any, here: Trail): UpNextBlock | null {
     const state = STATES.includes(it?.state) ? (it.state as UpNextState) : undefined;
     items.push(clean({ date, title, kind: kindOf(it?.kind), time: firstText([it?.time], 20),
       amount: firstTextOrNumber([it?.amount], 20), source, ask: firstText([it?.ask], 160), state,
-      stateText: state ? firstText([it?.stateText], 40) : undefined }));
+      stateText: state ? firstText([it?.stateText], 40) : undefined,
+      ...readItemInfo(it, here.at("items").at(i), depth, readChild) }));
   });
   if (!items.length) return here.drop("upnext has no item with a date and a title");
   return clean({ type: "upnext" as const, title: firstText([raw.title], 60), items: keepFirst(items, 12, here, "items"),

@@ -40,7 +40,7 @@ def test_each_blocks_spec_stays_readable():
 
 
 def test_the_menu_is_a_fraction_of_the_full_guide():
-    assert len(catalog_text.menu()) <= 3000
+    assert len(catalog_text.menu()) <= 3250
     assert len(catalog_text.menu()) * 4 < len(catalog_text.describe())
 
 

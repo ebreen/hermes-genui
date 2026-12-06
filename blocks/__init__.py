@@ -30,6 +30,7 @@ from .briefing import check_briefing, text_briefing
 from .calculator import check_calculator, text_calculator
 from .cards import check_cards, text_cards
 from .calendar import check_calendar, text_calendar
+from .calendar_add import check_calendar_add, text_calendar_add
 from .callout import check_callout, text_callout
 from .upnext import check_upnext, text_upnext
 from .weather import check_weather, text_weather
@@ -45,8 +46,10 @@ from .kpis import check_kpis, check_stat, text_kpis, text_stat
 from .layers import check_layers, text_layers
 from .layout import check_container, check_tabs, text_container, text_tabs
 from .list import check_list, text_list
+from .person import check_person, text_person
 from .prepared import check_prepared, text_prepared
 from .progress import check_progress, text_progress
+from .quote import check_quote, text_quote
 from .simulate import check_simulate, text_simulate
 from .result import check_result, text_result
 from .suggestions import check_suggestions, text_suggestions
@@ -68,6 +71,9 @@ TYPES = {
     "table": (check_table, text_table),
     "callout": (check_callout, text_callout),
     "source": (check_source, text_source),
+    "calendar_add": (check_calendar_add, text_calendar_add),
+    "person": (check_person, text_person),
+    "quote": (check_quote, text_quote),
     "list": (check_list, text_list),
     "progress": (check_progress, text_progress),
     "streak": (check_streak, text_streak),

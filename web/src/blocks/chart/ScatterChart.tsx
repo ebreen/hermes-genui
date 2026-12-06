@@ -47,9 +47,10 @@ export function ScatterChart({ spec }: { spec: ChartSpec }) {
   /** One point, read closely: where it sits on each axis, and its own place in the reading order. */
   function detailAt(i: number): Detail {
     const t = scatterTip(spec, i, layout);
-    // A point is keyed by its label, or by its x value when it has none (core/info.py _x_labels says the same).
-    const p = layout.dots[i].point;
-    return { datum: t.title, x: p.label ?? String(p.x), chartTitle: spec.title, kind: KIND_WORDS.scatter, rows: t.rows,
+    // Details are keyed by a labelled point of the first series alone (core/info.py _x_labels says the same): any
+    // other point has no details and no ask.
+    const dot = layout.dots[i];
+    return { datum: t.title, x: dot.series === 0 ? dot.point.label : undefined, chartTitle: spec.title, kind: KIND_WORDS.scatter, rows: t.rows,
       note: `Point ${i + 1} of ${layout.dots.length}`, source: spec.source };
   }
   const open = (i: number | null) => i !== null && !inInfo && setDrill({ at: i, detail: detailAt(i) });

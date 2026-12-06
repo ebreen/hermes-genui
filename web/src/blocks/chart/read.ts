@@ -67,7 +67,10 @@ export function readChart(raw: any, here: Trail, depth = 0, readChild?: ReadChil
   }
   if (!spec) return null;
   // A chart drawn inside a widget has no reader to read details with.
-  const pointInfo = readChild ? readPointInfo(raw?.point_info, spec.x, here.at("point_info"), depth, readChild) : undefined;
+  // A scatter has no x labels: its details are keyed by the first series' labelled points (core/info.py _x_labels).
+  //   {kind: "scatter", series: [{points: [{x: 1, y: 2, label: "Peak"}, {x: 3, y: 4}]}]} → keys ["Peak"]
+  const keys = type === "scatter" ? (spec.series[0]?.points ?? []).flatMap((p) => (p.label ? [p.label] : [])) : spec.x;
+  const pointInfo = readChild ? readPointInfo(raw?.point_info, keys, here.at("point_info"), depth, readChild) : undefined;
   return pointInfo ? { type: "chart", spec, pointInfo } : { type: "chart", spec };
 }
 

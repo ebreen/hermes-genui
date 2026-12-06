@@ -14,10 +14,12 @@ export const askAbout = (datum: string, chartTitle?: string) =>
   `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
 
 /** The detail dialog for one datum, with what the chart wrote for that x label: its details when it has them, else —
- *  on a chart that has details for some points — an "Ask about this point" button. A chart with none adds neither. */
+ *  on a chart that has details for some points — an "Ask about this point" button. A chart with none adds neither, and a point the chart cannot key (no label) gets no ask. */
 export function PointDetail({ detail, onClose }: { detail: Detail; onClose: () => void }) {
   const pointInfo = useContext(PointInfo);
-  const info = pointInfo && detail.x !== undefined ? pointInfo[detail.x] : undefined;
-  const ask = pointInfo && !info ? askAbout(detail.datum, detail.chartTitle) : undefined;
+  const key = detail.x;
+  // Own keys only: an x label like "constructor" must not find what every object inherits.
+  const info = pointInfo && key !== undefined && Object.hasOwn(pointInfo, key) ? pointInfo[key] : undefined;
+  const ask = pointInfo && key !== undefined && !info ? askAbout(detail.datum, detail.chartTitle) : undefined;
   return <ChartDetail detail={detail} onClose={onClose} info={info} ask={ask} />;
 }

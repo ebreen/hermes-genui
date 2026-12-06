@@ -442,6 +442,50 @@ describe("point details inside the dialog", () => {
     expect(container.querySelector(".hb-chart-detail")!.textContent).toContain("Ask about this point");
   });
 
+  it("a point labelled like an inherited property finds no details of its own: it asks", () => {
+    const { container } = withActions(chart({ kind: "line", title: "Words", x: ["constructor", "Q2", "Q3"],
+      series: [{ name: "S", data: [1, 2, 3] }], point_info: { Q2: [{ type: "text", text: "Two" }] } }));
+    const dialog = clickColumn(container, "constructor")!;
+    expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+    expect(dialog.textContent).toContain("Ask about this point");
+  });
+
+  describe("scatter points, keyed by label in the first series", () => {
+    const dots = () => chart({ kind: "scatter", title: "Weight against price", series: [
+      { name: "A", points: [{ x: 1, y: 10, label: "Light" }, { x: 2, y: 50, label: "Mid" }, { x: 3, y: 90 }] },
+      { name: "B", points: [{ x: 4, y: 20, label: "Other" }] }],
+      point_info: { Light: [{ type: "text", text: "The light one" }] } });
+    const clickDot = (container: HTMLElement, k: number) => {
+      const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+      layoutLikeChrome(svg, 230);
+      const mark = container.querySelectorAll("circle.hb-chart-dot")[k];
+      const x = Number(mark.getAttribute("cx"));
+      const y = Number(mark.getAttribute("cy"));
+      fireEvent.pointerDown(svg, { clientX: x, clientY: y });
+      fireEvent.click(svg, { clientX: x, clientY: y });
+      return container.querySelector<HTMLElement>(".hb-chart-detail");
+    };
+
+    it("is read: the labelled point shows its details", () => {
+      expect((dots()[0].pointInfo ?? {}).Light).toBeDefined();
+      const { container } = withActions(dots());
+      expect(clickDot(container, 0)!.querySelector(".hb-chart-detail-info")!.textContent).toContain("The light one");
+    });
+
+    it("another labelled point asks; an unlabelled one and another series's point get neither", () => {
+      const { container, fill } = withActions(dots());
+      const mid = clickDot(container, 1)!;  // dots read left to right: Light, Mid, (unlabelled), Other
+      fireEvent.click([...mid.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!);
+      expect(fill).toHaveBeenCalledWith('Tell me more about Mid in "Weight against price"');
+      for (const k of [2, 3]) {
+        const dialog = clickDot(container, k)!;
+        expect(dialog.textContent).not.toContain("Ask about this point");
+        expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+        fireEvent.keyDown(dialog.querySelector(".hb-overlay-close")!, { key: "Escape" });
+      }
+    });
+  });
+
   it("Tab cycles through every stop in the dialog, starting on the close control, and Shift+Tab goes back", () => {
     const { container } = render(<ChartDetail detail={sample} onClose={() => {}} ask="Tell me more" />);
     const close = container.querySelector<HTMLButtonElement>(".hb-overlay-close")!;

@@ -149,6 +149,14 @@ describe("chart point_info", () => {
     expect(r.dropped).toEqual([{ path: "0.point_info.Zz", why: "no such x label: Zz" }]);
   });
 
+  it("a scatter keys details by the labelled points of its first series", () => {
+    const scatter = { type: "chart", kind: "scatter", series: [
+      { points: [{ x: 1, y: 2, label: "Peak" }, { x: 3, y: 4 }] }, { points: [{ x: 5, y: 6, label: "Other" }] }] };
+    const r = one({ ...scatter, point_info: { Peak: [HI], Other: [HI] } });
+    expect((r.blocks[0] as any).pointInfo).toEqual({ Peak: [HI] });
+    expect(r.dropped).toEqual([{ path: "0.point_info.Other", why: "no such x label: Other" }]);
+  });
+
   it("a chart with no point_info reads as it always did", () => {
     expect(Object.keys(one(chart).blocks[0])).toEqual(["type", "spec"]);
   });

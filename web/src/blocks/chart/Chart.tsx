@@ -10,7 +10,6 @@ import { useWidth } from "./useWidth";
 import { pickKeys } from "./pick";
 import { ChartTip } from "./ChartTip";
 import { KIND_WORDS, type Detail } from "./ChartDetail";
-import { PointDetail } from "./PointDetail";
 import { ChartLegend } from "./Legend";
 import { LineMarks, Crosshair, Gridlines } from "./LineMarks";
 import { BarMarks, ComboMarks, HistogramMarks, RangeMarks, StackMarks } from "./ColumnMarks";
@@ -28,7 +27,7 @@ import { Treemap } from "./Treemap";
 import { PieChart } from "./PieChart";
 import { ScatterChart } from "./ScatterChart";
 import { WaterfallChart } from "./WaterfallChart";
-import { PointInfo } from "./PointDetail";
+import { PointDetail, PointInfo } from "./PointDetail";
 
 const WIDE_FROM = 60;  // a line with this many points may be drawn wider than the usual cap
 

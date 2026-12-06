@@ -99,7 +99,7 @@ type Registry = { [K in Block["type"]]: BlockEntry<Extract<Block, { type: K }>> 
 
 /** type → its reader and its drawing. Containers (row, section, grid, columns, tabs) draw their children with `draw`. */
 export const REGISTRY: Registry = {
-  chart: { read: readChart, Component: ({ block }) => <Chart spec={block.spec} /> },
+  chart: { read: readChart, Component: ({ block }) => <Chart spec={block.spec} pointInfo={block.pointInfo} /> },
   kpis: { read: readKpis, Component: ({ block }) => <Kpis items={block.items} /> },
   source: { read: readSource, Component: ({ block }) => <Source {...block} /> },
   timeline: { read: readTimeline, Component: ({ block }) => <Timeline {...block} /> },

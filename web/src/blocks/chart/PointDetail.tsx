@@ -1,0 +1,23 @@
+// A chart's point details, handed from the chart to whichever drawing opens the dialog: Chart.tsx provides the
+// block's pointInfo ({"Q1": [blocks]}) once, and every drawing mounts <PointDetail> where it used to mount
+// <ChartDetail>, so the nine-odd drawings (and the stats kinds' shared frame) thread nothing through their props.
+import { createContext, useContext } from "react";
+import type { Block } from "../../registry";
+import { ChartDetail, type Detail } from "./ChartDetail";
+
+/** The chart's point_info, or undefined for a chart that has none. */
+export const PointInfo = createContext<Record<string, Block[]> | undefined>(undefined);
+
+/** The question "Ask about this point" puts in the composer.
+ *    ("Q2", "Revenue") → Tell me more about Q2 in "Revenue";  ("Q2", undefined) → Tell me more about Q2 */
+export const askAbout = (datum: string, chartTitle?: string) =>
+  `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
+
+/** The detail dialog for one datum, with what the chart wrote for that x label: its details when it has them, else —
+ *  on a chart that has details for some points — an "Ask about this point" button. A chart with none adds neither. */
+export function PointDetail({ detail, onClose }: { detail: Detail; onClose: () => void }) {
+  const pointInfo = useContext(PointInfo);
+  const info = pointInfo && detail.x !== undefined ? pointInfo[detail.x] : undefined;
+  const ask = pointInfo && !info ? askAbout(detail.datum, detail.chartTitle) : undefined;
+  return <ChartDetail detail={detail} onClose={onClose} info={info} ask={ask} />;
+}

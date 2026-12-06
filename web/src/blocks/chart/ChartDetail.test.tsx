@@ -9,6 +9,7 @@ import type { ChartBlock } from "./read";
 import { Blocks } from "../../core/Blocks";
 import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
+import { BlockActions } from "../../host/actions";
 
 beforeEach(() => pinLocale("en-US"));
 afterEach(() => {
@@ -370,5 +371,122 @@ describe("nested overlays: one Escape steps down exactly one layer", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(container.querySelector(".hb-chart-detail")).toBeNull();       // the second key steps down one more
     expect(document.activeElement).toBe(svg);
+  });
+});
+
+describe("point details inside the dialog", () => {
+  const quarters = (extra: object = {}) => chart({ kind: "bar", title: "Revenue", x: ["Q1", "Q2"],
+    series: [{ name: "Sales", data: [10, 20] }],
+    point_info: { Q1: [{ type: "text", text: "Launch quarter" }] }, ...extra });
+
+  /** Click the column whose x label is `label`; returns the dialog (or null). */
+  function clickColumn(container: HTMLElement, label: string) {
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    const x = labelX(container, label);
+    fireEvent.pointerDown(svg, { clientX: x, clientY: 60 });
+    fireEvent.click(svg, { clientX: x, clientY: 60 });
+    return container.querySelector<HTMLElement>(".hb-chart-detail");
+  }
+
+  function withActions(blocks: ChartBlock[], fill = vi.fn(), send = vi.fn(async () => "sent" as const)) {
+    const view = render(
+      <BlockActions.Provider value={{ send, fill }}><Blocks blocks={blocks} /></BlockActions.Provider>);
+    return { ...view, fill, send };
+  }
+
+  it("a point with details shows them under its values, with no mark of their own and no ask button", () => {
+    const { container } = withActions(quarters());
+    const dialog = clickColumn(container, "Q1")!;
+    const info = dialog.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+    expect(info.textContent).toContain("Launch quarter");
+    expect(dialog.querySelector(".hb-detail-row")).not.toBeNull();  // the values are still there
+    expect(dialog.querySelector(".hb-info-corner, .hb-info-mark")).toBeNull();
+    expect(dialog.textContent).not.toContain("Ask about this point");
+  });
+
+  it("a point without details, on a chart that has some, offers Ask about this point: it fills, never sends, and closes", () => {
+    const { container, fill, send } = withActions(quarters());
+    const dialog = clickColumn(container, "Q2")!;
+    expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+    const ask = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!;
+    expect(ask).toBeDefined();
+    fireEvent.click(ask);
+    expect(fill).toHaveBeenCalledExactlyOnceWith('Tell me more about Q2 in "Revenue"');
+    expect(send).not.toHaveBeenCalled();
+    expect(container.querySelector(".hb-chart-detail")).toBeNull();
+  });
+
+  it("an untitled chart asks without the title", () => {
+    const { container, fill } = withActions(quarters({ title: undefined }));
+    const dialog = clickColumn(container, "Q2")!;
+    fireEvent.click([...dialog.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!);
+    expect(fill).toHaveBeenCalledWith("Tell me more about Q2");
+  });
+
+  it("a chart with no point details shows neither: the dialog is as it was", () => {
+    const { container } = withActions(quarters({ point_info: undefined }));
+    const dialog = clickColumn(container, "Q2")!;
+    expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+    expect(dialog.textContent).not.toContain("Ask about this point");
+    expect(dialog.querySelectorAll("button").length).toBe(1);  // the close control alone
+  });
+
+  it("a pie slice finds its details by its label too", () => {
+    const { container } = withActions(chart({ kind: "pie", title: "Budget", x: ["Stay", "Flights"],
+      series: [{ name: "Amount", data: [18000, 2000] }], point_info: { Flights: [{ type: "text", text: "Booked early" }] } }));
+    fireEvent.click(container.querySelectorAll("path.hb-slice")[1]);
+    expect(container.querySelector(".hb-chart-detail-info")!.textContent).toContain("Booked early");
+    fireEvent.keyDown(container.querySelector(".hb-overlay-close")!, { key: "Escape" });
+    fireEvent.click(container.querySelectorAll("path.hb-slice")[0]);
+    expect(container.querySelector(".hb-chart-detail")!.textContent).toContain("Ask about this point");
+  });
+
+  it("Tab cycles through every stop in the dialog, starting on the close control, and Shift+Tab goes back", () => {
+    const { container } = render(<ChartDetail detail={sample} onClose={() => {}} ask="Tell me more" />);
+    const close = container.querySelector<HTMLButtonElement>(".hb-overlay-close")!;
+    const ask = [...container.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!;
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab" });
+    expect(document.activeElement).toBe(ask);
+    fireEvent.keyDown(ask, { key: "Tab" });
+    expect(document.activeElement).toBe(close);  // round again
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(ask);
+    fireEvent.keyDown(ask, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(close);
+  });
+
+  it("Tab does not trap while another layer sits over the dialog", () => {
+    const { container } = render(<ChartDetail detail={sample} onClose={() => {}} ask="Tell me more" />);
+    const close = container.querySelector<HTMLButtonElement>(".hb-overlay-close")!;
+    const over = pushLayer();
+    const move = fireEvent.keyDown(close, { key: "Tab" });
+    expect(move).toBe(true);  // not prevented: the layer over it owns the key
+    expect(document.activeElement).toBe(close);
+    popLayer(over);
+  });
+
+  it("a chart drawn inside the details shows its values on hover but never opens a second dialog", () => {
+    const inner = { type: "chart", kind: "line", title: "Inner", x: ["a", "b", "c"], series: [{ name: "S", data: [1, 2, 3] }] };
+    const { container } = withActions(quarters({ point_info: { Q1: [inner] } }));
+    const dialog = clickColumn(container, "Q1")!;
+    const svg = dialog.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    const x = Number([...dialog.querySelectorAll("text.hb-chart-axis")].find((t) => t.textContent === "b")!.getAttribute("x"));
+    fireEvent.pointerDown(svg, { clientX: x, clientY: 60 });
+    fireEvent.click(svg, { clientX: x, clientY: 60 });
+    expect(container.querySelectorAll(".hb-chart-detail").length).toBe(1);
+    expect(dialog.querySelector(".hb-tip-on")).not.toBeNull();  // hover values still show
+    svg.focus();
+    fireEvent.keyDown(svg, { key: "Enter" });
+    expect(container.querySelectorAll(".hb-chart-detail").length).toBe(1);
+  });
+
+  it("the card scrolls inside the window when the details run long", () => {
+    const css = Object.values(import.meta.glob("./chart.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
+    const card = /\.hb-chart-detail-card\s*\{([^}]*)\}/.exec(css)![1];
+    expect(card).toMatch(/max-height:\s*100%/);
+    expect(card).toMatch(/overflow(-y)?:\s*auto/);
   });
 });

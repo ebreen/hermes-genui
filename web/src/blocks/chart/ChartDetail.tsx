@@ -4,11 +4,18 @@
 // a note (a pie's share, a scatter point's own place in the drawing, a bridge bar's balance) and the chart's own
 // source — but held still, big enough to read, until you leave. The drawing behind it is NEVER re-instantiated:
 // the chart mounts this beside itself as one instance, and while it is up the dialog owns the keyboard (Escape,
-// and Tab that stays on the close control). Beside the figure, not inside the card: a card that transforms or
+// and Tab that cycles through the dialog's own stops). Beside the figure, not inside the card: a card that transforms or
 // contains its own box would shrink a fixed overlay mounted within it to the card (Chrome measures that;
 // tests/test_chart_drilldown_overlay.py keeps it so).
-import { useEffect, useRef } from "react";
+// A point's details (a chart's point_info, read by blocks/chart/read.ts) are drawn under its values with the board's
+// own drawing, inside InInfo so nothing in them grows a ⓘ or a dialog of its own; a point with none, on a chart that
+// has some, offers "Ask about this point", which puts a question in the composer (fill, never send). InfoContent.tsx
+// is not reused: its body is arranged around a heading row and a collage this dialog has no room for, so a plain draw.
+import { useContext, useEffect, useRef } from "react";
+import { DrawBlocks, InInfo } from "../../core/info/context";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
+import { BlockActions } from "../../host/actions";
+import type { Block } from "../../registry";
 import type { ChartKind } from "./chartData";
 import type { TipRow } from "./ChartTip";
 
@@ -16,6 +23,8 @@ import type { TipRow } from "./ChartTip";
 export type Detail = {
   /** the datum itself: a label, a point, a slice name */
   datum: string;
+  /** the datum's x label as the chart's point_info keys it (String(spec.x[i])); absent for a point with no label */
+  x?: string;
   chartTitle?: string;
   /** what the drawing calls one of its pieces: Column, Point, Slice, Row, Step… */
   kind: string;
@@ -33,8 +42,19 @@ export const KIND_WORDS: Record<ChartKind, string> = {
   box: "Group", treemap: "Tile",
 };
 
-export function ChartDetail({ detail, onClose }: { detail: Detail; onClose: () => void }) {
+const STOPS = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function ChartDetail({ detail, onClose, info, ask }: {
+  detail: Detail; onClose: () => void;
+  /** the point's own details, drawn under its values */
+  info?: Block[];
+  /** the question "Ask about this point" puts in the composer; absent, no button */
+  ask?: string;
+}) {
   const close = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const draw = useContext(DrawBlocks);
+  const { fill } = useContext(BlockActions);
   // The dialog IS its mount: one instance, mounted and unmounted as the drill opens and closes. It takes the
   // top of the overlay stack for exactly as long as it is up — over it only a photo can sit (core/overlays.ts).
   const layer = useRef(0);
@@ -54,9 +74,13 @@ export function ChartDetail({ detail, onClose }: { detail: Detail; onClose: () =
         onClose();
       } else if (e.key === "Tab") {
         if (!isTopLayer(layer.current)) return;  // the trap belongs to the topmost dialog alone
-        e.preventDefault();  // the close control is the dialog's only stop
+        // Tab goes round every stop in the dialog (the close control first, then what the details hold), and back.
+        e.preventDefault();
         e.stopImmediatePropagation();
-        close.current?.focus();
+        const stops = [...(dialog.current?.querySelectorAll<HTMLElement>(STOPS) ?? [])];
+        const at = stops.indexOf(document.activeElement as HTMLElement);
+        const next = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length;
+        stops[next]?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -64,7 +88,7 @@ export function ChartDetail({ detail, onClose }: { detail: Detail; onClose: () =
   }, [onClose]);
 
   return (
-    <div className="hb-chart-detail" role="dialog" aria-modal="true" aria-label={`Chart details: ${detail.datum}`}
+    <div ref={dialog} className="hb-chart-detail" role="dialog" aria-modal="true" aria-label={`Chart details: ${detail.datum}`}
       onClick={(e) => e.target === e.currentTarget && onClose()}>
       <button ref={close} type="button" className="hb-overlay-close" aria-label="Close chart details" onClick={onClose}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -83,6 +107,16 @@ export function ChartDetail({ detail, onClose }: { detail: Detail; onClose: () =
           </div>
         ))}
         {detail.note && <div className="hb-detail-note">{detail.note}</div>}
+        {info && draw && (
+          <div className="hb-chart-detail-info">
+            <InInfo.Provider value={true}>{draw(info)}</InInfo.Provider>
+          </div>
+        )}
+        {ask && (
+          <button type="button" className="hb-pill hb-chart-detail-ask" onClick={() => { fill(ask); onClose(); }}>
+            Ask about this point
+          </button>
+        )}
         {detail.source && <div className="hb-detail-source">{detail.source}</div>}
       </div>
     </div>

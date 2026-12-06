@@ -4,11 +4,13 @@
 // each; the frame does the rest: one svg drawn at the width the card has on screen (1 unit = 1 px, no viewBox
 // stretching), the pick surviving the dialog opening and closing, and the figure shell the PNG export already reads
 // (title, legend, caveat, source). Everything the export needs is one svg inside one figure.hb-chart.
-import { useMemo, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useContext, useMemo, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { InInfo } from "../../core/info/context";
 import { type ChartSpec } from "./chartData";
 import { pickKeys } from "./pick";
 import { ChartTip, type Tip } from "./ChartTip";
-import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
+import { KIND_WORDS, type Detail } from "./ChartDetail";
+import { PointDetail } from "./PointDetail";
 import { useWidth } from "./useWidth";
 
 /** What a kind tells the frame. All coordinates are drawing units (= px). */
@@ -35,6 +37,7 @@ export function useStatFrame<M extends StatPick>(spec: ChartSpec, build: (width:
   const width = useWidth(plot);
   const [hover, setHover] = useState<number | null>(null);
   const [drill, setDrill] = useState<Detail | null>(null);
+  const inInfo = useContext(InInfo);  // a chart inside details shows its hover values but opens no dialog
   const down = useRef<{ x: number; y: number } | null>(null);
   const p = useMemo(() => build(width), [spec, width]);  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -46,12 +49,14 @@ export function useStatFrame<M extends StatPick>(spec: ChartSpec, build: (width:
   const tip = hover === null ? null : p.tip(hover);
   const detailOf = (i: number): Detail | null => {
     const t = p.tip(i);
-    return t && { datum: t.title, chartTitle: spec.title, kind: KIND_WORDS[spec.type], rows: t.rows,
+    // The tip's title is the x label for every stats kind that has labels; a mark the drawing names itself (a gauge's
+    // target) has no label to look details up by.
+    return t && { datum: t.title, x: spec.x.includes(t.title) ? t.title : undefined, chartTitle: spec.title, kind: KIND_WORDS[spec.type], rows: t.rows,
       note: p.note?.(i) ?? t.note, source: spec.source };
   };
   const open = (i: number | null) => {
     const d = i === null ? null : detailOf(i);
-    if (d) setDrill(d);
+    if (d && !inInfo) setDrill(d);
   };
   const close = () => {
     setDrill(null);
@@ -100,7 +105,7 @@ export function StatFigure({ spec, fallback, frame, height, label, children, leg
         {spec.caveat && <div className="hb-chart-caveat">{spec.caveat}</div>}
         {spec.source && <div className="hb-chart-source">{spec.source}</div>}
       </figure>
-      {frame.drill && <ChartDetail detail={frame.drill} onClose={frame.close} />}
+      {frame.drill && <PointDetail detail={frame.drill} onClose={frame.close} />}
     </>
   );
 }

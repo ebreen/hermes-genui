@@ -19,7 +19,8 @@
 // its blocks: up to four tappable prompts the AI chose so the reader can continue the conversation in one tap.
 // Their drawing is core/FollowUps.tsx; the row costs a fit-content hug zero width and wraps long labels rather
 // than clipping them. Nothing offered, no strip: the same DOM as always.
-import { Component as ReactComponent, createContext, Fragment, useContext, type ErrorInfo, type ReactNode } from "react";
+import { Component as ReactComponent, createContext, Fragment, useContext, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
+import { installWheelPassthrough } from "../host/wheel";
 import { FlowLightBoard } from "../blocks/flow/highlight";
 import { REGISTRY, type Block } from "../registry";
 import type { BlockEntry } from "./types";
@@ -135,9 +136,12 @@ export function Blocks({ blocks, boardAlign, boardTextAlign, live, boardFollowUp
   // answers to the host, not to sources (maintainer note 2026-11-25 #2): a kept, refreshing view
   // grows it with the Live badge alone — Today's shape — while a chat tag or a panel claims nothing.
   const parts = showsSourceBlock(blocks) ? [] : provenanceParts(blocks);
+  // A swipe over a strip that scrolls sideways keeps scrolling the chat (host/wheel.ts).
+  const root = useRef<HTMLDivElement | null>(null);
+  useEffect(() => (root.current ? installWheelPassthrough(root.current) : undefined), []);
   return (
     <AlignScope.Provider value={{ board: boardAlign, text: boardTextAlign }}>
-      <div className="hb-blocks">
+      <div className="hb-blocks" ref={root}>
         <FlowLightBoard>{slotList(drawAll(blocks))}</FlowLightBoard>
         {!!boardFollowUps?.length && <FollowUps items={boardFollowUps} />}
         {(parts.length > 0 || live === true) && <ProvenanceFooter parts={parts} live={live} />}

@@ -1,8 +1,10 @@
 // The Hermes Desktop half: claims the `::blocks{id="..."}` tag and draws the stored blocks inside the reply. Buttons,
 // tiles and forms in them act through the app's composer; checklists save their ticks through the plugin's REST routes.
 import { host, TRANSCRIPT_DIRECTIVE_AREA } from "@hermes/plugin-sdk";
-import { BlockActions, composerActions, type Rest, type SendOptions } from "./host/actions";
+import { composerActions, type Rest, type SendOptions } from "./host/actions";
 import { BlockTag } from "./host/BlockTag";
+import { installLinkOpener } from "./host/links";
+import { SpokenActions } from "./host/spoken";
 import { registerLive } from "./live/register";
 import { openAndFill } from "./live/open";
 import css from "./styles";
@@ -21,11 +23,28 @@ function injectStyles(): void {
   el.textContent = css;
 }
 
+// One link opener per page, kept across hot reloads: a reload swaps it for the new one rather than adding a second.
+const LINKS_KEY = "__hermesGenuiLinks";
+
+/** Hermes Desktop drops `target="_blank"` windows (see host/links.ts), so a board's links go through the app's
+ *  openExternal door there. The Webapp is a browser tab that opens them itself, so nothing is installed there. */
+function openLinksOutside(ctx: any): void {
+  const desktop = (window as any).hermesDesktop;
+  const scope = window as any;
+  scope[LINKS_KEY]?.();
+  scope[LINKS_KEY] = undefined;
+  if (!desktop) return;
+  const open = (url: string) =>
+    typeof ctx?.os?.openExternal === "function" ? ctx.os.openExternal(url) : desktop.openExternal?.(url);
+  scope[LINKS_KEY] = installLinkOpener(document, open);
+}
+
 export default {
   id: ID,
   name: "Hermes GenUI",
   register(ctx: any) {
     injectStyles();
+    openLinksOutside(ctx);
     const load = (blockId: string) => ctx.rest(`/blocks/${blockId}`);
     const rest: Rest = (path, init) => ctx.rest(path, init);
     // host.composer is looked up on each tap, not once here, so a composer the app sets up later is still found.
@@ -41,11 +60,11 @@ export default {
         name: "blocks",
         render: ({ attrs, sessionId, streaming }:
           { attrs: Record<string, string>; sessionId?: string; streaming: boolean }) => (
-          <BlockActions.Provider
+          <SpokenActions
             value={{ send: sendIn(sessionId), fill: fillIn(sessionId), rest, blockId: attrs?.id, sessionScope: sessionId }}
           >
             <BlockTag id={attrs?.id} streaming={Boolean(streaming)} load={load} />
-          </BlockActions.Provider>
+          </SpokenActions>
         ),
       },
     });

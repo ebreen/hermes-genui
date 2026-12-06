@@ -35,7 +35,7 @@
 }
 .hb-chart-other { margin-left: 8px; }
 .hb-chart-plot { position: relative; margin-top: 8px; }
-.hb-chart-svg { display: block; width: 100%; overflow: visible; touch-action: none; user-select: none; }
+.hb-chart-svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; user-select: none; }
 .hb-chart-svg:focus-visible, .hb-pie-svg:focus-visible, .hb-hbar-grid:focus-visible {
   outline: 2px solid var(--hb-accent);
   outline-offset: 4px;

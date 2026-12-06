@@ -9,7 +9,7 @@
 @container (min-width: 880px) { .hb-up-row { --up-n: 5; } }
 @container (min-width: 1060px) { .hb-up-row { --up-n: 6; } }
 .hb-up-heading { font-size: 13px; font-weight: 700; color: var(--hb-ink-2); }
-.hb-up-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 0 8px;
+.hb-up-row { display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 2px 0 8px;
   scrollbar-width: none; }
 .hb-up-card { all: unset; box-sizing: border-box; cursor: pointer; scroll-snap-align: start; flex: 0 0 calc((100% - (var(--up-n) - 1) * 12px) / var(--up-n));
   min-width: 0; min-height: 168px; padding: 12px; border-radius: 24px; display: flex; flex-direction: column;

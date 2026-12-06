@@ -1,9 +1,6 @@
-// What every way of showing details shares (the inline peek, InfoPeek.tsx, and the anchored panel, InfoPanel.tsx):
-// a head with the title, the item's time or place and a ✕, and a body that draws the details with the board's own
-// drawing, each block inside it knowing it sits in details (so none shows a ⓘ of its own).
-import { useContext, type Ref } from "react";
-import type { Block } from "../../registry";
-import { DrawBlocks, InInfo } from "./context";
+// The head every way of showing details shares (the inline peek, InfoPeek.tsx, and the anchored panel, InfoPanel.tsx,
+// both through InfoContent.tsx): the title, the item's time or place under it, and a ✕.
+import type { Ref } from "react";
 
 /** The title (and the item's time or place under it) and the ✕. The panel names itself after the title (`titleId`)
  *  and moves focus to it when it opens (`titleRef`, which also makes it focusable by script only). */
@@ -22,16 +19,6 @@ export function InfoHead({ title, meta, onClose, titleId, titleRef }: {
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       </button>
-    </div>
-  );
-}
-
-/** The details themselves. Task 10 lays these out (collage, facts, action row) through InfoContent, here. */
-export function InfoBody({ info }: { info: Block[] }) {
-  const draw = useContext(DrawBlocks);
-  return (
-    <div className="hb-info-body">
-      <InInfo.Provider value={true}>{draw ? draw(info) : null}</InInfo.Provider>
     </div>
   );
 }

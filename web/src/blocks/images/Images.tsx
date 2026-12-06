@@ -50,15 +50,16 @@ export function Images({ block }: { block: ImagesBlock }) {
           </div>
         ))}
       </div>
-      {open && <Overlay photo={open} onClose={() => setOpen(null)} />}
+      {open && <PhotoOverlay photo={open} onClose={() => setOpen(null)} />}
     </figure>
   );
 }
 
 /** The photo full size, fixed over the window (plugins get no react-dom, so no portal); a click anywhere
  *  or Escape closes it — but only while it is the topmost layer: a chart detail opened under a photo keeps
- *  its keys for when the photo closes again (core/overlays.ts). */
-function Overlay({ photo, onClose }: { photo: Photo; onClose: () => void }) {
+ *  its keys for when the photo closes again (core/overlays.ts). Details' collage (core/info/Collage.tsx) opens
+ *  its photos through this one too. */
+export function PhotoOverlay({ photo, onClose }: { photo: Photo; onClose: () => void }) {
   useEffect(() => {
     const layer = pushLayer();  // the photo is the topmost thing a key can answer while it is up
     const onKey = (e: KeyboardEvent) => {

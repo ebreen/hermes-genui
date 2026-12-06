@@ -23,8 +23,9 @@
 // drawing to the details through DrawBlocks. A block that carries details of its own grows a .hb-info-corner
 // wrapper with its ⓘ in the corner and, while open inline, its details under it; every other block draws the DOM
 // it always drew. On a wide board details open in the board's one panel (BoardInfoPanel), the root's last child,
-// which draws nothing while no panel is open.
-import { Component as ReactComponent, createContext, Fragment, useContext, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
+// which draws nothing while no panel is open. Details read left whatever the board's placement (InfoContent.tsx
+// sets the board's voices back to unsaid, core/boardAlign.tsx).
+import { Component as ReactComponent, Fragment, useContext, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
 import { installWheelPassthrough } from "../host/wheel";
 import { FlowLightBoard } from "../blocks/flow/highlight";
 import { REGISTRY, type Block } from "../registry";
@@ -35,16 +36,13 @@ import { BlockSlot } from "./blockState";
 import { carriedKey, identityOf, mintKey, noteMounted } from "./living-identity";
 import { slotList } from "./drawSlot";
 import type { Align } from "./fields";
+import { BoardAlign, useBoardAlign } from "./boardAlign";
 import { alignOf, textAlignOf } from "./readBlocks";
 import { DrawBlocks } from "./info/context";
 import { InfoBoard } from "./info/InfoBoard";
 import { BoardInfoPanel } from "./info/InfoPanel";
 import { infoOf, NO_OWN_INFO } from "./info/types";
 import { useInfo } from "./info/useInfo";
-
-/** The two board-wide voices, carried down so every block — top level or nested — resolves both the same way:
- *  `board` places the cards, `text` says how the words inside the blocks that carry text should read. */
-const AlignScope = createContext<{ board?: Align; text?: Align }>({ board: undefined, text: undefined });
 
 /** The blocks whose whole draw is words, where a text voice has something to move. A drawing that owns a layout
  *  (a chart, a table, photos, any container) is never re-typed by the board: the ask is simply not drawn there.
@@ -144,7 +142,7 @@ function drawAll(blocks: Block[]): ReactNode[] {
  *  when it carries words and they are asked to read other than left. Either ask grows the one wrapper; nothing
  *  asked for, nothing added — the board draws exactly the DOM it always drew. */
 function Placed({ block }: { block: Block }) {
-  const { board, text } = useContext(AlignScope);
+  const { board, text } = useBoardAlign();
   const at = alignOf(block) ?? board ?? "left";
   const ta = TEXT_BEARING.has(block.type) ? textAlignOf(block) ?? text ?? "left" : "left";
   const view = <BlockView block={block} />;
@@ -176,7 +174,7 @@ export function Blocks({ blocks, boardAlign, boardTextAlign, live, boardFollowUp
   const root = useRef<HTMLDivElement | null>(null);
   useEffect(() => (root.current ? installWheelPassthrough(root.current) : undefined), []);
   return (
-    <AlignScope.Provider value={{ board: boardAlign, text: boardTextAlign }}>
+    <BoardAlign board={boardAlign} text={boardTextAlign}>
       <DrawBlocks.Provider value={drawAll}>
         <InfoBoard boardRef={root}>
           <div className="hb-blocks" ref={root}>
@@ -187,7 +185,7 @@ export function Blocks({ blocks, boardAlign, boardTextAlign, live, boardFollowUp
           </div>
         </InfoBoard>
       </DrawBlocks.Provider>
-    </AlignScope.Provider>
+    </BoardAlign>
   );
 }
 

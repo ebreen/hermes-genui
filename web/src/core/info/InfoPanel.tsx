@@ -14,7 +14,7 @@ import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type C
 import { BlockSlot } from "../blockState";
 import { isTopLayer, popLayer, pushLayer } from "../overlays";
 import { BoardWidth, InfoBoardContext, type OpenInfo } from "./InfoBoard";
-import { InfoBody, InfoHead } from "./InfoParts";
+import { InfoContent } from "./InfoContent";
 import { clamp, panelWidth, placePanel, type Box, type Spot } from "./place";
 
 /** The board's panel: the open details when they are open as a panel on a wide board, else nothing. */
@@ -124,8 +124,10 @@ function InfoPanel({ open, onClose, onNoRoom }: {
     <div ref={root} className="hb-info-panel" role="dialog" aria-modal="false" aria-labelledby={titleId}
       data-side={at?.side} style={style}>
       <span className="hb-info-panel-notch" aria-hidden="true" />
-      <InfoHead title={open.title} meta={open.meta} onClose={onClose} titleId={titleId} titleRef={title} />
-      <BlockSlot.Provider value={slotOf(open.id)}><InfoBody info={open.info} /></BlockSlot.Provider>
+      <BlockSlot.Provider value={slotOf(open.id)}>
+        <InfoContent title={open.title} meta={open.meta} info={open.info} compact={false} onClose={onClose}
+          titleId={titleId} titleRef={title} />
+      </BlockSlot.Provider>
     </div>
   );
 }

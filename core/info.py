@@ -14,7 +14,7 @@ import math
 from collections.abc import Callable
 
 from ..blocks.chart import chart_kind
-from ..blocks.table import is_structured
+from ..blocks.table import info_is_a_column, is_structured
 
 # The block types that may sit inside details (the same list as web/src/core/info/types.ts). `include` is not one: a
 # board's includes are filled in later, and details can't hold them.
@@ -33,24 +33,30 @@ INFO_TITLE_MAX = 60
 SCATTER_POINTS = 200      # points of a scatter series the drawing reads (web/src/blocks/chart/read.ts)
 MAX_BOX_GROUPS = 8        # groups a box plot draws (web/src/blocks/chart/chartData.ts maxSeries)
 
+# The block types that have items, the only ones walked for items' details (the web reads readItemInfo in these). Any
+# other block keeps a field named "info" as its own data (a widget's data, a simulation's values, a chart series).
+ITEM_TYPES = frozenset({"timeline", "list", "table", "upnext", "calendar", "tiles", "cards", "tasks", "checklist",
+                        "kpis", "images"})
 # A block's own keys that hold no items: its own details, and the blocks a container or tabs hold (each of those is
 # walked as a block of its own, core/check.py child_lists).
 _NOT_ITEMS = frozenset({"info", "point_info", "children", "tabs"})
 
 
 def info_items(block: dict) -> list[tuple[str, dict]]:
-    """Each object inside a block that carries `info` (an item: a stop, a row, a card, an event, a task...), with its
-    path inside the block. Found under any key, at any depth, so every item list the web reader accepts (calendar
-    `items`, a timeline group's `stops`, a checklist's `sections`/`tasks`, cards' `cards`...) is checked alike. The
-    walk does not go into the details it finds (they are checked as details), nor into the block's own details or the
-    blocks a container holds. Only a structured table's rows ({cells, sources}) take info, not a plain table's, and
-    not when one of its columns is named "info" (a row's `info` is then that column's cell).
+    """Each object inside a block of a type that has items (ITEM_TYPES) that carries `info` (an item: a stop, a row,
+    a card, an event, a task...), with its path inside the block. Found under any key, at any depth, so every item
+    list the web reader accepts (calendar `items`, a timeline group's `stops`, a checklist's `sections`/`tasks`,
+    cards' `cards`...) is checked alike. The walk does not go into the details it finds (they are checked as details),
+    nor into the block's own details or the blocks a container holds. Only a structured table's rows ({cells,
+    sources}) take info, not a plain table's, and not when one of its columns is named "info" (a row's `info` is then
+    that column's cell). Any other block type has no items: a widget's {"data": {"info": "Open late"}} is its data.
 
     timeline with groups [{"stops": [a, b]}] (b has info)  → [("groups.0.stops.1", b)]
     calendar {"items": [{"title": "Run", "info": [c]}]}     → [("items.0", {...})]
     table with plain (string) rows                          → []   (only structured rows, {cells, sources}, take info)
     """
-    if block.get("type") == "table" and (not is_structured(block) or _info_is_a_column(block)):
+    kind = block.get("type")
+    if kind not in ITEM_TYPES or (kind == "table" and (not is_structured(block) or info_is_a_column(block))):
         return []
     found: list[tuple[str, dict]] = []
     stack: list[tuple[str, object]] = [(key, value) for key, value in reversed(block.items())
@@ -64,15 +70,6 @@ def info_items(block: dict) -> list[tuple[str, dict]]:
         elif isinstance(here, list):
             stack += [(f"{where}.{i}", value) for i, value in reversed(list(enumerate(here)))]
     return found
-
-
-def _info_is_a_column(table: dict) -> bool:
-    """Whether a structured table names one of its columns "info".
-
-    {"columns": [{"id": "shop", "label": "Shop"}, {"id": "info", "label": "Info"}], ...} → True
-    """
-    columns = table.get("columns")
-    return isinstance(columns, list) and any(isinstance(c, dict) and c.get("id") == "info" for c in columns)
 
 
 def info_lists(block: dict) -> list[tuple[str, list]]:

@@ -1,5 +1,7 @@
 """table: columns and rows, sortable on Hermes Desktop."""
 
+import re
+
 from .common import cell_value, fmt_num, md_table, safe_text, table_cell
 from .info_text import info_words
 
@@ -16,6 +18,25 @@ def is_structured(block: dict) -> bool:
         or "page" in block
         or isinstance(block.get("aggregates"), list)
     )
+
+
+def info_is_a_column(block: dict) -> bool:
+    """Whether a structured table names one of its (first 8) columns "info", with the id read the way the web reader
+    reads it (web/src/blocks/table/read.ts readStructuredColumns): `id` (else `key`) trimmed, cut to 40, each run of
+    other characters made "-", lower case. A row's `info` is then that column's cell, not details.
+
+    [{"id": "shop"}, {"id": "Info"}] → True;  [{"id": "info notes"}] → False ("info-notes")
+    """
+    columns = block.get("columns")
+    if not isinstance(columns, list):
+        return False
+    for column in columns[:8]:
+        if not isinstance(column, dict):
+            continue
+        raw = column.get("id") if column.get("id") is not None else column.get("key")
+        if isinstance(raw, str) and raw.strip() and re.sub(r"[^A-Za-z0-9_-]+", "-", raw.strip()[:40]).lower() == "info":
+            return True
+    return False
 
 
 def check_structured(block: dict, path: str) -> list[tuple[str, str]]:
@@ -121,7 +142,7 @@ def text_structured(block: dict) -> str:
     cells = [[structured_cell(row, column) for column in columns] for row in rows[:MAX_TABLE_ROWS]]
     caption = safe_text(block.get("caption") or block.get("title"))
     lines = ([f"**{caption}**"] if caption else []) + md_table(names, cells)
-    if not any(c.get("id") == "info" for c in columns):  # a column named "info" holds a cell there, not details
+    if not info_is_a_column(block):  # a column named "info" holds a cell there, not details
         lines += _row_details(rows[:MAX_TABLE_ROWS], columns[0])
     if len(rows) > MAX_TABLE_ROWS:
         lines.append(f"_({len(rows) - MAX_TABLE_ROWS} more rows)_")

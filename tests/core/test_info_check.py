@@ -311,3 +311,42 @@ def test_a_range_written_as_points_names_an_unlabelled_one_by_its_place():
 def test_a_box_plot_without_x_names_its_groups_like_the_drawing():
     chart = {"type": "chart", "kind": "box", "series": [{"name": "North", "data": [1, 2, 3]}, {"data": [4, 5, 6]}]}
     assert point_problems(chart, "North", "Group 2") == []
+
+
+# Blocks without items keep any field named "info" as their own data: only the blocks that have items are walked.
+TRIP = {"type": "widget", "version": 1, "id": "trip", "title": "Trip", "data": {"nightly": 200},
+        "state": {"nights": {"type": "number", "label": "Nights", "initial": 4, "min": 1, "max": 10, "step": 1}},
+        "computed": {"planned": {"op": "mul", "args": [{"get": "state.nights"}, {"get": "data.nightly"}]}},
+        "view": [{"kind": "input", "id": "n", "control": "slider", "state": "nights", "label": "Nights"},
+                 {"kind": "number", "id": "p", "label": "Planned", "expr": {"get": "computed.planned"}}]}
+SIMULATE = {"type": "simulate", "t": {"name": "y", "to": 30, "unit": "years"},
+            "inputs": [{"name": "r", "label": "Rate %", "min": 6, "max": 14, "value": 10}], "values": {"P": 100000},
+            "view": {"per": 10000, "piles": [{"name": "Simple", "formula": "P*(1+r/100*y)"}]}, "unit": "₹"}
+DATA_NAMED_INFO = [
+    {**TRIP, "data": {"nightly": 200, "info": "Open late"}},
+    {**TRIP, "data": {"nightly": 200, "rows": [{"name": "A", "info": "Open late"}]}},
+    {**TRIP, "data": {"nightly": 200, "info": [{"name": "A"}]}},
+    {**SIMULATE, "values": {"P": 100000, "info": 2}},
+    {"type": "chart", "kind": "line", "x": ["a"], "series": [{"name": "s", "data": [1], "info": "stray"}]},
+]
+
+
+@pytest.mark.parametrize("block", DATA_NAMED_INFO, ids=["widget-data", "widget-rows", "widget-list", "simulate",
+                                                        "chart-series"])
+def test_a_field_named_info_in_a_block_without_items_is_its_own_data(block):
+    assert check_blocks([block]) == []
+    assert info_mod.info_items(block) == []
+    assert info_mod.count_info(block) == 0
+
+
+def test_blocks_without_items_do_not_count_toward_the_board_cap():
+    board = [list_with_info(12), list_with_info(12), {**TRIP, "data": {"nightly": 200, "info": [{"name": "A"}]}}]
+    assert check_blocks(board) == []
+
+
+@pytest.mark.parametrize("column_id", ["Info", " info ", "INFO"])
+def test_a_column_named_info_matches_however_its_id_is_written(column_id):
+    table = {"type": "table", "columns": [{"id": "shop", "label": "Shop"}, {"id": column_id, "label": "Info"}],
+             "rows": [{"cells": {"shop": {"value": "A"}, column_id: {"value": "Open late"}}, "info": "Open late"}]}
+    assert info_mod.info_items(table) == []
+    assert check_blocks([table]) == []

@@ -6,6 +6,7 @@ of the second block. Each type's own checker is in blocks/<type>.py, listed in b
 """
 
 import json
+from collections.abc import Callable
 
 from ..blocks import PAGE_TYPES, TYPES
 from ..blocks.atoms import IMAGE_URL_FIELDS
@@ -14,6 +15,7 @@ from ..blocks.chart import CHART_KINDS, chart_kind
 from ..blocks.include import ID_PATTERN
 from ..blocks.layout import CONTAINERS, LAYOUT_TYPES
 from .catalog_text import CATALOG_PATH
+from .info import INFO_TYPES, MAX_INFO_PER_BOARD, check_info, count_info, info_lists
 
 __all__ = ["CHECKERS", "CONTAINERS", "FORMULA_HELPERS", "ID_PATTERN", "IMAGE_URL_FIELDS", "MAX_BLOCKS", "MAX_NESTING",
            "check_blocks", "chart_kind", "child_lists", "too_deep"]
@@ -37,6 +39,7 @@ def check_blocks(blocks: list, page: bool = False) -> list[str]:
     check_blocks([{"type": "sundial"}]) → ['0: unknown type "sundial"']
     check_blocks([text] * 41) → ["blocks: too many blocks (max 40)"]
     check_blocks([9 rows, each inside the last]) → ["0.children.0.(…).children.0: nested too deep (max 8)"]
+    check_blocks([25 items with info]) → ["blocks: too many details (max 24 per board)"]
     page=True also accepts the Today page's own blocks (blocks.PAGE_TYPES), which a reply can't use.
     """
     if len(blocks) > MAX_BLOCKS:
@@ -44,27 +47,54 @@ def check_blocks(blocks: list, page: bool = False) -> list[str]:
     deep = too_deep(blocks)
     if deep:
         return [deep]
+    if _board_info(blocks) > MAX_INFO_PER_BOARD:
+        return [f"blocks: too many details (max {MAX_INFO_PER_BOARD} per board)"]
     problems: list[str] = []
     for i, block in enumerate(blocks):
         problems += _check_one(block, str(i), inside_section=False, top=True, page=page)
     return problems
 
 
-def _check_one(block: object, path: str, inside_section: bool, top: bool = False, page: bool = False) -> list[str]:
-    """One block's problems. `top` is True only for the reply's own list, the one place tabs may sit.
+def _board_info(blocks: list) -> int:
+    """How many lists of details the whole board holds, blocks inside containers and tabs included (details inside
+    details are refused on their own, so they are not walked).
+
+    [list with 3 items that have info, a row holding a chart with 2 point_info labels] → 5
+    """
+    total = 0
+    stack = list(blocks)
+    while stack:
+        block = stack.pop()
+        if not isinstance(block, dict):
+            continue
+        total += count_info(block)
+        for _, children in child_lists(block):
+            stack += children
+    return total
+
+
+def _check_one(block: object, path: str, inside_section: bool, top: bool = False, page: bool = False,
+               in_info: bool = False) -> list[str]:
+    """One block's problems. `top` is True only for the reply's own list, the one place tabs may sit. `in_info` is
+    True for a block inside details, which only takes the types in INFO_TYPES (and holds no details, checked from the
+    owner's side by check_info).
 
     {"type": "tabs", ...} inside a section at "0.children.0" → ["0.children.0: tabs go at the top level only"]
+    {"type": "checklist", ...} inside details at "0.info.1" → ['0.info.1: "checklist" can\'t go in details (...)']
     """
     if not isinstance(block, dict):
         return [f"{path}: not a block object"]
     kind = block.get("type")
+    if in_info and kind in TYPES and kind not in INFO_TYPES:
+        return [f'{path}: "{kind}" can\'t go in details (it keeps its own state or holds tabs)']
     if kind == "tabs" and not top:
         return [f"{path}: tabs go at the top level only"]
     if kind in LAYOUT_TYPES:
         check, _ = TYPES[kind]
         def child(b: object, p: str, inside_section: bool, top: bool = False) -> list[str]:
-            return _check_one(b, p, inside_section, top, page)
-        return check(block, path, inside_section, child)
+            return _check_one(b, p, inside_section, top, page, in_info)
+        problems = check(block, path, inside_section, child)
+        return problems if in_info else problems + check_info(block, path, _check_in_info(page))
     if kind is None:
         return [f"{path}: {_no_type(block)}"]
     checker = (PAGE_CHECKERS if page else CHECKERS).get(kind)
@@ -72,7 +102,13 @@ def _check_one(block: object, path: str, inside_section: bool, top: bool = False
         return [f'{path}: "{kind}" is a chart kind: write {{"type": "chart", "kind": "{kind}", ...}}']
     if checker is None:
         return [f'{path}: unknown type "{kind}"']
-    return [f"{where}: {why}" for where, why in checker(block, path)]
+    problems = [f"{where}: {why}" for where, why in checker(block, path)]
+    return problems if in_info else problems + check_info(block, path, _check_in_info(page))
+
+
+def _check_in_info(page: bool) -> Callable[[object, str], list[str]]:
+    """The function that checks one block inside details (what check_info is given for its children)."""
+    return lambda block, path: _check_one(block, path, inside_section=False, page=page, in_info=True)
 
 
 def _shape(block: dict) -> set[str]:
@@ -155,7 +191,7 @@ def too_deep(blocks: list, path: str = "", level: int = 0) -> str | None:
         here, block, depth = stack.pop()
         if not isinstance(block, dict):
             continue
-        lists = child_lists(block)
+        lists = child_lists(block) + info_lists(block)
         if not lists:
             continue
         if depth > MAX_NESTING:

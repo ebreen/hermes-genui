@@ -1,4 +1,5 @@
-// Placement of the ⓘ on timeline stops, list rows and structured table rows (spec section 6).
+// Placement of the ⓘ on timeline stops, list rows, structured table rows, Up next cards, tiles, cards, tasks and
+// checklist items (spec section 6).
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Blocks } from "../Blocks";
@@ -12,12 +13,13 @@ afterEach(() => {
 
 const text = (t: string) => ({ type: "text", text: t });
 const send = vi.fn(async () => "sent" as SendResult);
-beforeEach(() => send.mockClear());
+const fill = vi.fn();
+beforeEach(() => { send.mockClear(); fill.mockClear(); });
 const draw = (blocks: unknown[]) => render(
-  <BlockActions.Provider value={{ send, fill: () => {} }}><Blocks blocks={readBlocks(blocks)} /></BlockActions.Provider>,
+  <BlockActions.Provider value={{ send, fill }}><Blocks blocks={readBlocks(blocks)} /></BlockActions.Provider>,
 );
 const marks = () => screen.queryAllByRole("button", { name: /^Details(: |$)/ });
-const regions = () => screen.queryAllByRole("region");
+const regions = () => screen.queryAllByRole("region", { name: /^Details(: |$)/ });
 
 describe("items without details draw as before", () => {
   // Captured from the code before placement existed.
@@ -43,6 +45,46 @@ describe("items without details draw as before", () => {
     cleanup();
     expect(draw([{ type: "table", caption: "Spend", interactive: true, columns, rows }]).container.innerHTML)
       .toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-card hb-table-card hb-table hb-table-structured hb-table-interactive"><table class="hb-table-grid"><caption class="hb-table-caption">Spend</caption><thead><tr><th class="hb-pick" scope="col" aria-label="Select"></th><th scope="col">Shop</th><th scope="col">Spend</th></tr></thead><tbody><tr><td class="hb-pick"><input aria-label="Select row A" type="checkbox"></td><td><span>A</span></td><td><span>$1,200</span></td></tr><tr><td class="hb-pick"><input aria-label="Select row B" type="checkbox"></td><td><span>B</span></td><td><span>$1,800</span></td></tr></tbody></table><div class="hb-table-tools"><input placeholder="Filter rows" aria-label="Filter rows" type="search" value=""><button type="button" class="hb-pill hb-table-send" title="Tick a row, then send it" aria-label="Select a row to send to the chat" disabled=""><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg><span class="hb-pill-label">Select</span></button></div><div class="hb-table-status" role="status" aria-live="polite"></div></div></div></div>"`);
+  });
+});
+
+// Items without details, captured from the code before the second half of placement existed.
+describe("items without details draw as before (second half)", () => {
+  it("upnext", () => {
+    expect(draw([{ type: "upnext", title: "Soon", items: [
+      { date: "2026-12-10", title: "Flight to Pune", kind: "travel", source: "mail", time: "09:30" },
+      { date: "2026-12-12", title: "Dentist", state: "soon", stateText: "In 2 days" },
+    ] }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-up"><div class="hb-up-heading">Soon</div><div class="hb-up-row"><button type="button" class="hb-up-card" style="--ka: #d8edff; --kb: #ffe6cc; --kda: #173a63; --kdb: #5b3a24;"><span class="hb-up-top"><span><span class="hb-up-weekday">Thu<span class="hb-up-source" title="From mail"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4z"></path><path d="m4 7 8 6 8-6"></path></svg></span></span><span class="hb-up-day">10</span></span><svg width="56" height="56" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="r0a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="1" stop-color="#dfe3ee"></stop></linearGradient><linearGradient id="r0teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fd3c4"></stop><stop offset="1" stop-color="#2a8fb0"></stop></linearGradient><linearGradient id="r0metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6fa"></stop><stop offset=".5" stop-color="#b9c1cf"></stop><stop offset="1" stop-color="#7f8898"></stop></linearGradient><linearGradient id="r0navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6ad8"></stop><stop offset="1" stop-color="#2f3a8f"></stop></linearGradient><linearGradient id="r0pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb6c8"></stop><stop offset="1" stop-color="#f07a9b"></stop></linearGradient><linearGradient id="r0cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e6"></stop><stop offset="1" stop-color="#f6dcb8"></stop></linearGradient><linearGradient id="r0gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"></stop><stop offset="1" stop-color="#f2a33a"></stop></linearGradient><linearGradient id="r0sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc4ff"></stop><stop offset="1" stop-color="#3f7de0"></stop></linearGradient><linearGradient id="r0violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b7a3ff"></stop><stop offset="1" stop-color="#6f5ae6"></stop></linearGradient><linearGradient id="r0green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be0a4"></stop><stop offset="1" stop-color="#2fae86"></stop></linearGradient><linearGradient id="r0kraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9c592"></stop><stop offset="1" stop-color="#c08a52"></stop></linearGradient><linearGradient id="r0coral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb08a"></stop><stop offset="1" stop-color="#f0636b"></stop></linearGradient></defs><ellipse cx="60" cy="108" rx="34" ry="5" fill="rgba(40,30,60,.12)"></ellipse><g><path d="M20 86 a14 14 0 0 1 22 -12 a18 18 0 0 1 34 4 a12 12 0 0 1 4 24 H26 a12 12 0 0 1 -6 -16 z" fill="#ffffff" opacity=".95"></path><g transform="rotate(-18 60 46)"><path d="M14 50 C40 44 80 44 104 48 C110 50 110 54 104 56 C80 60 40 60 14 54 Z" fill="url(#r0sky)"></path><path d="M54 50 L40 24 L50 24 L74 50 Z M54 56 L44 76 L54 76 L72 56 Z" fill="#2f63c4"></path><path d="M18 50 L10 38 L18 38 L28 50 Z" fill="#2f63c4"></path><circle cx="66" cy="50" r="2" fill="#fff"></circle><circle cx="74" cy="50" r="2" fill="#fff"></circle><circle cx="82" cy="50" r="2" fill="#fff"></circle><circle cx="90" cy="50" r="2" fill="#fff"></circle></g></g></svg></span><span class="hb-up-title">Flight to Pune</span><span class="hb-up-meta">09:30</span></button><button type="button" class="hb-up-card" style="--ka: #eef0f6; --kb: #e5e0f5; --kda: #2a2d3e; --kdb: #332c4a;"><span class="hb-up-top"><span><span class="hb-up-weekday">Sat</span><span class="hb-up-day">12</span></span><svg width="56" height="56" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="r1a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="1" stop-color="#dfe3ee"></stop></linearGradient><linearGradient id="r1teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fd3c4"></stop><stop offset="1" stop-color="#2a8fb0"></stop></linearGradient><linearGradient id="r1metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6fa"></stop><stop offset=".5" stop-color="#b9c1cf"></stop><stop offset="1" stop-color="#7f8898"></stop></linearGradient><linearGradient id="r1navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6ad8"></stop><stop offset="1" stop-color="#2f3a8f"></stop></linearGradient><linearGradient id="r1pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb6c8"></stop><stop offset="1" stop-color="#f07a9b"></stop></linearGradient><linearGradient id="r1cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e6"></stop><stop offset="1" stop-color="#f6dcb8"></stop></linearGradient><linearGradient id="r1gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"></stop><stop offset="1" stop-color="#f2a33a"></stop></linearGradient><linearGradient id="r1sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc4ff"></stop><stop offset="1" stop-color="#3f7de0"></stop></linearGradient><linearGradient id="r1violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b7a3ff"></stop><stop offset="1" stop-color="#6f5ae6"></stop></linearGradient><linearGradient id="r1green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be0a4"></stop><stop offset="1" stop-color="#2fae86"></stop></linearGradient><linearGradient id="r1kraft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9c592"></stop><stop offset="1" stop-color="#c08a52"></stop></linearGradient><linearGradient id="r1coral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb08a"></stop><stop offset="1" stop-color="#f0636b"></stop></linearGradient></defs><ellipse cx="60" cy="108" rx="34" ry="5" fill="rgba(40,30,60,.12)"></ellipse><g><rect x="22" y="24" width="76" height="74" rx="14" fill="#fff" stroke="#e1e4ef"></rect><path d="M22 38 a14 14 0 0 1 14 -14 h48 a14 14 0 0 1 14 14 v8 h-76 z" fill="url(#r1coral)"></path><rect x="38" y="16" width="6" height="16" rx="3" fill="#8a91a6"></rect><rect x="76" y="16" width="6" height="16" rx="3" fill="#8a91a6"></rect><rect x="34" y="56" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="48" y="56" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="62" y="56" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="76" y="56" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="34" y="68" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="48" y="68" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="62" y="68" width="8" height="6" rx="2" fill="#f0636b"></rect><rect x="76" y="68" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="34" y="80" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="48" y="80" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="62" y="80" width="8" height="6" rx="2" fill="#d8dceb"></rect><rect x="76" y="80" width="8" height="6" rx="2" fill="#d8dceb"></rect></g></svg></span><span class="hb-up-title">Dentist</span><span class="hb-up-state hb-up-state-soon">In 2 days</span></button></div></div></div></div>"`);
+  });
+
+  it("tiles", () => {
+    expect(draw([{ type: "tiles", items: [
+      { title: "Sends", run: "Add it" },
+      { title: "Fills", ask: "Add that", subtitle: "A reason", icon: "pin" },
+      { title: "Static" },
+    ] }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-tiles"><button type="button" class="hb-tile" title="Add it" style="background: linear-gradient(140deg, var(--hb-chart-1), color-mix(in srgb, var(--hb-chart-1) 55%, #140c24));"><span class="hb-tile-text"><span class="hb-tile-title">Sends</span></span></button><button type="button" class="hb-tile" style="background: linear-gradient(140deg, var(--hb-chart-4), color-mix(in srgb, var(--hb-chart-4) 55%, #140c24));"><span class="hb-tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"></path><circle cx="12" cy="10" r="2.2"></circle></svg></span><span class="hb-tile-text"><span class="hb-tile-title">Fills</span><span class="hb-tile-subtitle">A reason</span></span></button><div class="hb-tile hb-tile-static" style="background: linear-gradient(140deg, var(--hb-chart-8), color-mix(in srgb, var(--hb-chart-8) 55%, #140c24));"><span class="hb-tile-text"><span class="hb-tile-title">Static</span></span></div></div></div></div>"`);
+  });
+
+  it("cards, plain and in shelves", () => {
+    const card = { title: "Atlas", status: "active", tags: ["a"], owner: "Sam", freshness: "today",
+      action: { label: "Open", run: "Open Atlas" }, secondary: { label: "Site", url: "https://example.com" } };
+    expect(draw([{ type: "cards", items: [card, { title: "Bare" }] }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-cards hb-cards-auto"><article class="hb-card" aria-label="Atlas, active, a"><header class="hb-card-head"><div class="hb-card-titles"><h3 class="hb-card-title">Atlas</h3></div><span class="hb-card-chip hb-tone-good">active</span><ul class="hb-card-tags" aria-label="tags"><li class="hb-card-tag">a</li></ul></header><dl class="hb-card-facts"><div><dt>owner</dt><dd>Sam</dd></div></dl><footer class="hb-card-foot"><span class="hb-card-fresh">today</span><span class="hb-card-acts"><button type="button" class="hb-card-action">Open</button><a class="hb-card-secondary" href="https://example.com" target="_blank" rel="noreferrer">Site</a></span></footer></article><article class="hb-card" aria-label="Bare"><header class="hb-card-head"><div class="hb-card-titles"><h3 class="hb-card-title">Bare</h3></div></header></article></div></div></div>"`);
+    cleanup();
+    expect(draw([{ type: "cards", shelves: [{ label: "Now", items: [card] }] }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-cards-shelves"><section class="hb-card-shelf" aria-label="Now"><h4 class="hb-card-shelf-label">Now</h4><div class="hb-cards hb-cards-auto"><article class="hb-card" aria-label="Atlas, active, a"><header class="hb-card-head"><div class="hb-card-titles"><h3 class="hb-card-title">Atlas</h3></div><span class="hb-card-chip hb-tone-good">active</span><ul class="hb-card-tags" aria-label="tags"><li class="hb-card-tag">a</li></ul></header><dl class="hb-card-facts"><div><dt>owner</dt><dd>Sam</dd></div></dl><footer class="hb-card-foot"><span class="hb-card-fresh">today</span><span class="hb-card-acts"><button type="button" class="hb-card-action">Open</button><a class="hb-card-secondary" href="https://example.com" target="_blank" rel="noreferrer">Site</a></span></footer></article></div></section></div></div></div>"`);
+  });
+
+  it("tasks", () => {
+    expect(draw([{ type: "tasks", title: "Today", items: [
+      { title: "Send it", run: "Send the report", owner: "Sam", due: "Fri", priority: "high" },
+      { title: "Plain", status: "done", note: "Finished" },
+    ] }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><figure class="hb-tasks"><figcaption class="hb-chart-title">Today</figcaption><ul class="hb-task-list"><li class="hb-task" aria-label="Send it, todo, Sam"><button type="button" class="hb-task-hit"><span class="hb-task-box hb-tone-neutral" aria-hidden="true">○</span><span class="hb-task-text"><span class="hb-task-title">Send it</span><span class="hb-task-meta"><span class="hb-task-owner">Sam</span><span class="hb-task-due">Fri</span><span class="hb-task-prio hb-tone-bad">high</span></span></span></button></li><li class="hb-task" aria-label="Plain, done"><div class="hb-task-hit hb-task-static"><span class="hb-task-box hb-tone-good" aria-hidden="true">●</span><span class="hb-task-text"><span class="hb-task-title hb-task-done">Plain</span><span class="hb-task-note">Finished</span></span></div></li></ul></figure></div></div>"`);
+  });
+
+  it("checklist, grouped and compact", () => {
+    const items = [{ text: "Jacket", group: "Clothes", owner: "Sam" }, { text: "Socks", group: "Clothes", state: "active" }, "ID card"];
+    expect(draw([{ type: "checklist", title: "Packing", items }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-card hb-checklist"><div class="hb-checklist-head"><span class="hb-card-title">Packing</span><span class="hb-checklist-count" aria-live="polite">0 of 3 done</span></div><div class="hb-checklist-track" aria-hidden="true"><span class="hb-checklist-fill" style="transform: scaleX(0);"></span></div><div class="hb-checklist-group" role="group" aria-labelledby="_r_2_-group-0"><div class="hb-checklist-group-label" id="_r_2_-group-0">Clothes</div><div class="hb-checklist-row"><button type="button" role="checkbox" aria-checked="false" aria-labelledby="_r_2_-label-0" aria-describedby="_r_2_-owner-0" class="hb-check"><span class="hb-check-mark"></span><span class="hb-check-text"><span class="hb-check-line"><span class="hb-check-label" id="_r_2_-label-0">Jacket</span><span class="hb-check-owner" id="_r_2_-owner-0">Sam</span></span></span></button></div><div class="hb-checklist-row"><button type="button" role="checkbox" aria-checked="false" aria-current="step" aria-labelledby="_r_2_-label-1" aria-describedby="_r_2_-state-1" class="hb-check hb-check-active hb-check-pointer"><span class="hb-check-mark"></span><span class="hb-check-text"><span class="hb-check-line"><span class="hb-check-label" id="_r_2_-label-1">Socks</span><span class="hb-check-state" id="_r_2_-state-1">In progress</span></span></span></button></div></div><div class="hb-checklist-plain"><div class="hb-checklist-row"><button type="button" role="checkbox" aria-checked="false" aria-labelledby="_r_2_-label-2" class="hb-check"><span class="hb-check-mark"></span><span class="hb-check-text"><span class="hb-check-line"><span class="hb-check-label" id="_r_2_-label-2">ID card</span></span></span></button></div></div></div></div></div>"`);
+    cleanup();
+    expect(draw([{ type: "checklist", title: "Packing", density: "compact", items }]).container.innerHTML).toMatchInlineSnapshot(`"<div class="hb-blocks"><div class="hb-slot" style="display: contents;"><div class="hb-card hb-checklist"><div class="hb-checklist-head"><span class="hb-card-title">Packing</span><span class="hb-checklist-count" aria-live="polite">0 of 3 done</span></div><div class="hb-checklist-track" aria-hidden="true"><span class="hb-checklist-fill" style="transform: scaleX(0);"></span></div><div class="hb-checklist-compact" role="group" aria-label="Packing"><button type="button" role="checkbox" aria-checked="false" aria-label="Jacket, not started" title="Jacket, not started" class="hb-check-seg"><span class="hb-sr">Jacket, not started</span></button><button type="button" role="checkbox" aria-checked="false" aria-current="step" aria-label="Socks, in progress" title="Socks, in progress" class="hb-check-seg hb-check-active hb-check-pointer"><span class="hb-sr">Socks, in progress</span></button><button type="button" role="checkbox" aria-checked="false" aria-label="ID card, not started" title="ID card, not started" class="hb-check-seg"><span class="hb-sr">ID card, not started</span></button></div></div></div></div>"`);
   });
 });
 
@@ -217,5 +259,368 @@ describe("a structured table row with details", () => {
     fireEvent.click(mark);
     expect(marks()[0]).toBe(mark);
     expect(mark.isConnected).toBe(true);
+  });
+});
+
+// Where the notch goes: layout does not exist in jsdom, so each element answers with the box its class says.
+function boxes(by: Record<string, [left: number, right: number]>) {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const hit = Object.entries(by).find(([cls]) => this.classList.contains(cls));
+    const [left, right] = hit ? hit[1] : [0, 0];
+    return { left, right, width: right - left, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON() {} } as DOMRect;
+  });
+}
+const notch = (container: HTMLElement) =>
+  (container.querySelector(".hb-info-peek-at") as HTMLElement).style.getPropertyValue("--hb-info-notch-at");
+
+describe("an up next card with details", () => {
+  const upnext = (extra: object = {}) => [{ type: "upnext", items: [
+    { date: "2026-12-10", title: "Flight to Pune", time: "09:30", info: facts, ...extra },
+    { date: "2026-12-12", title: "Dentist", info: facts },
+    { date: "2026-12-14", title: "Plain" },
+  ] }];
+
+  it("has one mark on each card with info only, named after infoTitle else the title, beside the card's button", () => {
+    const { container } = draw(upnext());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Flight to Pune", "Details: Dentist"]);
+    const cell = marks()[0].parentElement!;
+    expect(cell.className).toBe("hb-up-cell");
+    expect(cell.querySelector("button.hb-up-card")!.contains(marks()[0])).toBe(false);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+    cleanup();
+    draw(upnext({ info_title: "Flight and seats" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: Flight and seats");
+  });
+
+  it("a tap on the card still fills the composer once and opens nothing", () => {
+    draw(upnext());
+    fireEvent.click(screen.getByText("Flight to Pune"));
+    expect(fill).toHaveBeenCalledTimes(1);
+    expect(fill).toHaveBeenCalledWith("Tell me about Flight to Pune");
+    expect(regions()).toEqual([]);
+  });
+
+  it("the mark opens details and does not fill; Enter and Space on it do not reach the card", () => {
+    draw(upnext());
+    const mark = marks()[0];
+    fireEvent.keyDown(mark, { key: "Enter" });
+    fireEvent.keyDown(mark, { key: " " });
+    fireEvent.click(mark);
+    expect(fill).not.toHaveBeenCalled();
+    expect(screen.getByRole("region", { name: "Details: Flight to Pune" }).textContent).toContain("09:30");
+    expect(marks()[0]).toBe(mark);
+  });
+
+  it("shows its peek once, after the row and outside any card, one at a time, with a notch under the card", () => {
+    boxes({ "hb-info-peeks": [20, 420], "hb-up-cell": [100, 300] });
+    const { container } = draw(upnext());
+    fireEvent.click(marks()[0]);
+    const row = container.querySelector(".hb-up-row")!;
+    const region = screen.getByRole("region");
+    expect(row.nextElementSibling!.className).toBe("hb-info-peeks");
+    expect(row.nextElementSibling!.contains(region)).toBe(true);
+    expect(row.contains(region)).toBe(false);
+    expect(notch(container)).toBe("261px");
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(regions()).toHaveLength(1);
+    fireEvent.click(marks()[1]);
+    expect(screen.getByRole("region", { name: "Details: Dentist" })).toBeTruthy();
+    expect(regions()).toHaveLength(1);
+    expect(container.querySelectorAll(".hb-info-peek")).toHaveLength(1);
+    fireEvent.click(marks()[1]);
+    expect(regions()).toEqual([]);
+  });
+
+  it("follows a sideways scroll of the row", () => {
+    const at = { left: 100 };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const [left, right] = this.classList.contains("hb-info-peeks") ? [20, 420]
+        : this.classList.contains("hb-up-cell") ? [at.left, at.left + 200] : [0, 0];
+      return { left, right, width: right - left } as DOMRect;
+    });
+    const { container } = draw(upnext());
+    fireEvent.click(marks()[0]);
+    expect(notch(container)).toBe("261px");
+    at.left = 60;
+    fireEvent.scroll(container.querySelector(".hb-up-row")!);
+    expect(notch(container)).toBe("221px");
+  });
+
+  it("is compact-safe: the same mark and peek in the compact grid", () => {
+    draw([{ type: "upnext", compact: true, items: [{ date: "2026-12-10", title: "Flight", info: facts }] }]);
+    fireEvent.click(marks()[0]);
+    expect(regions()).toHaveLength(1);
+  });
+});
+
+describe("a tile with details", () => {
+  const tiles = (extra: object = {}) => [{ type: "tiles", items: [
+    { title: "Sends", run: "Add it", info: facts, ...extra },
+    { title: "Fills", ask: "Add that", info: facts },
+    { title: "Static", info: facts },
+    { title: "Plain", run: "Plain run" },
+  ] }];
+
+  it("has one mark on each tile with info only, in a cell with the tile, named after infoTitle else the title", () => {
+    const { container } = draw(tiles());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Sends", "Details: Fills", "Details: Static"]);
+    expect(marks()[0].parentElement!.className).toBe("hb-tile-cell");
+    expect(marks()[0].parentElement!.querySelector(".hb-tile")!.contains(marks()[0])).toBe(false);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(3);
+    cleanup();
+    draw(tiles({ info_title: "Why this" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: Why this");
+  });
+
+  it("a tap on a tile that sends still sends once and opens nothing; the mark opens and does not send", () => {
+    draw(tiles());
+    fireEvent.click(screen.getByText("Sends"));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("Add it");
+    expect(regions()).toEqual([]);
+    fireEvent.click(marks()[0]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(regions()).toHaveLength(1);
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("a tap on a tile that fills still fills once and opens nothing; the mark opens and does not fill", () => {
+    draw(tiles());
+    fireEvent.click(screen.getByText("Fills"));
+    expect(fill).toHaveBeenCalledTimes(1);
+    expect(fill).toHaveBeenCalledWith("Add that");
+    expect(regions()).toEqual([]);
+    fireEvent.keyDown(marks()[1], { key: "Enter" });
+    fireEvent.click(marks()[1]);
+    expect(fill).toHaveBeenCalledTimes(1);
+    expect(regions()).toHaveLength(1);
+  });
+
+  it("a tile with neither run nor ask opens its details on a tap, and a plain tile still does nothing", () => {
+    draw(tiles());
+    const tile = () => document.querySelector(".hb-tile-static .hb-tile-title")!;
+    fireEvent.click(tile());
+    expect(screen.getByRole("region", { name: "Details: Static" })).toBeTruthy();
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.click(tile());
+    expect(regions()).toEqual([]);
+  });
+
+  it("shows its peek once, after the tiles and outside any tile, one at a time, with a notch under the tile", () => {
+    boxes({ "hb-info-peeks": [0, 400], "hb-tile-cell": [210, 390] });
+    const { container } = draw(tiles());
+    fireEvent.click(marks()[1]);
+    const grid = container.querySelector(".hb-tiles")!;
+    const region = screen.getByRole("region");
+    expect(grid.nextElementSibling!.className).toBe("hb-info-peeks");
+    expect(grid.nextElementSibling!.contains(region)).toBe(true);
+    expect(grid.contains(region)).toBe(false);
+    expect(notch(container)).toBe("371px");
+    fireEvent.click(marks()[2]);
+    expect(screen.getByRole("region", { name: "Details: Static" })).toBeTruthy();
+    expect(container.querySelectorAll(".hb-info-peek")).toHaveLength(1);
+    expect(marks()).toHaveLength(3);
+  });
+});
+
+describe("a card with details", () => {
+  const action = { label: "Open", run: "Open Atlas" };
+  const secondary = { label: "Site", url: "https://example.com" };
+  const wall = (extra: object = {}) => [{ type: "cards", items: [
+    { title: "Atlas", status: "active", action, secondary, info: facts, ...extra },
+    { title: "Bare" },
+    { title: "Other", info: facts },
+  ] }];
+
+  it("has a mark ending the head row of the cards with info only, named after infoTitle else the title", () => {
+    const { container } = draw(wall());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Atlas", "Details: Other"]);
+    expect(marks()[0].parentElement!.className).toBe("hb-card-head");
+    expect(marks()[0].parentElement!.lastElementChild).toBe(marks()[0]);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+    cleanup();
+    draw(wall({ info_title: "Atlas facts" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: Atlas facts");
+  });
+
+  it("a tap on the card body opens the details right after it, and a second tap closes them", () => {
+    const { container } = draw(wall());
+    fireEvent.click(screen.getByText("Atlas"));
+    const region = screen.getByRole("region", { name: "Details: Atlas" });
+    const card = container.querySelector("article")!;
+    expect(card.nextElementSibling!.contains(region)).toBe(true);
+    expect(card.contains(region)).toBe(false);
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(regions()).toHaveLength(1);
+    fireEvent.click(screen.getByText("active"));
+    expect(regions()).toEqual([]);
+  });
+
+  it("its action button still sends once, and a link still just links; neither opens the details", () => {
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    draw(wall());
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("Open Atlas");
+    expect(regions()).toEqual([]);
+    fireEvent.click(screen.getByRole("link", { name: "Site" }));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(regions()).toEqual([]);
+  });
+
+  it("the mark opens details and the action does not fire", () => {
+    draw(wall());
+    const mark = marks()[0];
+    fireEvent.keyDown(mark, { key: " " });
+    fireEvent.click(mark);
+    expect(send).not.toHaveBeenCalled();
+    expect(regions()).toHaveLength(1);
+    expect(marks()[0]).toBe(mark);
+    expect(mark.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("a card without details does nothing on a tap", () => {
+    draw(wall());
+    fireEvent.click(screen.getByText("Bare"));
+    expect(regions()).toEqual([]);
+  });
+
+  it("opens one at a time across shelves, each by its own index path, with a notch under the card", () => {
+    boxes({ "hb-cards": [0, 500], "hb-card-open": [260, 500] });
+    const { container } = draw([{ type: "cards", shelves: [
+      { label: "Now", items: [{ title: "Atlas", info: facts }] },
+      { label: "Later", items: [{ title: "Atlas", info: facts }] },
+    ] }]);
+    fireEvent.click(marks()[0]);
+    expect(notch(container)).toBe("481px");
+    fireEvent.click(marks()[1]);
+    expect(regions()).toHaveLength(1);
+    expect(marks().map((m) => m.getAttribute("aria-expanded"))).toEqual(["false", "true"]);
+    expect(container.querySelectorAll(".hb-card-shelf")[1].querySelector(".hb-info-peek")).toBeTruthy();
+  });
+});
+
+describe("a task with details", () => {
+  const tasks = (extra: object = {}) => [{ type: "tasks", items: [
+    { title: "Send it", run: "Send the report", due: "Fri", info: facts, ...extra },
+    { title: "Read it", owner: "Sam", info: facts },
+    { title: "Plain" },
+  ] }];
+
+  it("has a mark on the tasks with info only, named after infoTitle else the title, beside the task's tappable part", () => {
+    const { container } = draw(tasks());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Send it", "Details: Read it"]);
+    const li = marks()[0].parentElement!;
+    expect(li.tagName).toBe("LI");
+    expect(li.querySelector("button.hb-task-hit")!.contains(marks()[0])).toBe(false);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+    cleanup();
+    draw(tasks({ info_title: "Report steps" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: Report steps");
+  });
+
+  it("a task with run still sends once on a tap and opens nothing; the mark opens details and does not send", () => {
+    draw(tasks());
+    fireEvent.click(screen.getByText("Send it"));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("Send the report");
+    expect(regions()).toEqual([]);
+    fireEvent.click(marks()[0]);
+    expect(send).toHaveBeenCalledTimes(1);
+    const region = screen.getByRole("region", { name: "Details: Send it" });
+    expect(region.textContent).toContain("Fri");
+    expect(region.closest("li")).toBe(marks()[0].parentElement);
+    expect(region.closest("button")).toBeNull();
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("a task without run opens its details on a tap anywhere, and a second tap closes them", () => {
+    draw(tasks());
+    const title = () => document.querySelectorAll(".hb-task-title")[1];
+    fireEvent.click(title());
+    expect(screen.getByRole("region", { name: "Details: Read it" }).textContent).toContain("Sam");
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(regions()).toHaveLength(1);
+    fireEvent.click(title());
+    expect(regions()).toEqual([]);
+  });
+
+  it("a plain task does nothing on a tap, and the mark keeps its node when its details open", () => {
+    draw(tasks());
+    fireEvent.click(screen.getByText("Plain"));
+    expect(regions()).toEqual([]);
+    const [a, b] = marks();
+    fireEvent.click(a);
+    fireEvent.click(b);
+    expect(marks()).toEqual([a, b]);
+    expect(regions()).toHaveLength(1);
+  });
+});
+
+describe("a checklist item with details", () => {
+  const list = (extra: object = {}, more: object = {}) => [{ type: "checklist", title: "Packing", items: [
+    { text: "Jacket", group: "Clothes", info: facts, ...extra },
+    { text: "Socks", group: "Clothes" },
+    { text: "ID card", info: facts },
+  ], ...more }];
+  const box = (name: string) => screen.getByRole("checkbox", { name: new RegExp(name) }) as HTMLElement;
+
+  it("has a mark after the text of the items with info only, named after infoTitle else the text", () => {
+    const { container } = draw(list());
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Jacket", "Details: ID card"]);
+    const row = marks()[0].parentElement!;
+    expect(row.className).toContain("hb-checklist-row");
+    expect(row.lastElementChild).toBe(marks()[0]);
+    expect(box("Jacket").contains(marks()[0])).toBe(false);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+    cleanup();
+    draw(list({ info_title: "Why a jacket" }));
+    expect(marks()[0].getAttribute("aria-label")).toBe("Details: Why a jacket");
+  });
+
+  it("a tap on the item still ticks it once and opens nothing", () => {
+    draw(list());
+    fireEvent.click(box("Jacket"));
+    expect(box("Jacket").getAttribute("aria-checked")).toBe("true");
+    expect(regions()).toEqual([]);
+    fireEvent.click(box("Jacket"));
+    expect(box("Jacket").getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("the mark opens details under the row and does not tick, whatever key or click reaches it", () => {
+    const { container } = draw(list());
+    const mark = marks()[0];
+    fireEvent.keyDown(mark, { key: "Enter" });
+    fireEvent.keyDown(mark, { key: " " });
+    fireEvent.keyUp(mark, { key: " " });
+    fireEvent.click(mark);
+    expect(box("Jacket").getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText("0 of 3 done")).toBeTruthy();
+    const region = screen.getByRole("region", { name: "Details: Jacket" });
+    expect(mark.parentElement!.nextElementSibling).toBe(region);
+    expect(box("Jacket").contains(region)).toBe(false);
+    fireEvent.click(screen.getByText("Open 9–5"));
+    expect(box("Jacket").getAttribute("aria-checked")).toBe("false");
+    expect(marks()[0]).toBe(mark);
+    expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
+  });
+
+  it("opens one at a time, and ticking an item leaves its open details and mark alone", () => {
+    draw(list());
+    fireEvent.click(marks()[0]);
+    fireEvent.click(marks()[1]);
+    expect(screen.getByRole("region", { name: "Details: ID card" })).toBeTruthy();
+    expect(regions()).toHaveLength(1);
+    fireEvent.click(box("ID card"));
+    expect(regions()).toHaveLength(1);
+    expect(box("ID card").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("the compact strip has no marks", () => {
+    draw(list({}, { density: "compact" }));
+    expect(marks()).toEqual([]);
   });
 });

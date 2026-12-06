@@ -55,7 +55,7 @@
 /* The inline peek: part of the board's own flow, under its item, with a notch pointing up at it. The notch sits at
    --hb-info-notch-x across the peek (an item that knows where its mark is sets it). */
 .hb-info-peek {
-  --hb-info-notch-x: 22px;
+  --hb-info-notch-x: var(--hb-info-notch-at, 22px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -71,6 +71,10 @@
   animation: hb-info-appear 0.22s var(--hb-ease-out);
 }
 .hb-info-corner > .hb-info-peek { --hb-info-notch-x: calc(100% - 19px); }
+/* An item in a strip or a wall (ItemPeek.tsx) measures where its notch goes and passes it down as --hb-info-notch-at
+   on a wrapper that draws no box. A strip's open details sit once, after the strip, in this place of their own. */
+.hb-info-peek-at { display: contents; }
+.hb-info-peeks:empty { display: none; }
 .hb-info-peek-notch {
   position: absolute;
   top: -7px;

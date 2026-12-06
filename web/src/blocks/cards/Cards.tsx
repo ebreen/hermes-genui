@@ -1,7 +1,11 @@
 // A compact wall of project cards — one visual unit per project, so a whole portfolio is one block. Each card carries a
 // title (the id is data for the text fallback; it is not drawn), a status chip with up to three tiny tags, a lifecycle ring, up to three metrics, what needs
 // the owner, freshness and one action (plus a quieter second one). Cards come as one list, or as labelled shelves.
-import { useContext } from "react";
+// A card with details (`info`) has an ⓘ in its top-right corner; a tap on the card's body opens them (its action
+// buttons and links keep their own taps), and they open right after the card as a row of their own.
+import { useContext, useRef, type MouseEvent } from "react";
+import { ItemPeek } from "../../core/info/ItemPeek";
+import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
 import type { CardItem, CardRing, CardShelf, CardsBlock } from "./read";
 
@@ -26,45 +30,53 @@ export function Cards({ items, columns, shelves }: CardsBlock) {
   if (shelves && shelves.length) {
     return (
       <div className="hb-cards-shelves">
-        {shelves.map((shelf, i) => <Shelf key={i} shelf={shelf} layout={layout} />)}
+        {shelves.map((shelf, i) => <Shelf key={i} shelf={shelf} layout={layout} path={`shelves.${i}.items`} />)}
       </div>
     );
   }
-  return <Wall cards={items ?? []} layout={layout} />;
+  return <Wall cards={items ?? []} layout={layout} path="items" />;
 }
 
 /** The wall itself. Two- and three-up are measured against the wall's own width, not the window's: the same board has
  *  to work in a chat column, in the Mission Control pane and in the webapp (see cards.css). A wall carrying a hero is
  *  measured too, so the ordinary cards beside it stay two-up and collapse to one on a narrow pane. */
-function Wall({ cards, layout }: { cards: CardItem[]; layout: Layout }) {
+function Wall({ cards, layout, path }: { cards: CardItem[]; layout: Layout; path: string }) {
   const hero = spanFillsRow(layout) && cards.some((card) => card.span === 2);
   const grid = (
     <div className={hero ? `hb-cards hb-cards-${layout} hb-cards-hero` : `hb-cards hb-cards-${layout}`}>
-      {cards.map((card, i) => <Card key={i} card={card} layout={layout} />)}
+      {cards.map((card, i) => <Card key={i} card={card} layout={layout} id={`${path}.${i}`} />)}
     </div>
   );
   return layout === 3 || hero ? <div className="hb-cards-frame">{grid}</div> : grid;
 }
 
 /** One labelled group of cards: a small heading and the same grid the plain wall draws. */
-function Shelf({ shelf, layout }: { shelf: CardShelf; layout: Layout }) {
+function Shelf({ shelf, layout, path }: { shelf: CardShelf; layout: Layout; path: string }) {
   return (
     <section className="hb-card-shelf" aria-label={shelf.label}>
       <h4 className="hb-card-shelf-label">{shelf.label}</h4>
-      <Wall cards={shelf.items} layout={layout} />
+      <Wall cards={shelf.items} layout={layout} path={path} />
     </section>
   );
 }
 
-function Card({ card, layout }: { card: CardItem; layout: Layout }) {
+// `id` is the card's index path, e.g. "items.2" or "shelves.0.items.1" (useInfo puts the block's slot in front).
+function Card({ card, layout, id }: { card: CardItem; layout: Layout; id: string }) {
   const { send } = useContext(BlockActions);
+  const details = useInfo({ info: card.info, title: card.infoTitle ?? card.title, id });
+  const article = useRef<HTMLElement | null>(null);
+  // A tap on the body opens the details; a tap on an action button or link is that action's alone.
+  const tap = details.has
+    ? (e: MouseEvent) => { if (!(e.target as Element).closest("a, button")) details.open(); }
+    : undefined;
   const band = card.ring || (card.metrics && card.metrics.length);
   const action = card.action;
   const secondary = card.secondary;
   // A full-row card is only meaningful on a two-up wall; on one or three columns the span is ignored, not refused.
   const wide = card.span === 2 && spanFillsRow(layout);
-  return (
-    <article className={wide ? "hb-card hb-card-wide" : "hb-card"} aria-label={cardLabel(card)}>
+  const classes = ["hb-card", wide ? "hb-card-wide" : "", details.has ? "hb-card-open" : ""].filter(Boolean).join(" ");
+  const drawn = (
+    <article ref={article} className={classes} aria-label={cardLabel(card)} onClick={tap}>
       <header className="hb-card-head">
         <div className="hb-card-titles">
           <h3 className="hb-card-title">{card.title}</h3>
@@ -75,6 +87,7 @@ function Card({ card, layout }: { card: CardItem; layout: Layout }) {
             {card.tags.map((tag, i) => <li className="hb-card-tag" key={i}>{tag}</li>)}
           </ul>
         )}
+        {details.mark}
       </header>
 
       {band && (
@@ -122,6 +135,10 @@ function Card({ card, layout }: { card: CardItem; layout: Layout }) {
       )}
     </article>
   );
+  if (!details.has) return drawn;
+  // The peek sits outside the card, so a tap inside the details never counts as a tap on the card. (Always a fragment,
+  // so opening the details never remounts the card and its ⓘ.)
+  return <>{drawn}<ItemPeek peek={details.peek} item={article} /></>;
 }
 
 function Facts({ card }: { card: CardItem }) {

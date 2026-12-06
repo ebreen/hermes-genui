@@ -38,7 +38,7 @@ describe("icsFile", () => {
   });
   it("escapes backslashes, commas, semicolons and newlines, and leaves out what is not given", () => {
     const text = icsFile(ev({ note: "Bring ID; badge\\pass\nDoors, 9:30" }), NOW, "u");
-    expect(text).toContain("DESCRIPTION:Bring ID\; badge\\\\pass\\nDoors\\, 9:30");
+    expect(text).toContain("DESCRIPTION:Bring ID\\; badge\\\\pass\\nDoors\\, 9:30");
     expect(text).not.toContain("LOCATION");
     expect(icsFile(ev({}), NOW, "u")).not.toContain("DESCRIPTION");
   });

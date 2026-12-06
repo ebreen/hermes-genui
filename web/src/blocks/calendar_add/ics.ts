@@ -3,6 +3,7 @@
 import type { CalendarAddBlock } from "./read";
 
 const DAY = 86_400_000;
+const ENCODER = new TextEncoder();
 
 /** A start or end as numbers: "2027-03-12T10:00" → {ms: UTC ms of that wall time, dated: false}; "2027-03-12" → dated. */
 function parse(text: string): { ms: number; dated: boolean } {
@@ -19,7 +20,7 @@ function stamp(ms: number, dated: boolean): string {
 
 /** Text as an iCalendar value: \ , ; and line breaks are escaped. "Keynote, day 1" → "Keynote\, day 1" */
 function escapeText(text: string): string {
-  return text.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\;").replace(/\r\n|\r|\n/g, "\\n");
+  return text.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\r\n|\r|\n/g, "\\n");
 }
 
 /** A line cut into lines of at most 75 bytes, each continuation starting with a space (never inside a character). */
@@ -28,7 +29,7 @@ function fold(line: string): string {
   let current = "";
   let bytes = 0;
   for (const ch of line) {
-    const size = new TextEncoder().encode(ch).length;
+    const size = ENCODER.encode(ch).length;
     if (bytes + size > (parts.length ? 74 : 75)) {      // a continuation's leading space takes one byte
       parts.push(current);
       current = "";

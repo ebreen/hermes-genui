@@ -1,6 +1,7 @@
 // Details as GenUI lays them out, the same in the panel (InfoPanel.tsx) and the peek (InfoPeek.tsx): the heading row
 // (the title, with the item's time · place under it, and the ✕), then the body arranged by arrangeInfo (arrange.ts):
-// the collage or the captions line, the other blocks in order, the facts list, and the action row.
+// the collage or the captions line, the other blocks in order with the facts list where the table was, and the
+// action row.
 // `compact` is the peek: photos two side by side, tighter facts, buttons full width.
 // The body's blocks are drawn with the board's own drawing (DrawBlocks), each knowing it sits in details (InInfo, so
 // none shows a ⓘ of its own) and with the board's placement unsaid, so details read left on a centred board too.
@@ -21,8 +22,10 @@ export function InfoContent({ title, meta, info, compact, onClose, titleId, titl
 }) {
   const draw = useContext(DrawBlocks);
   const caps = useContext(HostCapsContext);
-  const { collage, captions, facts, body, actions } = useMemo(() => arrangeInfo(info, caps), [info, caps]);
+  const { collage, captions, facts, factsAt, body, actions } = useMemo(() => arrangeInfo(info, caps), [info, caps]);
   const drawn = draw ? draw([...body, ...actions]) : [];
+  // The facts list sits where the model wrote its table, among the body's blocks.
+  const split = factsAt ?? body.length;
   return (
     <>
       <InfoHead title={title} meta={meta} onClose={onClose} titleId={titleId} titleRef={titleRef} />
@@ -31,8 +34,9 @@ export function InfoContent({ title, meta, info, compact, onClose, titleId, titl
           <InInfo.Provider value={true}>
             {collage && <Collage photos={collage} compact={compact} />}
             {captions && <p className="hb-info-captions">{captions.join(" · ")}</p>}
-            {drawn.slice(0, body.length)}
+            {drawn.slice(0, split)}
             {facts && <Facts facts={facts} />}
+            {drawn.slice(split, body.length)}
             {actions.length > 0 && <div className="hb-info-actions">{drawn.slice(body.length)}</div>}
           </InInfo.Provider>
         </BoardAlign>

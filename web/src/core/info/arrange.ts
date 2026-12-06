@@ -1,15 +1,16 @@
 // How details are laid out: GenUI arranges the blocks the model wrote, so every panel and peek looks finished
 // without the model saying how (InfoContent.tsx draws the result).
-//   [images, text, table 2×2, link, button] → collage (the photos), body [text], facts (the table's rows),
-//   actions [link, button]
+//   [images, text, table 2×2, link, button] → collage (the photos), body [text], facts (the table's rows) at body
+//   index 1 (where the table was), actions [link, button]
 // The rules, in order:
-// - What the host can't do goes first. Without remote images every photo (images, image, a person's photo) is left
-//   out and the captions are kept, as one quiet line. Without opening outside, links and calendar_add are left out.
-//   Both reach inside a row or a section (a row left empty goes too).
+// - What the host can't do goes first. Without remote images every photo (images, image, a person's photo, a list
+//   row's photo) is left out and the captions are kept, as one quiet line. Without opening outside, links and
+//   calendar_add are left out. Both reach inside a row or a section (a row left empty goes too).
 // - Photos that come first become the collage (one large, two small, "+N" on the last).
-// - The first plain table with exactly 2 columns, at most 8 rows and no caption becomes a facts list: a label and
-//   its value per row. The column headers are not shown (the guide writes them blank: "columns": ["", ""]). A table
-//   with a caption stays a table, so its caption is never lost.
+// - The first plain table with exactly 2 columns, at most 8 rows, no caption and no highlight becomes a facts list,
+//   drawn where the table was (`factsAt`, an index into the body): a label and its value per row. The column headers
+//   are not shown (the guide writes them blank: "columns": ["", ""]). A table with a caption or a highlight stays a
+//   table, so neither is lost.
 // - The links, buttons and calendar_add the details end with become the action row.
 // - Everything else is the body, in the model's order, drawn as usual.
 import type { Photo } from "../../blocks/images/read";
@@ -21,6 +22,8 @@ export type InfoLayout = {
   collage?: Photo[];
   captions?: string[];
   facts?: [string, string][];
+  /** Where the facts sit among the body's blocks: before body[factsAt] (after the body when it is body.length). */
+  factsAt?: number;
   body: Block[];
   actions: Block[];
 };
@@ -40,21 +43,24 @@ export function arrangeInfo(blocks: Block[], caps: HostCaps): InfoLayout {
     kept.shift();
   }
 
-  let facts: [string, string][] | undefined;
-  const at = kept.findIndex(isFacts);
-  if (at >= 0) {
-    const [table] = kept.splice(at, 1) as LegacyTable[];
-    facts = table.rows.map(([label, value]) => [label ?? "", value ?? ""]);
-  }
-
+  // The action row is the run the details end with; the facts table is never part of it.
   let start = kept.length;
   while (start > 0 && ACTIONS.has(kept[start - 1].type)) start -= 1;
+  const body = kept.slice(0, start);
+  const actions = kept.slice(start);
+
+  let facts: [string, string][] | undefined;
+  const at = body.findIndex(isFacts);
+  if (at >= 0) {
+    const [table] = body.splice(at, 1) as LegacyTable[];
+    facts = table.rows.map(([label, value]) => [label ?? "", value ?? ""]);
+  }
   return {
     ...(collage && { collage }),
     ...(captions.length && { captions }),
-    ...(facts && { facts }),
-    body: kept.slice(0, start),
-    actions: kept.slice(start),
+    ...(facts && { facts, factsAt: at }),
+    body,
+    actions,
   };
 }
 
@@ -77,6 +83,10 @@ function allowed(blocks: Block[], caps: HostCaps, captions: string[]): Block[] {
       out.push(rest);
       continue;
     }
+    if (!caps.remoteImages && b.type === "list" && b.items.some((item) => item.image)) {
+      out.push({ ...b, items: b.items.map(({ image: _photo, ...item }) => item) });
+      continue;
+    }
     if (b.type === "row" || b.type === "section") {
       const children = allowed(b.children, caps, captions);
       if (!children.length) continue;
@@ -89,8 +99,9 @@ function allowed(blocks: Block[], caps: HostCaps, captions: string[]): Block[] {
   return out;
 }
 
-/** A plain (string-row) table that reads as label and value: 2 columns, at most 8 rows, no caption. */
-function isFacts(b: Block): b is LegacyTable {
-  return b.type === "table" && !("structured" in b) && !b.caption && b.columns.length === 2
+/** A plain (string-row) table that reads as label and value: 2 columns, at most 8 rows, no caption, no highlight.
+ *  The first such table in details is drawn as facts (panelWidth, place.ts, reads it too). */
+export function isFacts(b: Block): b is LegacyTable {
+  return b.type === "table" && !("structured" in b) && !b.caption && !b.highlight && b.columns.length === 2
     && b.rows.length <= MAX_FACTS;
 }

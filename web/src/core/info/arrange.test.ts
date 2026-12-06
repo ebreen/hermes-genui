@@ -19,6 +19,7 @@ describe("arrangeInfo with the Kempty Falls details", () => {
     expect(arrangeInfo(KEMPTY, ALL)).toEqual({
       collage: [PHOTO],
       facts: [["Entry", "Free · ropeway ₹150"], ["Hours", "08:00–17:00"]],
+      factsAt: 1,
       body: [TEXT],
       actions: [LINK, BUTTON],
     });
@@ -64,6 +65,16 @@ describe("without remote images", () => {
     ]);
   });
 
+  it("leaves out a list row's photo, and keeps the row", () => {
+    const list = { type: "list", items: [
+      { title: "Kempty Falls", image: "https://x.example/k.jpg" }, { title: "Mall Road", icon: "pin" },
+    ] };
+    const [read1] = read([list]);
+    const [kept] = arrangeInfo([read1], { remoteImages: false, openOutside: true }).body;
+    expect(kept).toEqual({ ...read1, items: [{ title: "Kempty Falls" }, (read1 as { items: unknown[] }).items[1]] });
+    expect(arrangeInfo([read1], ALL).body[0]).toBe(read1);
+  });
+
   it("gives no captions line when no photo had a caption", () => {
     const laid = arrangeInfo(read([{ type: "image", url: "https://x.example/c.jpg" }, TEXT]),
       { remoteImages: false, openOutside: true });
@@ -83,7 +94,23 @@ describe("the facts list", () => {
     const named = { type: "table", columns: ["What", "When"], rows: [["Open", "09:00"]] };
     const laid = arrangeInfo(read([TEXT, named, FACTS]), ALL);
     expect(laid.facts).toEqual([["Open", "09:00"]]);
+    expect(laid.factsAt).toBe(1);
     expect(laid.body.map((b) => b.type)).toEqual(["text", "table"]);
+  });
+
+  it("stays where the model wrote the table, so a heading over it stays over it", () => {
+    const laid = arrangeInfo(read([
+      { type: "heading", text: "Fees" }, FACTS, { type: "heading", text: "Getting there" }, TEXT,
+    ]), ALL);
+    expect(laid.factsAt).toBe(1);
+    expect(laid.body.map((b) => (b as { text: string }).text)).toEqual(["Fees", "Getting there", TEXT.text]);
+  });
+
+  it("sits before an action that comes ahead of the table, which stays in the body", () => {
+    const laid = arrangeInfo(read([TEXT, LINK, FACTS, BUTTON]), ALL);
+    expect(laid.body).toEqual([TEXT, LINK]);
+    expect(laid.factsAt).toBe(2);
+    expect(laid.actions).toEqual([BUTTON]);
   });
 
   it("leaves a table alone with more than 8 rows, other than 2 columns, structured, or with a caption", () => {
@@ -93,9 +120,11 @@ describe("the facts list", () => {
       { type: "table", columns: ["a", "b", "c"], rows: [["1", "2", "3"]] },
       { type: "table", columns: [{ id: "k", label: "K" }, { id: "v", label: "V" }], rows: [{ cells: { k: "a", v: "b" } }] },
       { type: "table", caption: "Fees", columns: ["", ""], rows: rows(2) },
+      { type: "table", columns: ["", ""], rows: rows(2), highlight: { row: 0 } },
     ]) {
       const laid = arrangeInfo(read([table]), ALL);
       expect(laid.facts).toBeUndefined();
+      expect(laid.factsAt).toBeUndefined();
       expect(laid.body.map((b) => b.type)).toEqual(["table"]);
     }
     expect(arrangeInfo(read([{ type: "table", columns: ["", ""], rows: rows(8) }]), ALL).facts).toHaveLength(8);

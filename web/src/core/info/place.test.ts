@@ -78,7 +78,18 @@ describe("panelWidth", () => {
   it("is 340 for photos and words, 480 when a chart or a table is inside, even in a row or a section", () => {
     expect(panelWidth([b({ type: "text", text: "Hi" })])).toBe(340);
     expect(panelWidth([b({ type: "row", children: [b({ type: "chart" })] })])).toBe(480);
-    expect(panelWidth([b({ type: "section", collapsed: false, children: [b({ type: "table" })] })])).toBe(480);
-    expect(panelWidth([b({ type: "images", images: [] }), b({ type: "table" })])).toBe(480);
+    const wideTable = b({ type: "table", columns: ["a", "b", "c"], rows: [["1", "2", "3"]] });
+    expect(panelWidth([b({ type: "section", collapsed: false, children: [wideTable] })])).toBe(480);
+    expect(panelWidth([b({ type: "images", images: [] }), wideTable])).toBe(480);
+  });
+
+  it("does not count the table drawn as facts, only another table beside it", () => {
+    const facts = b({ type: "table", columns: ["", ""], rows: [["Entry", "Free"], ["Hours", "08:00–17:00"]] });
+    const more = b({ type: "table", columns: ["", ""], rows: [["Bus", "₹40"]] });
+    const captioned = b({ type: "table", caption: "Fees", columns: ["", ""], rows: [["Entry", "Free"]] });
+    expect(panelWidth([b({ type: "images", images: [] }), b({ type: "text", text: "Hi" }), facts])).toBe(340);
+    expect(panelWidth([facts, more])).toBe(480);
+    expect(panelWidth([captioned])).toBe(480);
+    expect(panelWidth([b({ type: "row", children: [facts] })])).toBe(480);
   });
 });

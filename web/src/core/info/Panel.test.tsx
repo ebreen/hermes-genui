@@ -67,13 +67,16 @@ describe("on a wide board", () => {
     expect(theMark().getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("is 340px wide for words and 480px when a table is inside", () => {
-    const table = { type: "table", columns: ["x", "y"], rows: [["1", "2"]] };
-    draw([noted("A", [text("words")], "A"), noted("B", [table], "B")]);
+  it("is 340px wide for words and a facts list, 480px when a table is inside", () => {
+    const table = { type: "table", columns: ["x", "y", "z"], rows: [["1", "2", "3"]] };
+    const facts = { type: "table", columns: ["", ""], rows: [["Entry", "Free"]] };
+    draw([noted("A", [text("words")], "A"), noted("B", [table], "B"), noted("C", [text("words"), facts], "C")]);
     fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
     expect(screen.getByRole("dialog").style.width).toBe("340px");
     fireEvent.click(screen.getByRole("button", { name: "Details: B" }));
     expect(screen.getByRole("dialog").style.width).toBe("480px");
+    fireEvent.click(screen.getByRole("button", { name: "Details: C" }));
+    expect(screen.getByRole("dialog").style.width).toBe("340px");
   });
 
   it("sits left of an ⓘ at the board's right edge", () => {

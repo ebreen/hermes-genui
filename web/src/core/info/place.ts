@@ -4,6 +4,7 @@
 //   a 900×1200 board, an ⓘ at x 40, a 340×420 panel → {side: "right", left: 70, top: 87}
 //   the same ⓘ at x 860 → {side: "left", left: 512, …};  a 600×300 board → null (the panel is taller than it)
 import type { Block } from "../../registry";
+import { isFacts } from "./arrange";
 
 export type Box = { left: number; top: number; width: number; height: number };
 export type Side = "right" | "left" | "below" | "above";
@@ -45,9 +46,11 @@ export function placePanel(anchor: Box, board: Box, panel: { width: number; heig
 }
 
 /** Wide enough for what the details hold: 480px when a chart or a table is among them (also inside a row or a
- *  section), else 340px. [text, images] → 340;  [row [chart, text]] → 480 */
+ *  section), else 340px. The table drawn as a facts list (isFacts, arrange.ts) reads fine at 340px and is not counted.
+ *  [text, images] → 340;  [row [chart, text]] → 480;  [images, text, table 2×2, link] (facts) → 340 */
 export function panelWidth(info: Block[]): 340 | 480 {
-  const wide = (b: Block): boolean => b.type === "chart" || b.type === "table"
+  const facts = info.find(isFacts);
+  const wide = (b: Block): boolean => b.type === "chart" || (b.type === "table" && b !== facts)
     || ((b.type === "row" || b.type === "section") && b.children.some(wide));
   return info.some(wide) ? 480 : 340;
 }

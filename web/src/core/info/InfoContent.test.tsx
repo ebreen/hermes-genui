@@ -48,9 +48,10 @@ const KEMPTY = [
   { type: "button", label: "Tell me more", run: "Tell me more about Kempty Falls" },
 ];
 const stop = (info: unknown[] = KEMPTY) => ({ type: "callout", text: "Kempty Falls", info, info_title: "Kempty Falls" });
-const draw = (blocks: unknown[], { caps, align }: { caps?: HostCaps; align?: Align } = {}) => render(
+type Board = { caps?: HostCaps; align?: Align; textAlign?: Align };
+const draw = (blocks: unknown[], { caps, align, textAlign }: Board = {}) => render(
   <HostCapsContext.Provider value={caps ?? { remoteImages: true, openOutside: true }}>
-    <Blocks blocks={readBlocks(blocks)} boardAlign={align} />
+    <Blocks blocks={readBlocks(blocks)} boardAlign={align} boardTextAlign={textAlign} />
   </HostCapsContext.Provider>,
 );
 const theMark = () => screen.getByRole("button", { name: /^Details/ });
@@ -91,6 +92,19 @@ describe("the Kempty Falls details", () => {
     expect(within(row).getByRole("button", { name: "Tell me more" })).toBeTruthy();
   });
 
+  it("keeps the facts where the model wrote the table, under its heading", () => {
+    draw([stop([
+      { type: "heading", text: "Fees" },
+      { type: "table", columns: ["", ""], rows: [["Entry", "Free"]] },
+      { type: "heading", text: "Getting there" },
+      { type: "text", text: "Taxi from the Library Chowk" },
+      { type: "button", label: "Tell me more", run: "Tell me more about Kempty Falls" },
+    ])]);
+    fireEvent.click(theMark());
+    expect(parts(details())).toEqual(["hb-heading", "hb-info-facts", "hb-heading", "hb-text", "hb-info-actions"]);
+    expect(details().querySelector(".hb-heading")!.textContent).toBe("Fees");
+  });
+
   it("in the peek: the same parts, compact", () => {
     narrow();
     draw([stop()]);
@@ -127,9 +141,39 @@ describe("the collage", () => {
   it("shows one large and two small in the panel, with +N on the last", () => {
     draw([stop([{ type: "images", images: five }])]);
     fireEvent.click(theMark());
-    expect(tiles().map((t) => t.getAttribute("aria-label"))).toEqual(["Photo 1", "Photo 2", "Photo 3, and 2 more"]);
+    expect(tiles().map((t) => t.getAttribute("aria-label"))).toEqual(["Photo 1", "Photo 2", "Show all 5 photos"]);
     expect(tiles()[2].querySelector(".hb-collage-more")!.textContent).toBe("+2");
+    expect(tiles()[2].getAttribute("aria-expanded")).toBe("false");
     expect(details().querySelectorAll(".hb-collage-more")).toHaveLength(1);
+  });
+
+  it("opens out in place on +N to show every photo, each opening large, and closes up again", () => {
+    draw([stop([{ type: "images", images: five }])]);
+    fireEvent.click(theMark());
+    fireEvent.click(within(details()).getByRole("button", { name: "Show all 5 photos" }));
+    expect(details().querySelector(".hb-collage-all")).toBeTruthy();
+    expect(tiles().map((t) => t.getAttribute("aria-label"))).toEqual(five.map((p) => p.caption));
+    expect(details().querySelector(".hb-collage-more")).toBeNull();
+    expect(document.activeElement).toBe(tiles()[2]);
+    for (const p of five) {
+      fireEvent.click(within(details()).getByRole("button", { name: p.caption }));
+      expect(screen.getByRole("dialog", { name: p.caption }).querySelector("img")!.getAttribute("src")).toBe(p.url);
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("dialog", { name: p.caption })).toBeNull();
+    }
+    expect(screen.getByRole("dialog", { name: "Kempty Falls" })).toBeTruthy();
+    fireEvent.click(within(details()).getByRole("button", { name: "Fewer photos" }));
+    expect(tiles().map((t) => t.getAttribute("aria-label"))).toEqual(["Photo 1", "Photo 2", "Show all 5 photos"]);
+    expect(document.activeElement).toBe(tiles()[2]);
+  });
+
+  it("opens out in the peek too, two across", () => {
+    narrow();
+    draw([stop([{ type: "images", images: five }])]);
+    fireEvent.click(theMark());
+    fireEvent.click(within(details()).getByRole("button", { name: "Show all 5 photos" }));
+    expect(tiles()).toHaveLength(5);
+    expect(details().querySelector(".hb-collage")!.className).toBe("hb-collage hb-collage-all hb-collage-compact");
   });
 
   it("shows two side by side in the peek, with +N on the second", () => {
@@ -174,11 +218,13 @@ describe("the collage", () => {
 });
 
 describe("placement inside details", () => {
-  it("a board placed in the centre still draws its details' blocks left", () => {
+  it("a board placed and worded in the centre still draws its details' blocks left", () => {
     for (const set of [() => {}, narrow]) {
       set();
-      draw([stop([{ type: "text", text: "Words" }, { type: "callout", text: "Bring water" }])], { align: "center" });
-      expect(document.querySelector(".hb-place-center")).toBeTruthy();  // the board's own block is centred
+      draw([stop([{ type: "text", text: "Words" }, { type: "callout", text: "Bring water" }])],
+        { align: "center", textAlign: "center" });
+      // the board's own block is centred, its words too
+      expect(document.querySelector(".hb-place.hb-place-center.hb-ta-center")).toBeTruthy();
       fireEvent.click(theMark());
       expect(details().querySelector(".hb-place")).toBeNull();
       expect(details().textContent).toContain("Bring water");
@@ -187,14 +233,19 @@ describe("placement inside details", () => {
   });
 
   it("a block in details hangs on the same slot chain in the panel and in the peek", () => {
-    seen.length = 0;
     render(<StopBoard slot="timeline:0" />);
+    seen.length = 0;
     fireEvent.click(theMark());
     expect(screen.getByRole("dialog")).toBeTruthy();
+    const inPanel = [...seen];
+    seen.length = 0;
     widen(400);
     expect(screen.getByRole("region")).toBeTruthy();
-    expect(seen.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(seen)).toEqual(new Set(["timeline:0"]));
+    const inPeek = [...seen];
+    expect(inPanel.length).toBeGreaterThan(0);
+    expect(inPeek.length).toBeGreaterThan(0);
+    expect(new Set(inPanel)).toEqual(new Set(["timeline:0"]));
+    expect(new Set(inPeek)).toEqual(new Set(["timeline:0"]));
   });
 });
 

@@ -230,7 +230,9 @@ def test_info_comes_once_when_asked_both_ways_and_after_the_block_specs():
 def test_the_info_file_is_a_bounded_reference_and_says_the_rules():
     assert 200 <= len(INFO_BODY) <= block_guide.MAX_TOPIC_CHARS
     for words in ("1-6 blocks", "No `info` or `point_info` inside", "≤12 items", "≤24 per board", "find_photos",
-                  "fetched this turn", "point_info", "info_title", "≤60 characters"):
+                  "fetched this turn", "point_info", "info_title", "≤60 characters",
+                  # seen in the 6 Dec evals: a heading repeating the title, and a button beside calendar_add
+                  "no heading repeating it", "calendar_add is its own button"):
         assert words in INFO_BODY, words
 
 

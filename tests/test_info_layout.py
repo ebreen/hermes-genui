@@ -136,6 +136,12 @@ SCENARIOS += [
     {"id": "static-panel-900", "width": 900, "blocks": trip_board(), "mark": "Details: Kempty Falls",
      "css": ".hb-info-panel { position: static !important; }"},
     {"id": "chart-detail", "width": 600, "blocks": chart_board(), "chart": "Q1"},
+    # The chat around a board styles bare elements (Hermes's message prose gives a dt a top margin): measured in the
+    # Webapp on 6 Dec, the facts' labels sat a margin below their values. These rules lose to any class rule.
+    {"id": "host-prose-900", "width": 900, "blocks": trip_board(), "mark": "Details: Kempty Falls",
+     "css": "dl dt { margin: 11.875px 0 0; } dl dd { margin: 0; padding-left: 19.5px; }"},
+    {"id": "host-prose-320", "width": 320, "blocks": trip_board(), "mark": "Details: Kempty Falls",
+     "css": "dl dt { margin: 11.875px 0 0; } dl dd { margin: 0; padding-left: 19.5px; }"},
 ]
 
 HARNESS = r"""
@@ -228,6 +234,12 @@ async function run(s: any) {
         out.peek = { ...rel(peek, o), position: cs.position, marginTop: parseFloat(cs.marginTop),
           marginBottom: parseFloat(cs.marginBottom), notch: rel(peek.querySelector(".hb-info-peek-notch")!, o), spill };
       }
+      const open = (panel ?? peek) as HTMLElement | null;
+      out.facts = open ? [...open.querySelectorAll(".hb-info-fact")].map((f) => {
+        const dt = f.querySelector("dt")!.getBoundingClientRect();
+        const dd = f.querySelector("dd")!.getBoundingClientRect();
+        return { dt: dt.top, dd: dd.top };
+      }) : [];
       out.overflow = { boardScroll: board.scrollWidth, boardClient: board.clientWidth,
         pageScroll: document.documentElement.scrollWidth, view: innerWidth };
     }
@@ -309,6 +321,17 @@ def moved(r: dict) -> list[int]:
 
 PANELS = [f"panel-{kind}-{w}" for kind in ("timeline", "list", "edge") for w in (600, 900)]
 PEEKS = [f"peek-{kind}-{w}" for kind in ("timeline", "list") for w in (320, 360)]
+
+
+class TestFactsInTheHostChat:
+    """Each fact's label sits on its value's line, even when the chat's own styles give a bare dt a margin."""
+
+    @pytest.mark.parametrize("sid", ["host-prose-900", "host-prose-320"])
+    def test_each_label_sits_level_with_its_value(self, runs, sid):
+        r = opened(runs[sid])
+        assert r["facts"], f"{sid}: the details drew no facts"
+        off = [(round(f["dt"], 1), round(f["dd"], 1)) for f in r["facts"] if not near(f["dt"], f["dd"])]
+        assert not off, f"{sid}: labels off their values (dt top, dd top): {off}"
 
 
 class TestPanelOnWideBoards:

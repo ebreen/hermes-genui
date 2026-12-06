@@ -15347,7 +15347,9 @@ var info_default = `/* Details (core/info): the \u24D8 mark an item or a block w
   line-height: 18px;
 }
 .hb-info-fact { display: contents; }
-.hb-info-facts dt { padding: 6px 14px 6px 0; font-weight: 500; color: var(--hb-muted); }
+/* (margin: 0 because the chat around a board gives a bare dt a top margin, which would drop each label below its
+   value; tests/test_info_layout.py, TestFactsInTheHostChat.) */
+.hb-info-facts dt { margin: 0; padding: 6px 14px 6px 0; font-weight: 500; color: var(--hb-muted); }
 .hb-info-facts dd {
   margin: 0;
   padding: 6px 0;

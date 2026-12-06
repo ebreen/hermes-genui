@@ -959,3 +959,26 @@ def test_details_read_a_wider_table_a_callout_and_a_section_as_one_line():
                                                                          {"label": "B", "value": 2}]}]}]
     out = render({"type": "list", "items": [{"title": "X", "info": info}]})
     assert out == "- X\n  - Phone · Price · Cam; Pixel · ₹44 · Best **Note**; Book early. A: 1; B: 2"
+
+
+def test_a_link_in_details_is_never_cut_it_shrinks_to_its_label():
+    far = {"type": "link", "text": "Directions", "url": "https://maps.google.com/" + "a" * 320}
+    first = render({"type": "list", "items": [{"title": "A", "info": [far, text("Open daily.")]}]})
+    assert first == "- A\n  - Directions Open daily."
+    after = render({"type": "list", "items": [{"title": "A", "info": [text("Calm. " * 30), far, text("Open.")]}]})
+    detail = after.split("\n")[1]
+    assert "https://" not in detail and "](" not in detail
+    assert detail.endswith("Directions Open.") and len(detail) <= 282
+    near = {"type": "link", "text": "Map", "url": "https://maps.google.com/x"}
+    assert render({"type": "list", "items": [{"title": "A", "info": [near]}]}) == "- A\n  - [Map](https://maps.google.com/x)"
+
+
+def test_a_piece_that_does_not_fit_is_passed_over_so_a_shorter_one_can_still_fit():
+    info = [text("a" * 150), text("b" * 200), text("c" * 20)]
+    assert render({"type": "list", "items": [{"title": "A", "info": info}]}) == f"- A\n  - {'a' * 150} {'c' * 20}"
+
+
+def test_a_two_column_table_with_column_names_is_read_as_the_table():
+    info = [{"type": "table", "columns": ["Phone", "Price"], "rows": [["Pixel", "₹44"]]}]
+    out = render({"type": "list", "items": [{"title": "A", "info": info}]})
+    assert out == "- A\n  - Phone · Price; Pixel · ₹44"

@@ -22,6 +22,7 @@ SKIPPED = frozenset({"images", "image", "divider"})
 # A line that already ends a sentence or a label can be followed by a space; any other line gets "; " before the next.
 LINE_END = (".", "!", "?", ":", ";")
 UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
+LINK = re.compile(r"\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)")  # a link a renderer built: [label](https://…)
 
 
 def info_line(item: object, indent: str = "  ") -> str:
@@ -56,18 +57,20 @@ def point_info_lines(block: dict, indent: str = "  ") -> list[str]:
 
 def _details(blocks: object) -> str:
     """The blocks of one list of details as folded pieces joined by spaces, whole pieces only up to INFO_LINE_MAX. A
-    first piece that is longer than that alone is cut at a word and ends in …"""
+    piece that doesn't fit is passed over, so a shorter one after it can still fit. A link is never cut: when its
+    piece doesn't fit it shrinks to its label alone (no address). A first piece that is plain text and too long is cut
+    at a word and ends in …"""
     if not isinstance(blocks, list):
         return ""
-    pieces = _pieces(blocks[:MAX_PIECES], 0)
     chosen: list[str] = []
-    for piece in pieces:
-        if len(" ".join([*chosen, piece])) > INFO_LINE_MAX:
-            break
-        chosen.append(piece)
-    if pieces and not chosen:
-        cut = pieces[0][:INFO_LINE_MAX - 1]
-        chosen = [(cut[:cut.rfind(" ")] if " " in cut else cut).rstrip() + "…"]
+    for piece in _pieces(blocks[:MAX_PIECES], 0):
+        if LINK.search(piece):
+            piece = LINK.sub(r"\1", piece) if len(" ".join([*chosen, piece])) > INFO_LINE_MAX else piece
+        if len(" ".join([*chosen, piece])) <= INFO_LINE_MAX:
+            chosen.append(piece)
+        elif not chosen:
+            cut = piece[:INFO_LINE_MAX - 1]
+            chosen.append((cut[:cut.rfind(" ")] if " " in cut else cut).rstrip() + "…")
     return " ".join(chosen)
 
 
@@ -108,11 +111,13 @@ def _text_of(block: dict, kind: object) -> str:
 def _pairs(table: dict) -> str:
     """A table of two columns as "key: value" pairs, the way a fact sheet reads:
     columns ["", ""], rows [["Entry", "Free"], ["Hours", "08:00–17:00"]] → "Entry: Free; Hours: 08:00–17:00".
-    Any other table gives "" (its own text is used)."""
+    A table with column names, or any other width, gives "" (its own text is used)."""
     from .table import MAX_TABLE_ROWS, is_structured
 
     columns, rows = table.get("columns"), table.get("rows")
     if is_structured(table) or not isinstance(columns, list) or len(columns) != 2 or not isinstance(rows, list):
+        return ""
+    if any(safe_text(c) for c in columns):  # named columns read better as the table itself
         return ""
     pairs = []
     for row in rows[:MAX_TABLE_ROWS][:MAX_PAIRS]:

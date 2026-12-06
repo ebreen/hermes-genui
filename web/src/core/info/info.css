@@ -1,0 +1,110 @@
+/* Details (core/info): the ⓘ mark an item or a block with details carries, and the inline peek it opens under the
+   item on a narrow board (direction C of mockups/popover-ux-2026-12-06.html). */
+
+/* The mark: a quiet 22px circle, accent-tinted on hover and filled while its details are open. The ::after grows
+   the tap target to 40px without moving anything around it. */
+.hb-info-mark {
+  appearance: none;
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--hb-muted);
+  font: inherit;
+  line-height: 0;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.hb-info-mark::after { content: ""; position: absolute; inset: -9px; border-radius: 999px; }
+.hb-info-mark:hover { background: var(--hb-accent-soft); color: var(--hb-accent-ink); }
+.hb-info-mark:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }
+.hb-info-mark[aria-expanded="true"] { background: var(--hb-accent); color: var(--hb-on-accent); }
+
+/* A block with details of its own: the mark sits in its top-right corner and the open details right under it.
+   The wrapper is a column, so the block keeps filling its row cell when it sits in a row. */
+.hb-info-corner { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.hb-info-corner > :first-child { flex: 1 1 auto; }
+.hb-info-corner > .hb-info-mark { position: absolute; top: 8px; right: 8px; z-index: 1; }
+/* Words that run to the right edge keep clear of the mark. */
+.hb-info-corner > .hb-callout, .hb-info-corner > .hb-kpi { padding-inline-end: 36px; }
+/* The width caps a top-level block takes as a direct child of its slot (chart.css, calculator.css, form.css,
+   simulate.css) move to the wrapper, so the mark stays on the card's own corner. */
+.hb-blocks > .hb-slot > .hb-info-corner:has(> .hb-chart:not(.hb-chart-wide), > .hb-calc, > .hb-form, > .hb-sim),
+.hb-blocks > .hb-slot > .hb-place > .hb-info-corner:has(> .hb-chart:not(.hb-chart-wide), > .hb-calc, > .hb-form, > .hb-sim) {
+  max-width: 720px;
+}
+/* A placed kpis row (tokens.css) gathers its cards the same way through the wrapper. */
+.hb-place.hb-place-center > .hb-info-corner > .hb-kpis,
+.hb-place.hb-place-right > .hb-info-corner > .hb-kpis { grid-template-columns: repeat(auto-fit, minmax(130px, 200px)); }
+.hb-place.hb-place-center > .hb-info-corner > .hb-kpis { justify-content: center; }
+.hb-place.hb-place-right > .hb-info-corner > .hb-kpis { justify-content: end; }
+
+/* The inline peek: part of the board's own flow, under its item, with a notch pointing up at it. The notch sits at
+   --hb-info-notch-x across the peek (an item that knows where its mark is sets it). */
+.hb-info-peek {
+  --hb-info-notch-x: 22px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+  border: 1px solid var(--hb-line);
+  border-radius: 14px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: start;
+  cursor: auto;
+  animation: hb-info-appear 0.22s var(--hb-ease-out);
+}
+.hb-info-corner > .hb-info-peek { --hb-info-notch-x: calc(100% - 19px); }
+.hb-info-peek-notch {
+  position: absolute;
+  top: -7px;
+  left: calc(var(--hb-info-notch-x) - 6px);
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border: 1px solid var(--hb-line);
+  border-right: 0;
+  border-bottom: 0;
+  background: var(--hb-surface);
+}
+.hb-info-peek-head { display: flex; align-items: center; gap: 6px; padding: 10px 8px 0 14px; }
+.hb-info-peek-heading { flex: 1; min-width: 0; }
+.hb-info-peek-title { font-size: 15px; line-height: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.hb-info-peek-meta { margin-top: 1px; font-size: 12.5px; color: var(--hb-muted); font-variant-numeric: tabular-nums; }
+.hb-info-close {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--hb-muted);
+  cursor: pointer;
+}
+.hb-info-close:hover { background: var(--hb-well); color: var(--hb-ink); }
+.hb-info-close:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 1px; }
+.hb-info-peek-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 8px 14px 14px; }
+
+@keyframes hb-info-appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hb-info-mark { transition: none; }
+  .hb-info-peek { animation: none; }
+}

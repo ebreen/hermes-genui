@@ -19,6 +19,10 @@
 // its blocks: up to four tappable prompts the AI chose so the reader can continue the conversation in one tap.
 // Their drawing is core/FollowUps.tsx; the row costs a fit-content hug zero width and wraps long labels rather
 // than clipping them. Nothing offered, no strip: the same DOM as always.
+// Details (core/info): each board holds its own open details (InfoBoard, one open at a time) and hands the board's
+// drawing to the details through DrawBlocks. A block that carries details of its own grows a .hb-info-corner
+// wrapper with its ⓘ in the corner and, while open, its details under it; every other block draws the DOM it
+// always drew.
 import { Component as ReactComponent, createContext, Fragment, useContext, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
 import { installWheelPassthrough } from "../host/wheel";
 import { FlowLightBoard } from "../blocks/flow/highlight";
@@ -31,6 +35,10 @@ import { carriedKey, identityOf, mintKey, noteMounted } from "./living-identity"
 import { slotList } from "./drawSlot";
 import type { Align } from "./fields";
 import { alignOf, textAlignOf } from "./readBlocks";
+import { DrawBlocks } from "./info/context";
+import { InfoBoard } from "./info/InfoBoard";
+import { infoOf, NO_OWN_INFO } from "./info/types";
+import { useInfo } from "./info/useInfo";
 
 /** The two board-wide voices, carried down so every block — top level or nested — resolves both the same way:
  *  `board` places the cards, `text` says how the words inside the blocks that carry text should read. */
@@ -48,7 +56,32 @@ function BlockView({ block }: { block: Block }) {
   const entry = REGISTRY[block.type] as BlockEntry<Block> | undefined;
   if (!entry) return null;
   const { Component } = entry;
-  return <Contained block={block}><Component block={block} draw={drawAll} /></Contained>;
+  const view = <Contained block={block}><Component block={block} draw={drawAll} /></Contained>;
+  return ownsInfo(block) ? <InfoCorner block={block}>{view}</InfoCorner> : view;
+}
+
+/** Whether a block carries details of its own, drawn behind a ⓘ in its corner. Containers, headings, text,
+ *  dividers and badges never do (their items or children carry their own). */
+function ownsInfo(block: Block): boolean {
+  return !!infoOf(block).info?.length && !NO_OWN_INFO.has(block.type);
+}
+
+/** The name a block's details go by when the model gave them none: the block's own title, else "Details".
+ *  callout {title: "Packing"} → "Packing";  chart {spec: {title: "Rainfall"}} → "Rainfall";  stat {label: "Rain"} →
+ *  "Rain";  weather {place: "Pune"} → "Pune";  callout with no title → "Details" */
+function blockTitle(block: Block): string {
+  const b = block as { title?: unknown; label?: unknown; place?: unknown; spec?: { title?: unknown } };
+  for (const v of [b.title, b.spec?.title, b.label, b.place]) if (typeof v === "string" && v.trim()) return v;
+  return "Details";
+}
+
+/** A block with details of its own: the ⓘ sits in its corner, and the open details sit right under it (Task 9
+ *  floats them beside the ⓘ on a wide board). Inside details, or outside a board, the block draws bare. */
+function InfoCorner({ block, children }: { block: Block; children: ReactNode }) {
+  const { info, infoTitle } = infoOf(block);
+  const { has, mark, peek } = useInfo({ info, title: infoTitle ?? blockTitle(block), id: "block" });
+  if (!has) return children;
+  return <div className="hb-info-corner">{children}{mark}{peek}</div>;
 }
 
 /** Catches a block that throws while drawing: it becomes a one-line note, and the block and error are logged, so the
@@ -141,11 +174,15 @@ export function Blocks({ blocks, boardAlign, boardTextAlign, live, boardFollowUp
   useEffect(() => (root.current ? installWheelPassthrough(root.current) : undefined), []);
   return (
     <AlignScope.Provider value={{ board: boardAlign, text: boardTextAlign }}>
-      <div className="hb-blocks" ref={root}>
-        <FlowLightBoard>{slotList(drawAll(blocks))}</FlowLightBoard>
-        {!!boardFollowUps?.length && <FollowUps items={boardFollowUps} />}
-        {(parts.length > 0 || live === true) && <ProvenanceFooter parts={parts} live={live} />}
-      </div>
+      <DrawBlocks.Provider value={drawAll}>
+        <InfoBoard boardRef={root}>
+          <div className="hb-blocks" ref={root}>
+            <FlowLightBoard>{slotList(drawAll(blocks))}</FlowLightBoard>
+            {!!boardFollowUps?.length && <FollowUps items={boardFollowUps} />}
+            {(parts.length > 0 || live === true) && <ProvenanceFooter parts={parts} live={live} />}
+          </div>
+        </InfoBoard>
+      </DrawBlocks.Provider>
     </AlignScope.Provider>
   );
 }

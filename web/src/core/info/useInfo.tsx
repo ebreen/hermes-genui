@@ -1,0 +1,52 @@
+// What an item (or a block) with details draws: its ⓘ mark, and the peek it places right after itself while its
+// details are open. One call per item, with `id` its index path inside its block; the block's identity slot is put
+// in front, so ids stay unique across the board and the same after an update.
+//   in a timeline at slot "timeline:0": useInfo({info, title: "Kempty Falls", meta: "10:00 · Kempty Falls Road",
+//   id: "groups.0.items.2"}) → its details open as "timeline:0#groups.0.items.2"
+// Nothing is drawn (has false, no mark, no peek) for an item without details, for one drawn inside details (nothing
+// nests) and outside a board.
+import { useContext, useRef, type ReactNode } from "react";
+import type { Block } from "../../registry";
+import { BlockSlot } from "../blockState";
+import { DrawBlocks, InInfo } from "./context";
+import { InfoBoardContext } from "./InfoBoard";
+import { InfoMark } from "./InfoMark";
+import { InfoPeek } from "./InfoPeek";
+
+export type UseInfo = {
+  has: boolean;
+  /** The ⓘ, for the item to place where its mark belongs. */
+  mark: ReactNode;
+  /** The open details, for the item to place right after itself (outside its own tappable element); null when shut. */
+  peek: ReactNode;
+  /** What tapping the item does when the item has no tap of its own: the same as tapping the ⓘ (opens, or closes). */
+  open: () => void;
+};
+
+const NOTHING: UseInfo = { has: false, mark: null, peek: null, open: () => {} };
+
+export function useInfo({ info, title, meta, id }: { info?: Block[]; title: string; meta?: string; id: string }): UseInfo {
+  const inInfo = useContext(InInfo);
+  const draw = useContext(DrawBlocks);
+  const slot = useContext(BlockSlot);
+  const board = useContext(InfoBoardContext);
+  const markRef = useRef<HTMLButtonElement | null>(null);
+  if (!info?.length || inInfo || !board || !draw) return NOTHING;
+
+  const key = `${slot ?? ""}#${id}`;
+  const isOpen = board.open?.id === key;
+  const open = () => {
+    const anchor = markRef.current;
+    if (anchor) board.toggle({ id: key, info, title, ...(meta ? { meta } : {}), anchor });
+  };
+  const close = () => {
+    board.close();
+    markRef.current?.focus();
+  };
+  return {
+    has: true,
+    mark: <InfoMark ref={markRef} title={title} expanded={isOpen} onToggle={open} />,
+    peek: isOpen ? <InfoPeek title={title} meta={meta} info={info} onClose={close} /> : null,
+    open,
+  };
+}

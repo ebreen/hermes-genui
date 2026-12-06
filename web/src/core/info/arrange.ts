@@ -4,8 +4,9 @@
 //   index 1 (where the table was), actions [link, button]
 // The rules, in order:
 // - What the host can't do goes first. Without remote images every photo (images, image, a person's photo, a list
-//   row's photo) is left out and the captions are kept, as one quiet line. Without opening outside, links and
-//   calendar_add are left out. Both reach inside a row or a section (a row left empty goes too).
+//   row's photo) is left out and the captions are kept, as one quiet line. Without opening outside, links,
+//   calendar_add and a list row's link are left out (the row stays). Both reach inside a row or a section (a row left
+//   empty goes too).
 // - Photos that come first become the collage (one large, two small, "+N" on the last).
 // - The first plain table with exactly 2 blank column headers, at most 8 rows, no caption and no highlight becomes a
 //   facts list, drawn where the table was (`factsAt`, an index into the body): a label and its value per row (the
@@ -64,10 +65,19 @@ export function arrangeInfo(blocks: Block[], caps: HostCaps): InfoLayout {
   };
 }
 
+/** The details the host can show, and the captions of the photos left out (the rules at the top of this file). The
+ *  chart's point dialog (blocks/chart/ChartDetail.tsx) draws a point's details through this too.
+ *    [image "Steps down", text] without remote images → {blocks: [text], captions: ["Steps down"]} */
+export function showable(blocks: Block[], caps: HostCaps): { blocks: Block[]; captions: string[] } {
+  const captions: string[] = [];
+  return { blocks: allowed(blocks, caps, captions), captions };
+}
+
 /** The blocks the host can show, with the captions of the photos left out added to `captions`. A block that loses
  *  nothing is handed back as it was. */
 function allowed(blocks: Block[], caps: HostCaps, captions: string[]): Block[] {
   const out: Block[] = [];
+  const dropPhoto = !caps.remoteImages, dropLink = !caps.openOutside;
   for (const b of blocks) {
     if (!caps.openOutside && OUTSIDE.has(b.type)) continue;
     if (!caps.remoteImages && b.type === "images") {
@@ -83,8 +93,10 @@ function allowed(blocks: Block[], caps: HostCaps, captions: string[]): Block[] {
       out.push(rest);
       continue;
     }
-    if (!caps.remoteImages && b.type === "list" && b.items.some((item) => item.image)) {
-      out.push({ ...b, items: b.items.map(({ image: _photo, ...item }) => item) });
+    if (b.type === "list" && b.items.some((item) => (dropPhoto && item.image) || (dropLink && item.url))) {
+      out.push({ ...b, items: b.items.map(({ image, url, ...item }) => ({
+        ...item, ...(image && !dropPhoto ? { image } : {}), ...(url && !dropLink ? { url } : {}),
+      })) });
       continue;
     }
     if (b.type === "row" || b.type === "section") {

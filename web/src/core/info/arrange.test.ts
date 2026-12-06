@@ -75,6 +75,17 @@ describe("without remote images", () => {
     expect(arrangeInfo([read1], ALL).body[0]).toBe(read1);
   });
 
+  it("leaves out a list row's link without opening outside, and keeps the row", () => {
+    const list = { type: "list", items: [
+      { title: "Kempty Falls", url: "https://x.example/k", image: "https://x.example/k.jpg" }, { title: "Mall Road" },
+    ] };
+    const [read1] = read([list]);
+    const [kept] = arrangeInfo([read1], { remoteImages: true, openOutside: false }).body;
+    expect(kept).toEqual({ ...read1, items: [{ title: "Kempty Falls", image: "https://x.example/k.jpg" }, { title: "Mall Road" }] });
+    const [neither] = arrangeInfo([read1], { remoteImages: false, openOutside: false }).body;
+    expect(neither).toEqual({ ...read1, items: [{ title: "Kempty Falls" }, { title: "Mall Road" }] });
+  });
+
   it("gives no captions line when no photo had a caption", () => {
     const laid = arrangeInfo(read([{ type: "image", url: "https://x.example/c.jpg" }, TEXT]),
       { remoteImages: false, openOutside: true });

@@ -10,6 +10,7 @@ import { Blocks } from "../../core/Blocks";
 import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
 import { BlockActions } from "../../host/actions";
+import { HostCapsContext, type HostCaps } from "../../core/info/context";
 
 beforeEach(() => pinLocale("en-US"));
 afterEach(() => {
@@ -525,6 +526,53 @@ describe("point details inside the dialog", () => {
     svg.focus();
     fireEvent.keyDown(svg, { key: "Enter" });
     expect(container.querySelectorAll(".hb-chart-detail").length).toBe(1);
+  });
+
+  describe("what the host can show, and where", () => {
+    const rich = [
+      { type: "image", url: "https://x.example/q1.jpg", caption: "Launch day" },
+      { type: "text", text: "Launch quarter" },
+      { type: "list", items: [{ title: "Press", url: "https://x.example/press", image: "https://x.example/p.jpg" }] },
+      { type: "callout", text: "Bring water" },
+      { type: "link", text: "Read more", url: "https://x.example/more" },
+      { type: "calendar_add", title: "Launch", start: "2027-03-12T10:00" },
+    ];
+    const drawWith = (caps: HostCaps, place: object = {}) => render(
+      <HostCapsContext.Provider value={caps}>
+        <BlockActions.Provider value={{ send: vi.fn(async () => "sent" as const), fill: vi.fn() }}>
+          <Blocks blocks={[...readBlocks([{ type: "callout", text: "On the board" }]), ...quarters({ point_info: { Q1: rich } })]}
+            {...place} />
+        </BlockActions.Provider>
+      </HostCapsContext.Provider>);
+
+    it("leaves out photos (keeping their captions), links, calendar_add and a list row's link when the host can't", () => {
+      const { container } = drawWith({ remoteImages: false, openOutside: false });
+      const info = clickColumn(container, "Q1")!.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+      expect(info.querySelector("img")).toBeNull();
+      expect(info.querySelector("a[href]")).toBeNull();
+      expect(info.textContent).toContain("Launch day");
+      expect(info.textContent).toContain("Launch quarter");
+      expect(info.textContent).toContain("Press");
+      expect(info.textContent).not.toContain("Read more");
+      expect(info.querySelector(".hb-cal-add, [class*='calendar']")).toBeNull();
+    });
+
+    it("shows them all when the host can", () => {
+      const { container } = drawWith({ remoteImages: true, openOutside: true });
+      const info = clickColumn(container, "Q1")!.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+      expect(info.querySelectorAll("img").length).toBeGreaterThan(0);
+      expect([...info.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")))
+        .toEqual(expect.arrayContaining(["https://x.example/press", "https://x.example/more"]));
+    });
+
+    it("draws the details left on a board placed in the centre", () => {
+      const { container } = drawWith({ remoteImages: true, openOutside: true },
+        { boardAlign: "center", boardTextAlign: "center" });
+      expect(container.querySelector(".hb-place.hb-place-center")?.textContent).toBe("On the board");  // centred
+      const info = clickColumn(container, "Q1")!.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+      expect(info.textContent).toContain("Bring water");
+      expect(info.querySelector(".hb-place")).toBeNull();
+    });
   });
 
   it("the card scrolls inside the window when the details run long", () => {

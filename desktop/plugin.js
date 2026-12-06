@@ -564,7 +564,7 @@ function readBar(raw, here) {
 }
 
 // src/blocks/calculator/Calculator.tsx
-import { useMemo as useMemo6 } from "react";
+import { useMemo as useMemo7 } from "react";
 
 // src/core/blockState.ts
 import { createContext as createContext3, useContext as useContext3, useEffect, useRef, useState as useState3 } from "react";
@@ -1868,7 +1868,7 @@ function tryParse(formula) {
 }
 
 // src/blocks/chart/Chart.tsx
-import { useContext as useContext11, useId, useMemo as useMemo5, useRef as useRef9, useState as useState11 } from "react";
+import { useContext as useContext12, useId, useMemo as useMemo6, useRef as useRef9, useState as useState11 } from "react";
 
 // src/core/info/context.ts
 import { createContext as createContext4 } from "react";
@@ -2331,7 +2331,93 @@ function ChartTip({ tip }) {
 }
 
 // src/blocks/chart/ChartDetail.tsx
-import { useContext as useContext4, useEffect as useEffect2, useRef as useRef3 } from "react";
+import { useContext as useContext5, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef3 } from "react";
+
+// src/core/boardAlign.tsx
+import { createContext as createContext5, useContext as useContext4 } from "react";
+import { jsx as jsx7 } from "react/jsx-runtime";
+var AlignScope = createContext5({ board: void 0, text: void 0 });
+function BoardAlign({ board, text, children }) {
+  return /* @__PURE__ */ jsx7(AlignScope.Provider, { value: { board, text }, children });
+}
+function useBoardAlign() {
+  return useContext4(AlignScope);
+}
+
+// src/core/info/arrange.ts
+var MAX_FACTS = 8;
+var ACTIONS = /* @__PURE__ */ new Set(["link", "button", "calendar_add"]);
+var OUTSIDE = /* @__PURE__ */ new Set(["link", "calendar_add"]);
+function arrangeInfo(blocks, caps) {
+  const captions = [];
+  const kept = allowed(blocks, caps, captions);
+  let collage;
+  const first = kept[0];
+  if (caps.remoteImages && first?.type === "images") {
+    collage = first.images;
+    kept.shift();
+  }
+  let start = kept.length;
+  while (start > 0 && ACTIONS.has(kept[start - 1].type)) start -= 1;
+  const body = kept.slice(0, start);
+  const actions = kept.slice(start);
+  let facts;
+  const at2 = body.findIndex(isFacts);
+  if (at2 >= 0) {
+    const [table] = body.splice(at2, 1);
+    facts = table.rows.map(([label2, value]) => [label2 ?? "", value ?? ""]);
+  }
+  return {
+    ...collage && { collage },
+    ...captions.length && { captions },
+    ...facts && { facts, factsAt: at2 },
+    body,
+    actions
+  };
+}
+function showable(blocks, caps) {
+  const captions = [];
+  return { blocks: allowed(blocks, caps, captions), captions };
+}
+function allowed(blocks, caps, captions) {
+  const out = [];
+  const dropPhoto = !caps.remoteImages, dropLink = !caps.openOutside;
+  for (const b of blocks) {
+    if (!caps.openOutside && OUTSIDE.has(b.type)) continue;
+    if (!caps.remoteImages && b.type === "images") {
+      for (const p of b.images) if (p.caption) captions.push(p.caption);
+      continue;
+    }
+    if (!caps.remoteImages && b.type === "image") {
+      if (b.caption) captions.push(b.caption);
+      continue;
+    }
+    if (!caps.remoteImages && b.type === "person" && b.image) {
+      const { image: _photo, ...rest } = b;
+      out.push(rest);
+      continue;
+    }
+    if (b.type === "list" && b.items.some((item) => dropPhoto && item.image || dropLink && item.url)) {
+      out.push({ ...b, items: b.items.map(({ image, url, ...item }) => ({
+        ...item,
+        ...image && !dropPhoto ? { image } : {},
+        ...url && !dropLink ? { url } : {}
+      })) });
+      continue;
+    }
+    if (b.type === "row" || b.type === "section") {
+      const children = allowed(b.children, caps, captions);
+      if (!children.length) continue;
+      out.push(children.length === b.children.length && children.every((c, i) => c === b.children[i]) ? b : { ...b, children });
+      continue;
+    }
+    out.push(b);
+  }
+  return out;
+}
+function isFacts(b) {
+  return b.type === "table" && !("structured" in b) && !b.caption && !b.highlight && b.columns.length === 2 && b.columns.every((name) => !name.trim()) && b.rows.length <= MAX_FACTS;
+}
 
 // src/core/overlays.ts
 var seq = 0;
@@ -2349,7 +2435,7 @@ function isTopLayer(id) {
 }
 
 // src/blocks/chart/ChartDetail.tsx
-import { jsx as jsx7, jsxs as jsxs4 } from "react/jsx-runtime";
+import { jsx as jsx8, jsxs as jsxs4 } from "react/jsx-runtime";
 var KIND_WORDS = {
   line: "Point",
   bar: "Column",
@@ -2377,8 +2463,10 @@ var STOPS = 'a[href], button:not([disabled]), input:not([disabled]), select:not(
 function ChartDetail({ detail, onClose, info, ask }) {
   const close = useRef3(null);
   const dialog = useRef3(null);
-  const draw = useContext4(DrawBlocks);
-  const { fill } = useContext4(BlockActions);
+  const draw = useContext5(DrawBlocks);
+  const caps = useContext5(HostCapsContext);
+  const shown = useMemo2(() => info ? showable(info, caps) : void 0, [info, caps]);
+  const { fill } = useContext5(BlockActions);
   const layer = useRef3(0);
   useEffect2(() => {
     const id = pushLayer();
@@ -2415,7 +2503,7 @@ function ChartDetail({ detail, onClose, info, ask }) {
       "aria-label": `Chart details: ${detail.datum}`,
       onClick: (e) => e.target === e.currentTarget && onClose(),
       children: [
-        /* @__PURE__ */ jsx7("button", { ref: close, type: "button", className: "hb-overlay-close", "aria-label": "Close chart details", onClick: onClose, children: /* @__PURE__ */ jsx7(
+        /* @__PURE__ */ jsx8("button", { ref: close, type: "button", className: "hb-overlay-close", "aria-label": "Close chart details", onClick: onClose, children: /* @__PURE__ */ jsx8(
           "svg",
           {
             width: "16",
@@ -2426,7 +2514,7 @@ function ChartDetail({ detail, onClose, info, ask }) {
             strokeWidth: "2",
             strokeLinecap: "round",
             "aria-hidden": "true",
-            children: /* @__PURE__ */ jsx7("path", { d: "M6 6l12 12M18 6L6 18" })
+            children: /* @__PURE__ */ jsx8("path", { d: "M6 6l12 12M18 6L6 18" })
           }
         ) }),
         /* @__PURE__ */ jsxs4("div", { className: "hb-chart-detail-card", children: [
@@ -2434,19 +2522,22 @@ function ChartDetail({ detail, onClose, info, ask }) {
             detail.kind,
             detail.chartTitle ? ` \xB7 ${detail.chartTitle}` : ""
           ] }),
-          /* @__PURE__ */ jsx7("div", { className: "hb-chart-detail-title", children: detail.datum }),
+          /* @__PURE__ */ jsx8("div", { className: "hb-chart-detail-title", children: detail.datum }),
           detail.rows.map((row, k) => /* @__PURE__ */ jsxs4("div", { className: "hb-detail-row", children: [
-            /* @__PURE__ */ jsx7("i", { style: { background: row.colour } }),
-            /* @__PURE__ */ jsx7("span", { className: "hb-detail-name", children: row.name }),
-            /* @__PURE__ */ jsx7("b", { className: "hb-detail-value", children: row.value })
+            /* @__PURE__ */ jsx8("i", { style: { background: row.colour } }),
+            /* @__PURE__ */ jsx8("span", { className: "hb-detail-name", children: row.name }),
+            /* @__PURE__ */ jsx8("b", { className: "hb-detail-value", children: row.value })
           ] }, k)),
-          detail.note && /* @__PURE__ */ jsx7("div", { className: "hb-detail-note", children: detail.note }),
-          info && draw && /* @__PURE__ */ jsx7("div", { className: "hb-chart-detail-info", children: /* @__PURE__ */ jsx7(InInfo.Provider, { value: true, children: draw(info) }) }),
-          ask && /* @__PURE__ */ jsx7("button", { type: "button", className: "hb-pill hb-chart-detail-ask", onClick: () => {
+          detail.note && /* @__PURE__ */ jsx8("div", { className: "hb-detail-note", children: detail.note }),
+          shown && draw && (shown.blocks.length > 0 || shown.captions.length > 0) && /* @__PURE__ */ jsx8("div", { className: "hb-chart-detail-info", children: /* @__PURE__ */ jsx8(BoardAlign, { children: /* @__PURE__ */ jsxs4(InInfo.Provider, { value: true, children: [
+            shown.captions.length > 0 && /* @__PURE__ */ jsx8("p", { className: "hb-info-captions", children: shown.captions.join(" \xB7 ") }),
+            draw(shown.blocks)
+          ] }) }) }),
+          ask && /* @__PURE__ */ jsx8("button", { type: "button", className: "hb-pill hb-chart-detail-ask", onClick: () => {
             fill(ask);
             onClose();
           }, children: "Ask about this point" }),
-          detail.source && /* @__PURE__ */ jsx7("div", { className: "hb-detail-source", children: detail.source })
+          detail.source && /* @__PURE__ */ jsx8("div", { className: "hb-detail-source", children: detail.source })
         ] })
       ]
     }
@@ -2454,21 +2545,21 @@ function ChartDetail({ detail, onClose, info, ask }) {
 }
 
 // src/blocks/chart/Legend.tsx
-import { jsx as jsx8, jsxs as jsxs5 } from "react/jsx-runtime";
+import { jsx as jsx9, jsxs as jsxs5 } from "react/jsx-runtime";
 function ChartLegend({ series, at: at2, unit }) {
-  return /* @__PURE__ */ jsx8("div", { className: "hb-legend", children: series.map((s, k) => {
+  return /* @__PURE__ */ jsx9("div", { className: "hb-legend", children: series.map((s, k) => {
     const value = at2 === void 0 ? null : s.data[at2] ?? null;
     return /* @__PURE__ */ jsxs5("span", { className: "hb-legend-item", children: [
-      /* @__PURE__ */ jsx8("i", { className: "hb-legend-dot", style: { background: partColour(k) } }),
+      /* @__PURE__ */ jsx9("i", { className: "hb-legend-dot", style: { background: partColour(k) } }),
       seriesName(series, k),
-      value !== null && /* @__PURE__ */ jsx8("span", { className: "hb-legend-value", children: fmt(value, s.unit ?? unit) }),
-      s.right && /* @__PURE__ */ jsx8("span", { className: "hb-legend-note", children: "(right scale)" })
+      value !== null && /* @__PURE__ */ jsx9("span", { className: "hb-legend-value", children: fmt(value, s.unit ?? unit) }),
+      s.right && /* @__PURE__ */ jsx9("span", { className: "hb-legend-note", children: "(right scale)" })
     ] }, k);
   }) });
 }
 
 // src/blocks/chart/LineMarks.tsx
-import { jsx as jsx9, jsxs as jsxs6 } from "react/jsx-runtime";
+import { jsx as jsx10, jsxs as jsxs6 } from "react/jsx-runtime";
 function LineMarks({ spec, layout, gid, hover }) {
   const { xAt, yAt, left, right, top, base } = layout;
   const one = spec.series.length === 1;
@@ -2476,16 +2567,16 @@ function LineMarks({ spec, layout, gid, hover }) {
   const zero = yAt(0);
   const showZero = !one && zero > top && zero < base;
   return /* @__PURE__ */ jsxs6("g", { children: [
-    layout.ticks.length ? /* @__PURE__ */ jsx9(Gridlines, { spec, layout }) : /* @__PURE__ */ jsx9("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
-    showZero && /* @__PURE__ */ jsx9("line", { x1: left, x2: right, y1: zero, y2: zero, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
-    start !== null && /* @__PURE__ */ jsx9(StartMark, { spec, layout, gid, start }),
+    layout.ticks.length ? /* @__PURE__ */ jsx10(Gridlines, { spec, layout }) : /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
+    showZero && /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: zero, y2: zero, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
+    start !== null && /* @__PURE__ */ jsx10(StartMark, { spec, layout, gid, start }),
     spec.series.map((s, k) => {
       const runs = lineRuns(slotsOf(s.data, layout));
       if (!runs.length) return null;
       const stroke = start !== null ? `url(#change-${gid})` : partColour(k);
       const end = seriesEnds(s.data).last;
       return /* @__PURE__ */ jsxs6("g", { children: [
-        runs.filter((r) => r.pts.length > 1).map((r, j) => /* @__PURE__ */ jsx9(
+        runs.filter((r) => r.pts.length > 1).map((r, j) => /* @__PURE__ */ jsx10(
           "path",
           {
             d: linePath(r.pts, spec.stepped),
@@ -2501,27 +2592,27 @@ function LineMarks({ spec, layout, gid, hover }) {
           },
           j
         )),
-        runs.filter((r) => r.pts.length === 1 && r.from !== end).map((r, j) => /* @__PURE__ */ jsx9("circle", { cx: r.pts[0][0], cy: r.pts[0][1], r: "2.5", fill: stroke, className: "hb-chart-dot" }, j))
+        runs.filter((r) => r.pts.length === 1 && r.from !== end).map((r, j) => /* @__PURE__ */ jsx10("circle", { cx: r.pts[0][0], cy: r.pts[0][1], r: "2.5", fill: stroke, className: "hb-chart-dot" }, j))
       ] }, k);
     }),
     layout.ends.map((e) => /* @__PURE__ */ jsxs6("g", { children: [
-      /* @__PURE__ */ jsx9("circle", { cx: xAt(e.at), cy: e.dotY, r: "3.5", fill: e.dot, className: "hb-chart-dot" }),
-      /* @__PURE__ */ jsx9("text", { x: xAt(e.at) + 8, y: e.y + 4, className: "hb-chart-end", style: { fill: e.ink }, children: e.text })
+      /* @__PURE__ */ jsx10("circle", { cx: xAt(e.at), cy: e.dotY, r: "3.5", fill: e.dot, className: "hb-chart-dot" }),
+      /* @__PURE__ */ jsx10("text", { x: xAt(e.at) + 8, y: e.y + 4, className: "hb-chart-end", style: { fill: e.ink }, children: e.text })
     ] }, e.series)),
     hover !== null && /* @__PURE__ */ jsxs6("g", { children: [
-      /* @__PURE__ */ jsx9(Crosshair, { layout, at: hover }),
+      /* @__PURE__ */ jsx10(Crosshair, { layout, at: hover }),
       spec.series.map((s, k) => {
         const v = s.data[hover] ?? null;
-        return v === null ? null : /* @__PURE__ */ jsx9("circle", { cx: xAt(hover), cy: yAt(v), r: "4", fill: valueColour(spec, k, v), className: "hb-chart-dot" }, k);
+        return v === null ? null : /* @__PURE__ */ jsx10("circle", { cx: xAt(hover), cy: yAt(v), r: "4", fill: valueColour(spec, k, v), className: "hb-chart-dot" }, k);
       })
     ] })
   ] });
 }
 function Gridlines({ spec, layout }) {
   const { left, right, yAt } = layout;
-  return /* @__PURE__ */ jsx9("g", { children: layout.ticks.map((t) => /* @__PURE__ */ jsxs6("g", { children: [
-    /* @__PURE__ */ jsx9("line", { x1: left, x2: right, y1: yAt(t), y2: yAt(t), className: "hb-chart-rule" }),
-    /* @__PURE__ */ jsx9("text", { x: left - TICK_GAP, y: yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
+  return /* @__PURE__ */ jsx10("g", { children: layout.ticks.map((t) => /* @__PURE__ */ jsxs6("g", { children: [
+    /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: yAt(t), y2: yAt(t), className: "hb-chart-rule" }),
+    /* @__PURE__ */ jsx10("text", { x: left - TICK_GAP, y: yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
   ] }, t)) });
 }
 function pointsOf(data, { xAt, yAt }) {
@@ -2537,30 +2628,30 @@ function StartMark({ spec, layout, gid, start }) {
   const label2 = `Start ${fmt(start, spec.series[0].unit ?? spec.unit)}`;
   const labelY = startLabelY(pointsOf(spec.series[0].data, layout), left, left + 2 + textWidth(label2), y, base);
   return /* @__PURE__ */ jsxs6("g", { children: [
-    /* @__PURE__ */ jsx9("defs", { children: /* @__PURE__ */ jsxs6("linearGradient", { id: `change-${gid}`, gradientUnits: "userSpaceOnUse", x1: "0", x2: "0", y1: top, y2: base, children: [
-      /* @__PURE__ */ jsx9("stop", { offset: at2, style: { stopColor: "var(--hb-good)" } }),
-      /* @__PURE__ */ jsx9("stop", { offset: at2, style: { stopColor: "var(--hb-warn)" } })
+    /* @__PURE__ */ jsx10("defs", { children: /* @__PURE__ */ jsxs6("linearGradient", { id: `change-${gid}`, gradientUnits: "userSpaceOnUse", x1: "0", x2: "0", y1: top, y2: base, children: [
+      /* @__PURE__ */ jsx10("stop", { offset: at2, style: { stopColor: "var(--hb-good)" } }),
+      /* @__PURE__ */ jsx10("stop", { offset: at2, style: { stopColor: "var(--hb-warn)" } })
     ] }) }),
-    /* @__PURE__ */ jsx9("line", { x1: left, x2: right, y1: y, y2: y, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
-    /* @__PURE__ */ jsx9("text", { x: left + 2, y: labelY, className: "hb-chart-axis hb-chart-halo", children: label2 })
+    /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: y, y2: y, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
+    /* @__PURE__ */ jsx10("text", { x: left + 2, y: labelY, className: "hb-chart-axis hb-chart-halo", children: label2 })
   ] });
 }
 function Crosshair({ layout, at: at2 }) {
   const x = layout.xAt(at2);
-  return /* @__PURE__ */ jsx9("line", { x1: x, x2: x, y1: layout.top, y2: layout.base, className: "hb-chart-rule-strong" });
+  return /* @__PURE__ */ jsx10("line", { x1: x, x2: x, y1: layout.top, y2: layout.base, className: "hb-chart-rule-strong" });
 }
 
 // src/blocks/chart/ColumnMarks.tsx
-import { jsx as jsx10, jsxs as jsxs7 } from "react/jsx-runtime";
+import { jsx as jsx11, jsxs as jsxs7 } from "react/jsx-runtime";
 var SERIES_GAP = 2;
 var shade = (hover, i) => hover === null || hover === i ? 1 : 0.55;
 function GapTick({ x, width, zero }) {
   const w = Math.min(4, width);
-  return /* @__PURE__ */ jsx10("rect", { x: x + (width - w) / 2, y: zero - 4, width: w, height: 8, rx: "1", className: "hb-chart-gap" });
+  return /* @__PURE__ */ jsx11("rect", { x: x + (width - w) / 2, y: zero - 4, width: w, height: 8, rx: "1", className: "hb-chart-gap" });
 }
 function Baseline({ layout }) {
   const y = layout.yAt(0);
-  return /* @__PURE__ */ jsx10("line", { x1: layout.left, x2: layout.right, y1: y, y2: y, className: "hb-chart-rule-strong" });
+  return /* @__PURE__ */ jsx11("line", { x1: layout.left, x2: layout.right, y1: y, y2: y, className: "hb-chart-rule-strong" });
 }
 function BarMarks({ spec, layout, hover }) {
   const { xAt, yAt, bar } = layout;
@@ -2571,21 +2662,21 @@ function BarMarks({ spec, layout, hover }) {
       const x = xAt(i) - bar * count2 / 2 + k * bar;
       const width = count2 > 1 ? bar - SERIES_GAP : bar;
       if (v === null) {
-        return /* @__PURE__ */ jsx10("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx10(GapTick, { x, width, zero }) }, `${k}-${i}`);
+        return /* @__PURE__ */ jsx11("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx11(GapTick, { x, width, zero }) }, `${k}-${i}`);
       }
       const end = yAt(v);
       return /* @__PURE__ */ jsxs7("g", { opacity: shade(hover, i), children: [
-        /* @__PURE__ */ jsx10("path", { d: barPath(x, width, zero, end), fill: partColour(k), className: "hb-chart-bar" }),
-        layout.valueLabels && /* @__PURE__ */ jsx10("text", { x: x + width / 2, y: v < 0 ? end + 14 : end - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, s.unit ?? spec.unit) })
+        /* @__PURE__ */ jsx11("path", { d: barPath(x, width, zero, end), fill: partColour(k), className: "hb-chart-bar" }),
+        layout.valueLabels && /* @__PURE__ */ jsx11("text", { x: x + width / 2, y: v < 0 ? end + 14 : end - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, s.unit ?? spec.unit) })
       ] }, `${k}-${i}`);
     })),
-    /* @__PURE__ */ jsx10(Baseline, { layout })
+    /* @__PURE__ */ jsx11(Baseline, { layout })
   ] });
 }
 function StackMarks({ bands, layout, hover }) {
   const { xAt, yAt, bar } = layout;
   return /* @__PURE__ */ jsxs7("g", { children: [
-    bands.map((partBands, k) => partBands.map((b, i) => b === null || b.from === b.to ? null : /* @__PURE__ */ jsx10(
+    bands.map((partBands, k) => partBands.map((b, i) => b === null || b.from === b.to ? null : /* @__PURE__ */ jsx11(
       "rect",
       {
         x: xAt(i) - bar / 2,
@@ -2598,15 +2689,15 @@ function StackMarks({ bands, layout, hover }) {
       },
       `${k}-${i}`
     ))),
-    /* @__PURE__ */ jsx10(Baseline, { layout })
+    /* @__PURE__ */ jsx11(Baseline, { layout })
   ] });
 }
 function ComboMarks({ spec, layout, hover }) {
   const { xAt, yAt, bar } = layout;
   const zero = yAt(0);
   return /* @__PURE__ */ jsxs7("g", { children: [
-    spec.series[0].data.map((v, i) => v === null ? /* @__PURE__ */ jsx10("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx10(GapTick, { x: xAt(i) - bar / 2, width: bar, zero }) }, i) : /* @__PURE__ */ jsx10("path", { d: barPath(xAt(i) - bar / 2, bar, zero, yAt(v)), fill: partColour(0), opacity: shade(hover, i), className: "hb-chart-bar" }, i)),
-    /* @__PURE__ */ jsx10(Baseline, { layout }),
+    spec.series[0].data.map((v, i) => v === null ? /* @__PURE__ */ jsx11("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx11(GapTick, { x: xAt(i) - bar / 2, width: bar, zero }) }, i) : /* @__PURE__ */ jsx11("path", { d: barPath(xAt(i) - bar / 2, bar, zero, yAt(v)), fill: partColour(0), opacity: shade(hover, i), className: "hb-chart-bar" }, i)),
+    /* @__PURE__ */ jsx11(Baseline, { layout }),
     spec.series.slice(1).map((s, j) => {
       const y = layout.yOf(s);
       const slots = s.data.map((v, i) => v === null ? null : [xAt(i), y(v)]);
@@ -2614,8 +2705,8 @@ function ComboMarks({ spec, layout, hover }) {
       if (!runs.length) return null;
       const colour = partColour(j + 1);
       return /* @__PURE__ */ jsxs7("g", { children: [
-        runs.filter((r) => r.pts.length > 1).map((r, x) => /* @__PURE__ */ jsx10("path", { d: linePath(r.pts, spec.stepped), fill: "none", stroke: colour, strokeWidth: "2.25", strokeLinejoin: "round", strokeLinecap: "round" }, x)),
-        runs.flatMap((r) => r.pts).map(([cx, cy], i) => /* @__PURE__ */ jsx10("circle", { cx, cy, r: "3.5", fill: colour, className: "hb-chart-dot" }, i))
+        runs.filter((r) => r.pts.length > 1).map((r, x) => /* @__PURE__ */ jsx11("path", { d: linePath(r.pts, spec.stepped), fill: "none", stroke: colour, strokeWidth: "2.25", strokeLinejoin: "round", strokeLinecap: "round" }, x)),
+        runs.flatMap((r) => r.pts).map(([cx, cy], i) => /* @__PURE__ */ jsx11("circle", { cx, cy, r: "3.5", fill: colour, className: "hb-chart-dot" }, i))
       ] }, j);
     })
   ] });
@@ -2627,7 +2718,7 @@ function HistogramMarks({ spec, layout, hover }) {
   const unit = spec.series[0].unit ?? spec.unit;
   return /* @__PURE__ */ jsxs7("g", { children: [
     spec.series[0].data.map((v, i) => v === null ? null : /* @__PURE__ */ jsxs7("g", { opacity: shade(hover, i), children: [
-      v !== 0 && /* @__PURE__ */ jsx10(
+      v !== 0 && /* @__PURE__ */ jsx11(
         "rect",
         {
           x: xAt(i) - width / 2,
@@ -2639,21 +2730,21 @@ function HistogramMarks({ spec, layout, hover }) {
           className: "hb-chart-bar"
         }
       ),
-      layout.valueLabels && /* @__PURE__ */ jsx10("text", { x: xAt(i), y: yAt(v) - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, unit) })
+      layout.valueLabels && /* @__PURE__ */ jsx11("text", { x: xAt(i), y: yAt(v) - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, unit) })
     ] }, i)),
-    /* @__PURE__ */ jsx10(Baseline, { layout })
+    /* @__PURE__ */ jsx11(Baseline, { layout })
   ] });
 }
 function RangeMarks({ spec, layout, hover }) {
   const { xAt, yAt, bar, left, right, base } = layout;
   return /* @__PURE__ */ jsxs7("g", { children: [
-    /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
+    /* @__PURE__ */ jsx11("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
     (spec.series[0].span ?? []).map((w, i) => {
       if (!w || w.low === null && w.high === null && w.now === null) return null;
       const cx = xAt(i);
       const low = w.low, high = w.high;
       return /* @__PURE__ */ jsxs7("g", { opacity: shade(hover, i), children: [
-        low !== null && high !== null && /* @__PURE__ */ jsx10(
+        low !== null && high !== null && /* @__PURE__ */ jsx11(
           "rect",
           {
             x: cx - bar / 2,
@@ -2665,35 +2756,35 @@ function RangeMarks({ spec, layout, hover }) {
             className: "hb-chart-band"
           }
         ),
-        w.now !== null && /* @__PURE__ */ jsx10("circle", { cx, cy: yAt(w.now), r: "4", fill: partColour(0), className: "hb-chart-dot" })
+        w.now !== null && /* @__PURE__ */ jsx11("circle", { cx, cy: yAt(w.now), r: "4", fill: partColour(0), className: "hb-chart-dot" })
       ] }, i);
     })
   ] });
 }
 
 // src/blocks/chart/AreaMarks.tsx
-import { jsx as jsx11, jsxs as jsxs8 } from "react/jsx-runtime";
+import { jsx as jsx12, jsxs as jsxs8 } from "react/jsx-runtime";
 function AreaMarks({ bands, layout }) {
   return /* @__PURE__ */ jsxs8("g", { children: [
-    /* @__PURE__ */ jsx11("line", { x1: layout.left, x2: layout.right, y1: layout.base, y2: layout.base, className: "hb-chart-rule" }),
-    bands.map((partBands, k) => /* @__PURE__ */ jsx11(Area, { bands: partBands, layout, colour: partColour(k) }, k))
+    /* @__PURE__ */ jsx12("line", { x1: layout.left, x2: layout.right, y1: layout.base, y2: layout.base, className: "hb-chart-rule" }),
+    bands.map((partBands, k) => /* @__PURE__ */ jsx12(Area, { bands: partBands, layout, colour: partColour(k) }, k))
   ] });
 }
 function Area({ bands, layout, colour }) {
   const tops = bands.map((b, i) => b === null ? null : [layout.xAt(i), layout.yAt(b.to)]);
-  return /* @__PURE__ */ jsx11("g", { children: lineRuns(tops).filter((run) => run.pts.length > 1).map((run, j) => {
+  return /* @__PURE__ */ jsx12("g", { children: lineRuns(tops).filter((run) => run.pts.length > 1).map((run, j) => {
     const bottoms = run.pts.map((_, k) => layout.yAt(bands[run.from + k].from));
     const backAlongBottom = linePath(run.pts.map(([x], k) => [x, bottoms[k]]).reverse()).replace(/^M/, "L");
     const topEdge = linePath(run.pts);
     return /* @__PURE__ */ jsxs8("g", { children: [
-      /* @__PURE__ */ jsx11("path", { d: `${topEdge} ${backAlongBottom} Z`, fill: colour, fillOpacity: ".3" }),
-      /* @__PURE__ */ jsx11("path", { d: topEdge, fill: "none", stroke: colour, strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" })
+      /* @__PURE__ */ jsx12("path", { d: `${topEdge} ${backAlongBottom} Z`, fill: colour, fillOpacity: ".3" }),
+      /* @__PURE__ */ jsx12("path", { d: topEdge, fill: "none", stroke: colour, strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" })
     ] }, j);
   }) });
 }
 
 // src/blocks/chart/HBarChart.tsx
-import { Fragment as Fragment3, useContext as useContext6, useRef as useRef4, useState as useState6 } from "react";
+import { Fragment as Fragment3, useContext as useContext7, useRef as useRef4, useState as useState6 } from "react";
 
 // src/blocks/chart/hbarLayout.ts
 function hbarSpan(spec) {
@@ -2709,25 +2800,25 @@ function hbarBarOf(v, span, zeroAt) {
 }
 
 // src/blocks/chart/PointDetail.tsx
-import { createContext as createContext5, useContext as useContext5 } from "react";
-import { jsx as jsx12 } from "react/jsx-runtime";
-var PointInfo = createContext5(void 0);
+import { createContext as createContext6, useContext as useContext6 } from "react";
+import { jsx as jsx13 } from "react/jsx-runtime";
+var PointInfo = createContext6(void 0);
 var askAbout = (datum, chartTitle) => `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
 function PointDetail({ detail, onClose }) {
-  const pointInfo = useContext5(PointInfo);
+  const pointInfo = useContext6(PointInfo);
   const key = detail.x;
   const info = pointInfo && key !== void 0 && Object.hasOwn(pointInfo, key) ? pointInfo[key] : void 0;
   const ask = pointInfo && key !== void 0 && !info ? askAbout(detail.datum, detail.chartTitle) : void 0;
-  return /* @__PURE__ */ jsx12(ChartDetail, { detail, onClose, info, ask });
+  return /* @__PURE__ */ jsx13(ChartDetail, { detail, onClose, info, ask });
 }
 
 // src/blocks/chart/HBarChart.tsx
-import { Fragment as Fragment4, jsx as jsx13, jsxs as jsxs9 } from "react/jsx-runtime";
+import { Fragment as Fragment4, jsx as jsx14, jsxs as jsxs9 } from "react/jsx-runtime";
 function HBarChart({ spec }) {
   const [tip, setTip] = useState6(null);
   const [picked, setPicked] = useState6(null);
   const [drill, setDrill] = useState6(null);
-  const inInfo = useContext6(InInfo);
+  const inInfo = useContext7(InInfo);
   const box = useRef4(null);
   const grid = useRef4(null);
   const tracks = useRef4([]);
@@ -2787,10 +2878,10 @@ function HBarChart({ spec }) {
   const rowEvents = (i) => ({ onPointerEnter: () => pickKeep(i), onPointerDown: () => pickKeep(i), onClick: () => open(i) });
   return /* @__PURE__ */ jsxs9(Fragment4, { children: [
     /* @__PURE__ */ jsxs9("figure", { className: "hb-card hb-chart", children: [
-      /* @__PURE__ */ jsx13("figcaption", { className: "hb-chart-title", children: spec.title ?? spec.series[0].name ?? "Chart" }),
-      !single && /* @__PURE__ */ jsx13(ChartLegend, { series: spec.series }),
+      /* @__PURE__ */ jsx14("figcaption", { className: "hb-chart-title", children: spec.title ?? spec.series[0].name ?? "Chart" }),
+      !single && /* @__PURE__ */ jsx14(ChartLegend, { series: spec.series }),
       /* @__PURE__ */ jsxs9("div", { ref: box, className: "hb-hbar-box", children: [
-        /* @__PURE__ */ jsx13(
+        /* @__PURE__ */ jsx14(
           "div",
           {
             ref: grid,
@@ -2801,15 +2892,15 @@ function HBarChart({ spec }) {
             ...pickKeys(spec.x.length, picked, pickKeep, true, () => picked !== null && open(picked)),
             onPointerLeave: () => pickKeep(null),
             children: spec.x.map((label2, i) => /* @__PURE__ */ jsxs9(Fragment3, { children: [
-              /* @__PURE__ */ jsx13("div", { className: "hb-hbar-label", ...rowEvents(i), children: label2 }),
-              /* @__PURE__ */ jsx13("div", { className: "hb-hbar-tracks", ref: (el) => {
+              /* @__PURE__ */ jsx14("div", { className: "hb-hbar-label", ...rowEvents(i), children: label2 }),
+              /* @__PURE__ */ jsx14("div", { className: "hb-hbar-tracks", ref: (el) => {
                 tracks.current[i] = el;
               }, ...rowEvents(i), children: spec.series.map((s, k) => {
                 const v = s.data[i] ?? null;
                 const bar = v === null ? null : barOf(v);
                 return /* @__PURE__ */ jsxs9("div", { className: "hb-hbar-track", children: [
-                  signed2 && /* @__PURE__ */ jsx13("div", { className: "hb-hbar-zero", style: { left: `${zeroAt}%` } }),
-                  v !== null && bar && /* @__PURE__ */ jsx13("div", { className: "hb-hbar-bar", style: {
+                  signed2 && /* @__PURE__ */ jsx14("div", { className: "hb-hbar-zero", style: { left: `${zeroAt}%` } }),
+                  v !== null && bar && /* @__PURE__ */ jsx14("div", { className: "hb-hbar-bar", style: {
                     left: `${bar.left}%`,
                     width: `${bar.width}%`,
                     background: colourOf3(k, v),
@@ -2817,21 +2908,21 @@ function HBarChart({ spec }) {
                   } })
                 ] }, k);
               }) }),
-              /* @__PURE__ */ jsx13("div", { className: "hb-hbar-values", ...rowEvents(i), children: spec.series.map((s, k) => {
+              /* @__PURE__ */ jsx14("div", { className: "hb-hbar-values", ...rowEvents(i), children: spec.series.map((s, k) => {
                 const v = s.data[i] ?? null;
                 const tone4 = single && signed2 && v !== null ? v >= 0 ? " hb-hbar-up" : " hb-hbar-down" : "";
-                return /* @__PURE__ */ jsx13("span", { className: `hb-hbar-value${tone4}`, children: v === null ? "\u2013" : fmt(v, unitOf3(k)) }, k);
+                return /* @__PURE__ */ jsx14("span", { className: `hb-hbar-value${tone4}`, children: v === null ? "\u2013" : fmt(v, unitOf3(k)) }, k);
               }) })
             ] }, i))
           }
         ),
-        /* @__PURE__ */ jsx13(ChartTip, { tip })
+        /* @__PURE__ */ jsx14(ChartTip, { tip })
       ] }),
-      spec.xLabel && /* @__PURE__ */ jsx13("div", { className: "hb-chart-axis-note", children: spec.xLabel }),
-      spec.caveat && /* @__PURE__ */ jsx13("div", { className: "hb-chart-caveat", children: spec.caveat }),
-      spec.source && /* @__PURE__ */ jsx13("div", { className: "hb-chart-source", children: spec.source })
+      spec.xLabel && /* @__PURE__ */ jsx14("div", { className: "hb-chart-axis-note", children: spec.xLabel }),
+      spec.caveat && /* @__PURE__ */ jsx14("div", { className: "hb-chart-caveat", children: spec.caveat }),
+      spec.source && /* @__PURE__ */ jsx14("div", { className: "hb-chart-source", children: spec.source })
     ] }),
-    drill && /* @__PURE__ */ jsx13(PointDetail, { detail: drill.detail, onClose: close })
+    drill && /* @__PURE__ */ jsx14(PointDetail, { detail: drill.detail, onClose: close })
   ] });
 }
 
@@ -3246,17 +3337,17 @@ function treemapLayout(spec, W) {
 }
 
 // src/blocks/chart/StatFrame.tsx
-import { useContext as useContext7, useMemo as useMemo2, useRef as useRef5, useState as useState7 } from "react";
-import { Fragment as Fragment5, jsx as jsx14, jsxs as jsxs10 } from "react/jsx-runtime";
+import { useContext as useContext8, useMemo as useMemo3, useRef as useRef5, useState as useState7 } from "react";
+import { Fragment as Fragment5, jsx as jsx15, jsxs as jsxs10 } from "react/jsx-runtime";
 function useStatFrame(spec, build) {
   const plot = useRef5(null);
   const svg = useRef5(null);
   const width = useWidth(plot);
   const [hover, setHover] = useState7(null);
   const [drill, setDrill] = useState7(null);
-  const inInfo = useContext7(InInfo);
+  const inInfo = useContext8(InInfo);
   const down = useRef5(null);
-  const p = useMemo2(() => build(width), [spec, width]);
+  const p = useMemo3(() => build(width), [spec, width]);
   const at2 = (e) => {
     const r = svg.current?.getBoundingClientRect();
     if (!r || !r.width || !r.height) return null;
@@ -3307,9 +3398,9 @@ function useStatFrame(spec, build) {
 function StatFigure({ spec, fallback, frame, height, label: label2, children, legend, note }) {
   return /* @__PURE__ */ jsxs10(Fragment5, { children: [
     /* @__PURE__ */ jsxs10("figure", { className: `hb-card hb-chart hb-stat hb-stat-${spec.type}`, children: [
-      /* @__PURE__ */ jsx14("figcaption", { className: "hb-chart-head", children: /* @__PURE__ */ jsx14("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0]?.name ?? fallback }) }),
+      /* @__PURE__ */ jsx15("figcaption", { className: "hb-chart-head", children: /* @__PURE__ */ jsx15("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0]?.name ?? fallback }) }),
       /* @__PURE__ */ jsxs10("div", { ref: frame.plot, className: "hb-chart-plot", children: [
-        /* @__PURE__ */ jsx14(
+        /* @__PURE__ */ jsx15(
           "svg",
           {
             ...frame.svgProps,
@@ -3322,20 +3413,20 @@ function StatFigure({ spec, fallback, frame, height, label: label2, children, le
             children
           }
         ),
-        /* @__PURE__ */ jsx14(ChartTip, { tip: frame.tip })
+        /* @__PURE__ */ jsx15(ChartTip, { tip: frame.tip })
       ] }),
       legend,
       note,
-      spec.caveat && /* @__PURE__ */ jsx14("div", { className: "hb-chart-caveat", children: spec.caveat }),
-      spec.source && /* @__PURE__ */ jsx14("div", { className: "hb-chart-source", children: spec.source })
+      spec.caveat && /* @__PURE__ */ jsx15("div", { className: "hb-chart-caveat", children: spec.caveat }),
+      spec.source && /* @__PURE__ */ jsx15("div", { className: "hb-chart-source", children: spec.source })
     ] }),
-    frame.drill && /* @__PURE__ */ jsx14(PointDetail, { detail: frame.drill, onClose: frame.close })
+    frame.drill && /* @__PURE__ */ jsx15(PointDetail, { detail: frame.drill, onClose: frame.close })
   ] });
 }
 var dim = (hover, i) => hover === null || hover === i ? 1 : 0.55;
 
 // src/blocks/chart/Gauge.tsx
-import { jsx as jsx15, jsxs as jsxs11 } from "react/jsx-runtime";
+import { jsx as jsx16, jsxs as jsxs11 } from "react/jsx-runtime";
 function Gauge({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const g2 = gaugeLayout(spec, W);
@@ -3371,10 +3462,10 @@ function Gauge({ spec }) {
   });
   const g = frame.m;
   const [targetA, targetB] = g.target === void 0 ? [null, null] : [g.pt(g.t(g.target), g.R - g.sw / 2 - 3), g.pt(g.t(g.target), g.R + g.sw / 2 + 3)];
-  return /* @__PURE__ */ jsx15(StatFigure, { spec, fallback: "Gauge", frame, height: g.H, label: label(spec, g.value, g.min, g.max, g.target), children: /* @__PURE__ */ jsxs11("g", { "aria-hidden": "true", children: [
-    /* @__PURE__ */ jsx15("path", { className: "hb-gauge-track", d: g.arc(0, 1), stroke: "var(--hb-line)", fill: "none", strokeWidth: g.sw, strokeLinecap: "round" }),
-    g.bands.map((b, i) => /* @__PURE__ */ jsx15("path", { className: "hb-gauge-band", d: g.arc(b.from, b.to), stroke: b.tone, strokeOpacity: 0.3, fill: "none", strokeWidth: g.sw }, i)),
-    g.value !== null && g.t(g.value) > 0 && /* @__PURE__ */ jsx15(
+  return /* @__PURE__ */ jsx16(StatFigure, { spec, fallback: "Gauge", frame, height: g.H, label: label(spec, g.value, g.min, g.max, g.target), children: /* @__PURE__ */ jsxs11("g", { "aria-hidden": "true", children: [
+    /* @__PURE__ */ jsx16("path", { className: "hb-gauge-track", d: g.arc(0, 1), stroke: "var(--hb-line)", fill: "none", strokeWidth: g.sw, strokeLinecap: "round" }),
+    g.bands.map((b, i) => /* @__PURE__ */ jsx16("path", { className: "hb-gauge-band", d: g.arc(b.from, b.to), stroke: b.tone, strokeOpacity: 0.3, fill: "none", strokeWidth: g.sw }, i)),
+    g.value !== null && g.t(g.value) > 0 && /* @__PURE__ */ jsx16(
       "path",
       {
         className: "hb-gauge-value",
@@ -3386,7 +3477,7 @@ function Gauge({ spec }) {
         opacity: frame.hover === 0 || frame.hover === null ? 1 : 0.7
       }
     ),
-    targetA && targetB && /* @__PURE__ */ jsx15(
+    targetA && targetB && /* @__PURE__ */ jsx16(
       "line",
       {
         className: "hb-gauge-target",
@@ -3399,13 +3490,13 @@ function Gauge({ spec }) {
         strokeLinecap: "round"
       }
     ),
-    /* @__PURE__ */ jsx15("text", { className: "hb-gauge-big", x: g.cx, y: g.cy - 4, textAnchor: "middle", style: { fontSize: g.bigSize }, children: g.value === null ? "\u2013" : fmt(g.value, spec.unit) }),
+    /* @__PURE__ */ jsx16("text", { className: "hb-gauge-big", x: g.cx, y: g.cy - 4, textAnchor: "middle", style: { fontSize: g.bigSize }, children: g.value === null ? "\u2013" : fmt(g.value, spec.unit) }),
     g.target !== void 0 && /* @__PURE__ */ jsxs11("text", { className: "hb-gauge-sub", x: g.cx, y: g.cy + 14, textAnchor: "middle", children: [
       "target ",
       fmt(g.target, spec.unit)
     ] }),
-    /* @__PURE__ */ jsx15("text", { className: "hb-gauge-min hb-chart-axis", x: g.minLabel.x, y: g.minLabel.y, textAnchor: g.minLabel.anchor, children: g.minLabel.text }),
-    /* @__PURE__ */ jsx15("text", { className: "hb-gauge-max hb-chart-axis", x: g.maxLabel.x, y: g.maxLabel.y, textAnchor: g.maxLabel.anchor, children: g.maxLabel.text })
+    /* @__PURE__ */ jsx16("text", { className: "hb-gauge-min hb-chart-axis", x: g.minLabel.x, y: g.minLabel.y, textAnchor: g.minLabel.anchor, children: g.minLabel.text }),
+    /* @__PURE__ */ jsx16("text", { className: "hb-gauge-max hb-chart-axis", x: g.maxLabel.x, y: g.maxLabel.y, textAnchor: g.maxLabel.anchor, children: g.maxLabel.text })
   ] }) });
 }
 function label(spec, value, min, max, target) {
@@ -3414,7 +3505,7 @@ function label(spec, value, min, max, target) {
 }
 
 // src/blocks/chart/Bullet.tsx
-import { jsx as jsx16, jsxs as jsxs12 } from "react/jsx-runtime";
+import { jsx as jsx17, jsxs as jsxs12 } from "react/jsx-runtime";
 function Bullet({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const b2 = bulletLayout(spec, W);
@@ -3439,7 +3530,7 @@ function Bullet({ spec }) {
     };
   });
   const b = frame.m;
-  return /* @__PURE__ */ jsx16(
+  return /* @__PURE__ */ jsx17(
     StatFigure,
     {
       spec,
@@ -3449,13 +3540,13 @@ function Bullet({ spec }) {
       label: `${spec.title ?? "Bullet"}: ${b.rows.map((r) => `${r.label} ${r.valueText}`).join(", ")}`,
       children: /* @__PURE__ */ jsxs12("g", { "aria-hidden": "true", children: [
         b.ticks.map((t, k) => /* @__PURE__ */ jsxs12("g", { children: [
-          /* @__PURE__ */ jsx16("line", { x1: t.x, x2: t.x, y1: 4, y2: b.axisY - 8, className: "hb-chart-rule" }),
-          /* @__PURE__ */ jsx16("text", { x: t.x, y: b.axisY + 6, textAnchor: "middle", className: "hb-chart-tick", children: t.text })
+          /* @__PURE__ */ jsx17("line", { x1: t.x, x2: t.x, y1: 4, y2: b.axisY - 8, className: "hb-chart-rule" }),
+          /* @__PURE__ */ jsx17("text", { x: t.x, y: b.axisY + 6, textAnchor: "middle", className: "hb-chart-tick", children: t.text })
         ] }, k)),
         b.rows.map((r, i) => /* @__PURE__ */ jsxs12("g", { opacity: dim(frame.hover, i), children: [
-          /* @__PURE__ */ jsx16("text", { className: "hb-chart-axis hb-bullet-label", x: 0, y: r.y + 18, children: r.text }),
-          /* @__PURE__ */ jsx16("rect", { className: "hb-bullet-track", x: b.x0, y: r.y + 6, width: b.x1 - b.x0, height: 18, rx: 3, fill: "var(--hb-well)" }),
-          b.bands.map((band, k) => /* @__PURE__ */ jsx16(
+          /* @__PURE__ */ jsx17("text", { className: "hb-chart-axis hb-bullet-label", x: 0, y: r.y + 18, children: r.text }),
+          /* @__PURE__ */ jsx17("rect", { className: "hb-bullet-track", x: b.x0, y: r.y + 6, width: b.x1 - b.x0, height: 18, rx: 3, fill: "var(--hb-well)" }),
+          b.bands.map((band, k) => /* @__PURE__ */ jsx17(
             "rect",
             {
               className: "hb-bullet-band",
@@ -3468,7 +3559,7 @@ function Bullet({ spec }) {
             },
             k
           )),
-          r.value !== null && /* @__PURE__ */ jsx16(
+          r.value !== null && /* @__PURE__ */ jsx17(
             "rect",
             {
               className: "hb-bullet-value",
@@ -3480,8 +3571,8 @@ function Bullet({ spec }) {
               fill: r.hit ? "var(--hb-good)" : "var(--hb-accent)"
             }
           ),
-          r.targetX !== null && /* @__PURE__ */ jsx16("line", { className: "hb-bullet-target", x1: r.targetX, x2: r.targetX, y1: r.y + 3, y2: r.y + 27, stroke: "var(--hb-ink)", strokeWidth: 3, strokeLinecap: "round" }),
-          /* @__PURE__ */ jsx16("text", { className: "hb-chart-value hb-bullet-num", x: b.W, y: r.y + 19, textAnchor: "end", children: r.valueText })
+          r.targetX !== null && /* @__PURE__ */ jsx17("line", { className: "hb-bullet-target", x1: r.targetX, x2: r.targetX, y1: r.y + 3, y2: r.y + 27, stroke: "var(--hb-ink)", strokeWidth: 3, strokeLinecap: "round" }),
+          /* @__PURE__ */ jsx17("text", { className: "hb-chart-value hb-bullet-num", x: b.W, y: r.y + 19, textAnchor: "end", children: r.valueText })
         ] }, i))
       ] })
     }
@@ -3489,7 +3580,7 @@ function Bullet({ spec }) {
 }
 
 // src/blocks/chart/Funnel.tsx
-import { jsx as jsx17, jsxs as jsxs13 } from "react/jsx-runtime";
+import { jsx as jsx18, jsxs as jsxs13 } from "react/jsx-runtime";
 function Funnel({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const f2 = funnelLayout(spec, W);
@@ -3517,7 +3608,7 @@ function Funnel({ spec }) {
     };
   });
   const f = frame.m;
-  return /* @__PURE__ */ jsx17(
+  return /* @__PURE__ */ jsx18(
     StatFigure,
     {
       spec,
@@ -3525,14 +3616,14 @@ function Funnel({ spec }) {
       frame,
       height: f.H,
       label: `${spec.title ?? "Funnel"}: ${f.rows.map((r) => `${r.label} ${r.valueText}`).join(", ")}`,
-      children: /* @__PURE__ */ jsx17("g", { "aria-hidden": "true", children: f.rows.map((r, i) => /* @__PURE__ */ jsxs13("g", { opacity: dim(frame.hover, i), children: [
-        /* @__PURE__ */ jsx17("text", { className: "hb-chart-axis hb-funnel-label", x: 0, y: r.y + f.barH / 2 + 4, children: r.text }),
-        /* @__PURE__ */ jsx17("rect", { className: "hb-funnel-bar", x: r.x, y: r.y, width: r.w, height: f.barH, rx: 4, fill: "var(--hb-accent)", children: /* @__PURE__ */ jsxs13("title", { children: [
+      children: /* @__PURE__ */ jsx18("g", { "aria-hidden": "true", children: f.rows.map((r, i) => /* @__PURE__ */ jsxs13("g", { opacity: dim(frame.hover, i), children: [
+        /* @__PURE__ */ jsx18("text", { className: "hb-chart-axis hb-funnel-label", x: 0, y: r.y + f.barH / 2 + 4, children: r.text }),
+        /* @__PURE__ */ jsx18("rect", { className: "hb-funnel-bar", x: r.x, y: r.y, width: r.w, height: f.barH, rx: 4, fill: "var(--hb-accent)", children: /* @__PURE__ */ jsxs13("title", { children: [
           r.label,
           ": ",
           r.valueText
         ] }) }),
-        /* @__PURE__ */ jsx17(
+        /* @__PURE__ */ jsx18(
           "text",
           {
             className: r.inside ? "hb-funnel-value hb-funnel-in" : "hb-funnel-value hb-funnel-out",
@@ -3543,14 +3634,14 @@ function Funnel({ spec }) {
             children: r.valueText
           }
         ),
-        /* @__PURE__ */ jsx17("text", { className: "hb-chart-axis hb-funnel-conv", x: f.convX, y: r.y + f.barH / 2 + 4, textAnchor: "end", children: r.conv === null ? "" : `${r.conv}%` })
+        /* @__PURE__ */ jsx18("text", { className: "hb-chart-axis hb-funnel-conv", x: f.convX, y: r.y + f.barH / 2 + 4, textAnchor: "end", children: r.conv === null ? "" : `${r.conv}%` })
       ] }, i)) })
     }
   );
 }
 
 // src/blocks/chart/Pareto.tsx
-import { jsx as jsx18, jsxs as jsxs14 } from "react/jsx-runtime";
+import { jsx as jsx19, jsxs as jsxs14 } from "react/jsx-runtime";
 function Pareto({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const p2 = paretoLayout(spec, W);
@@ -3576,7 +3667,7 @@ function Pareto({ spec }) {
   });
   const p = frame.m;
   const line = p.items.map((d) => `${d.x},${d.cumY}`).join(" ");
-  return /* @__PURE__ */ jsx18(
+  return /* @__PURE__ */ jsx19(
     StatFigure,
     {
       spec,
@@ -3586,24 +3677,24 @@ function Pareto({ spec }) {
       label: `${spec.title ?? "Pareto"}: ${p.items.map((d) => `${d.label} ${d.valueLabel}`).join(", ")}; the first ${p.items.length ? p.items.findIndex((d) => d.cum >= 0.8) + 1 : 0} make 80%`,
       children: /* @__PURE__ */ jsxs14("g", { "aria-hidden": "true", children: [
         p.ticks.map((t) => /* @__PURE__ */ jsxs14("g", { children: [
-          /* @__PURE__ */ jsx18("line", { x1: p.left, x2: p.right, y1: p.yAt(t), y2: p.yAt(t), className: "hb-chart-rule" }),
-          /* @__PURE__ */ jsx18("text", { x: p.left - TICK_GAP, y: p.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
+          /* @__PURE__ */ jsx19("line", { x1: p.left, x2: p.right, y1: p.yAt(t), y2: p.yAt(t), className: "hb-chart-rule" }),
+          /* @__PURE__ */ jsx19("text", { x: p.left - TICK_GAP, y: p.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
         ] }, t)),
-        p.cumTicks.map((c) => /* @__PURE__ */ jsx18("text", { x: p.right + TICK_GAP, y: p.cumAt(c) + 4, className: "hb-chart-tick", children: `${Math.round(c * 100)}%` }, c)),
+        p.cumTicks.map((c) => /* @__PURE__ */ jsx19("text", { x: p.right + TICK_GAP, y: p.cumAt(c) + 4, className: "hb-chart-tick", children: `${Math.round(c * 100)}%` }, c)),
         p.items.map((d, i) => /* @__PURE__ */ jsxs14("g", { opacity: dim(frame.hover, i), children: [
-          /* @__PURE__ */ jsx18("rect", { className: "hb-pareto-bar", x: d.x - d.w / 2, y: d.barTop, width: d.w, height: Math.max(p.base - d.barTop, 0), rx: 3, fill: "var(--hb-accent)", children: /* @__PURE__ */ jsx18("title", { children: `${d.label}: ${d.valueLabel} \xB7 ${Math.round(d.cum * 100)}% cumulative` }) }),
-          /* @__PURE__ */ jsx18("text", { className: "hb-chart-value", x: d.x, y: d.barTop - 5, textAnchor: "middle", children: d.valueLabel }),
-          d.shown && /* @__PURE__ */ jsx18("text", { className: "hb-chart-axis", x: d.x, y: p.base + 17, textAnchor: "middle", children: d.text })
+          /* @__PURE__ */ jsx19("rect", { className: "hb-pareto-bar", x: d.x - d.w / 2, y: d.barTop, width: d.w, height: Math.max(p.base - d.barTop, 0), rx: 3, fill: "var(--hb-accent)", children: /* @__PURE__ */ jsx19("title", { children: `${d.label}: ${d.valueLabel} \xB7 ${Math.round(d.cum * 100)}% cumulative` }) }),
+          /* @__PURE__ */ jsx19("text", { className: "hb-chart-value", x: d.x, y: d.barTop - 5, textAnchor: "middle", children: d.valueLabel }),
+          d.shown && /* @__PURE__ */ jsx19("text", { className: "hb-chart-axis", x: d.x, y: p.base + 17, textAnchor: "middle", children: d.text })
         ] }, i)),
-        /* @__PURE__ */ jsx18("polyline", { className: "hb-pareto-cum", points: line, fill: "none", stroke: "var(--hb-ink-2)", strokeWidth: 2, strokeLinejoin: "round" }),
-        p.items.map((d, i) => /* @__PURE__ */ jsx18("circle", { className: "hb-pareto-dot", cx: d.x, cy: d.cumY, r: 3.5, fill: "var(--hb-surface)", stroke: "var(--hb-ink-2)", strokeWidth: 2 }, i))
+        /* @__PURE__ */ jsx19("polyline", { className: "hb-pareto-cum", points: line, fill: "none", stroke: "var(--hb-ink-2)", strokeWidth: 2, strokeLinejoin: "round" }),
+        p.items.map((d, i) => /* @__PURE__ */ jsx19("circle", { className: "hb-pareto-dot", cx: d.x, cy: d.cumY, r: 3.5, fill: "var(--hb-surface)", stroke: "var(--hb-ink-2)", strokeWidth: 2 }, i))
       ] })
     }
   );
 }
 
 // src/blocks/chart/Radar.tsx
-import { jsx as jsx19, jsxs as jsxs15 } from "react/jsx-runtime";
+import { jsx as jsx20, jsxs as jsxs15 } from "react/jsx-runtime";
 var tone = (k) => k === 0 ? "var(--hb-accent)" : partColour(k);
 function Radar({ spec }) {
   const series = spec.series.slice(0, 3);
@@ -3641,7 +3732,7 @@ function Radar({ spec }) {
     };
   });
   const r = frame.m;
-  return /* @__PURE__ */ jsx19(
+  return /* @__PURE__ */ jsx20(
     StatFigure,
     {
       spec,
@@ -3649,12 +3740,12 @@ function Radar({ spec }) {
       frame,
       height: r.H,
       label: `${spec.title ?? "Radar"} across ${spec.x.join(", ")}`,
-      legend: series.length > 1 ? /* @__PURE__ */ jsx19("div", { className: "hb-legend", children: series.map((_, k) => /* @__PURE__ */ jsxs15("span", { className: "hb-legend-item", children: [
-        /* @__PURE__ */ jsx19("i", { className: "hb-legend-dot", style: { background: tone(k) } }),
+      legend: series.length > 1 ? /* @__PURE__ */ jsx20("div", { className: "hb-legend", children: series.map((_, k) => /* @__PURE__ */ jsxs15("span", { className: "hb-legend-item", children: [
+        /* @__PURE__ */ jsx20("i", { className: "hb-legend-dot", style: { background: tone(k) } }),
         seriesName(series, k)
       ] }, k)) }) : void 0,
       children: /* @__PURE__ */ jsxs15("g", { "aria-hidden": "true", children: [
-        r.rings.map((g) => /* @__PURE__ */ jsx19(
+        r.rings.map((g) => /* @__PURE__ */ jsx20(
           "polygon",
           {
             fill: "none",
@@ -3664,10 +3755,10 @@ function Radar({ spec }) {
           },
           g.f
         )),
-        r.axes.map((a) => /* @__PURE__ */ jsx19("line", { x1: r.cx, y1: r.cy, x2: a.x, y2: a.y, className: "hb-chart-rule", strokeWidth: 1 }, a.i)),
-        r.rings.map((g) => /* @__PURE__ */ jsx19("text", { x: r.cx + 4, y: r.cy - r.R * g.f - 3, className: "hb-chart-tick hb-chart-halo", children: g.label }, g.f)),
+        r.axes.map((a) => /* @__PURE__ */ jsx20("line", { x1: r.cx, y1: r.cy, x2: a.x, y2: a.y, className: "hb-chart-rule", strokeWidth: 1 }, a.i)),
+        r.rings.map((g) => /* @__PURE__ */ jsx20("text", { x: r.cx + 4, y: r.cy - r.R * g.f - 3, className: "hb-chart-tick hb-chart-halo", children: g.label }, g.f)),
         r.polys.map((poly, k) => /* @__PURE__ */ jsxs15("g", { children: [
-          /* @__PURE__ */ jsx19(
+          /* @__PURE__ */ jsx20(
             "polygon",
             {
               className: "hb-radar-area",
@@ -3679,9 +3770,9 @@ function Radar({ spec }) {
               strokeLinejoin: "round"
             }
           ),
-          poly.points.map((p, i) => /* @__PURE__ */ jsx19("circle", { cx: p[0], cy: p[1], r: 3.5, fill: tone(k), stroke: "var(--hb-surface)", strokeWidth: 1.5, opacity: frame.hover === null || frame.hover === i ? 1 : 0.55 }, i))
+          poly.points.map((p, i) => /* @__PURE__ */ jsx20("circle", { cx: p[0], cy: p[1], r: 3.5, fill: tone(k), stroke: "var(--hb-surface)", strokeWidth: 1.5, opacity: frame.hover === null || frame.hover === i ? 1 : 0.55 }, i))
         ] }, k)),
-        r.axes.map((a) => /* @__PURE__ */ jsx19(
+        r.axes.map((a) => /* @__PURE__ */ jsx20(
           "text",
           {
             className: "hb-radar-name hb-chart-axis",
@@ -3699,7 +3790,7 @@ function Radar({ spec }) {
 }
 
 // src/blocks/chart/Control.tsx
-import { jsx as jsx20, jsxs as jsxs16 } from "react/jsx-runtime";
+import { jsx as jsx21, jsxs as jsxs16 } from "react/jsx-runtime";
 function Control({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const c2 = controlLayout(spec, W);
@@ -3734,7 +3825,7 @@ function Control({ spec }) {
   const c = frame.m;
   const last = spec.x.length - 1;
   const anchor = (i) => i === 0 && last > 0 ? "start" : i === last && last > 0 ? "end" : "middle";
-  return /* @__PURE__ */ jsx20(
+  return /* @__PURE__ */ jsx21(
     StatFigure,
     {
       spec,
@@ -3753,26 +3844,26 @@ function Control({ spec }) {
       ] }),
       children: /* @__PURE__ */ jsxs16("g", { "aria-hidden": "true", children: [
         c.ticks.map((t) => /* @__PURE__ */ jsxs16("g", { children: [
-          /* @__PURE__ */ jsx20("line", { x1: c.left, x2: c.right, y1: c.yAt(t), y2: c.yAt(t), className: "hb-chart-rule" }),
-          /* @__PURE__ */ jsx20("text", { x: c.left - TICK_GAP, y: c.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
+          /* @__PURE__ */ jsx21("line", { x1: c.left, x2: c.right, y1: c.yAt(t), y2: c.yAt(t), className: "hb-chart-rule" }),
+          /* @__PURE__ */ jsx21("text", { x: c.left - TICK_GAP, y: c.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
         ] }, t)),
-        /* @__PURE__ */ jsx20("line", { className: "hb-control-limit", x1: c.left, x2: c.right, y1: c.uclY, y2: c.uclY, stroke: "var(--hb-warn)", strokeDasharray: "5 4", strokeWidth: 1.5 }),
-        /* @__PURE__ */ jsx20("line", { className: "hb-control-limit", x1: c.left, x2: c.right, y1: c.lclY, y2: c.lclY, stroke: "var(--hb-warn)", strokeDasharray: "5 4", strokeWidth: 1.5 }),
-        /* @__PURE__ */ jsx20("line", { className: "hb-control-mean", x1: c.left, x2: c.right, y1: c.meanY, y2: c.meanY, stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
-        c.limitLabels.map((l) => /* @__PURE__ */ jsx20("text", { x: c.right + 8, y: l.y + 4, className: "hb-chart-tick", children: l.text }, l.text)),
-        /* @__PURE__ */ jsx20("polyline", { className: "hb-control-line", points: c.points.map((p) => `${p.x},${p.y}`).join(" "), fill: "none", stroke: "var(--hb-accent)", strokeWidth: 2, strokeLinejoin: "round" }),
+        /* @__PURE__ */ jsx21("line", { className: "hb-control-limit", x1: c.left, x2: c.right, y1: c.uclY, y2: c.uclY, stroke: "var(--hb-warn)", strokeDasharray: "5 4", strokeWidth: 1.5 }),
+        /* @__PURE__ */ jsx21("line", { className: "hb-control-limit", x1: c.left, x2: c.right, y1: c.lclY, y2: c.lclY, stroke: "var(--hb-warn)", strokeDasharray: "5 4", strokeWidth: 1.5 }),
+        /* @__PURE__ */ jsx21("line", { className: "hb-control-mean", x1: c.left, x2: c.right, y1: c.meanY, y2: c.meanY, stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
+        c.limitLabels.map((l) => /* @__PURE__ */ jsx21("text", { x: c.right + 8, y: l.y + 4, className: "hb-chart-tick", children: l.text }, l.text)),
+        /* @__PURE__ */ jsx21("polyline", { className: "hb-control-line", points: c.points.map((p) => `${p.x},${p.y}`).join(" "), fill: "none", stroke: "var(--hb-accent)", strokeWidth: 2, strokeLinejoin: "round" }),
         c.points.map((p, k) => p.out ? /* @__PURE__ */ jsxs16("g", { opacity: dim(frame.hover, k), children: [
-          /* @__PURE__ */ jsx20("circle", { className: "hb-control-ring", cx: p.x, cy: p.y, r: 10, fill: "none", stroke: "var(--hb-bad)", strokeWidth: 2 }),
-          /* @__PURE__ */ jsx20("circle", { className: "hb-control-out", cx: p.x, cy: p.y, r: 5.5, fill: "var(--hb-bad)", stroke: "var(--hb-surface)", strokeWidth: 1.5 })
-        ] }, p.i) : /* @__PURE__ */ jsx20("circle", { className: "hb-control-dot", cx: p.x, cy: p.y, r: frame.hover === k ? 5.5 : 3.5, fill: "var(--hb-accent)", stroke: "var(--hb-surface)", strokeWidth: 1.5 }, p.i)),
-        c.xLabels.map((i) => /* @__PURE__ */ jsx20("text", { x: c.xAt(i), y: c.base + 19, textAnchor: anchor(i), className: "hb-chart-axis", children: String(spec.x[i]) }, i))
+          /* @__PURE__ */ jsx21("circle", { className: "hb-control-ring", cx: p.x, cy: p.y, r: 10, fill: "none", stroke: "var(--hb-bad)", strokeWidth: 2 }),
+          /* @__PURE__ */ jsx21("circle", { className: "hb-control-out", cx: p.x, cy: p.y, r: 5.5, fill: "var(--hb-bad)", stroke: "var(--hb-surface)", strokeWidth: 1.5 })
+        ] }, p.i) : /* @__PURE__ */ jsx21("circle", { className: "hb-control-dot", cx: p.x, cy: p.y, r: frame.hover === k ? 5.5 : 3.5, fill: "var(--hb-accent)", stroke: "var(--hb-surface)", strokeWidth: 1.5 }, p.i)),
+        c.xLabels.map((i) => /* @__PURE__ */ jsx21("text", { x: c.xAt(i), y: c.base + 19, textAnchor: anchor(i), className: "hb-chart-axis", children: String(spec.x[i]) }, i))
       ] })
     }
   );
 }
 
 // src/blocks/chart/Bubble.tsx
-import { jsx as jsx21, jsxs as jsxs17 } from "react/jsx-runtime";
+import { jsx as jsx22, jsxs as jsxs17 } from "react/jsx-runtime";
 function Bubble({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const b2 = bubbleLayout(spec, W);
@@ -3805,7 +3896,7 @@ function Bubble({ spec }) {
   const yUnit = spec.series[0]?.unit ?? spec.unit;
   const order = b.dots.map((_, k) => k).sort((p, q) => b.dots[q].r - b.dots[p].r || p - q);
   const yName = spec.yLabel ?? spec.series[0]?.name;
-  return /* @__PURE__ */ jsx21(
+  return /* @__PURE__ */ jsx22(
     StatFigure,
     {
       spec,
@@ -3819,16 +3910,16 @@ function Bubble({ spec }) {
       ] }) : void 0,
       children: /* @__PURE__ */ jsxs17("g", { "aria-hidden": "true", children: [
         b.yTicks.map((t) => /* @__PURE__ */ jsxs17("g", { children: [
-          /* @__PURE__ */ jsx21("line", { x1: b.left, x2: b.right, y1: t.y, y2: t.y, className: "hb-chart-rule" }),
-          /* @__PURE__ */ jsx21("text", { x: b.left - TICK_GAP, y: t.y + 4, textAnchor: "end", className: "hb-chart-tick", children: t.text })
+          /* @__PURE__ */ jsx22("line", { x1: b.left, x2: b.right, y1: t.y, y2: t.y, className: "hb-chart-rule" }),
+          /* @__PURE__ */ jsx22("text", { x: b.left - TICK_GAP, y: t.y + 4, textAnchor: "end", className: "hb-chart-tick", children: t.text })
         ] }, t.v)),
-        /* @__PURE__ */ jsx21("line", { x1: b.left, x2: b.right, y1: b.base, y2: b.base, className: "hb-chart-rule-strong" }),
-        b.xTicks.map((t, k) => /* @__PURE__ */ jsx21("text", { x: t.x, y: b.base + 17, textAnchor: "middle", className: "hb-chart-axis", children: t.text }, k)),
-        yName && /* @__PURE__ */ jsx21("text", { x: b.left, y: b.top - 8, className: "hb-chart-axis", children: yName }),
-        spec.xLabel && /* @__PURE__ */ jsx21("text", { x: b.right, y: b.H - 2, textAnchor: "end", className: "hb-chart-axis", children: spec.xLabel }),
+        /* @__PURE__ */ jsx22("line", { x1: b.left, x2: b.right, y1: b.base, y2: b.base, className: "hb-chart-rule-strong" }),
+        b.xTicks.map((t, k) => /* @__PURE__ */ jsx22("text", { x: t.x, y: b.base + 17, textAnchor: "middle", className: "hb-chart-axis", children: t.text }, k)),
+        yName && /* @__PURE__ */ jsx22("text", { x: b.left, y: b.top - 8, className: "hb-chart-axis", children: yName }),
+        spec.xLabel && /* @__PURE__ */ jsx22("text", { x: b.right, y: b.H - 2, textAnchor: "end", className: "hb-chart-axis", children: spec.xLabel }),
         order.map((k) => {
           const d = b.dots[k];
-          return /* @__PURE__ */ jsx21(
+          return /* @__PURE__ */ jsx22(
             "circle",
             {
               className: "hb-bubble-dot",
@@ -3840,7 +3931,7 @@ function Bubble({ spec }) {
               stroke: "var(--hb-accent)",
               strokeWidth: 2,
               opacity: dim(frame.hover, k),
-              children: /* @__PURE__ */ jsx21("title", { children: `${d.name ?? `Point ${d.i + 1}`}: ${fmt(d.y, yUnit)}${d.size !== null ? ` \xB7 size ${fmt(d.size)}` : ""}` })
+              children: /* @__PURE__ */ jsx22("title", { children: `${d.name ?? `Point ${d.i + 1}`}: ${fmt(d.y, yUnit)}${d.size !== null ? ` \xB7 size ${fmt(d.size)}` : ""}` })
             },
             d.i
           );
@@ -3848,7 +3939,7 @@ function Bubble({ spec }) {
         b.dots.map((d) => {
           if (!d.showName || !d.name) return null;
           const fitsRight = d.cx + d.r + 4 + textWidth(d.name) <= b.W;
-          return /* @__PURE__ */ jsx21(
+          return /* @__PURE__ */ jsx22(
             "text",
             {
               className: "hb-bubble-name hb-chart-axis hb-chart-halo",
@@ -3866,7 +3957,7 @@ function Bubble({ spec }) {
 }
 
 // src/blocks/chart/Box.tsx
-import { jsx as jsx22, jsxs as jsxs18 } from "react/jsx-runtime";
+import { jsx as jsx23, jsxs as jsxs18 } from "react/jsx-runtime";
 function Box({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const b2 = boxLayout(spec, W);
@@ -3891,7 +3982,7 @@ function Box({ spec }) {
   const b = frame.m;
   if (!b.groups.length) return null;
   const meds = b.groups.map((g) => g.med).sort((x, y) => x - y);
-  return /* @__PURE__ */ jsx22(
+  return /* @__PURE__ */ jsx23(
     StatFigure,
     {
       spec,
@@ -3903,17 +3994,17 @@ function Box({ spec }) {
         "middle line = median \xB7 box = middle half \xB7 whiskers = lowest and highest (median of medians ",
         fmt((meds[Math.floor((meds.length - 1) / 2)] + meds[Math.ceil((meds.length - 1) / 2)]) / 2, spec.unit),
         ")"
-      ] }) : /* @__PURE__ */ jsx22("div", { className: "hb-chart-axis-note", children: "middle line = median \xB7 box = middle half \xB7 whiskers = lowest and highest" }),
+      ] }) : /* @__PURE__ */ jsx23("div", { className: "hb-chart-axis-note", children: "middle line = median \xB7 box = middle half \xB7 whiskers = lowest and highest" }),
       children: /* @__PURE__ */ jsxs18("g", { "aria-hidden": "true", children: [
         b.ticks.map((t) => /* @__PURE__ */ jsxs18("g", { children: [
-          /* @__PURE__ */ jsx22("line", { x1: b.left, x2: b.right, y1: b.yAt(t), y2: b.yAt(t), className: "hb-chart-rule" }),
-          /* @__PURE__ */ jsx22("text", { x: b.left - TICK_GAP, y: b.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
+          /* @__PURE__ */ jsx23("line", { x1: b.left, x2: b.right, y1: b.yAt(t), y2: b.yAt(t), className: "hb-chart-rule" }),
+          /* @__PURE__ */ jsx23("text", { x: b.left - TICK_GAP, y: b.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
         ] }, t)),
         b.groups.map((g, i) => /* @__PURE__ */ jsxs18("g", { opacity: dim(frame.hover, i), children: [
-          /* @__PURE__ */ jsx22("line", { className: "hb-box-whisker", x1: g.x, x2: g.x, y1: b.yAt(g.min), y2: b.yAt(g.max), stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
-          /* @__PURE__ */ jsx22("line", { x1: g.x - g.w * 0.25, x2: g.x + g.w * 0.25, y1: b.yAt(g.max), y2: b.yAt(g.max), stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
-          /* @__PURE__ */ jsx22("line", { x1: g.x - g.w * 0.25, x2: g.x + g.w * 0.25, y1: b.yAt(g.min), y2: b.yAt(g.min), stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
-          /* @__PURE__ */ jsx22(
+          /* @__PURE__ */ jsx23("line", { className: "hb-box-whisker", x1: g.x, x2: g.x, y1: b.yAt(g.min), y2: b.yAt(g.max), stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
+          /* @__PURE__ */ jsx23("line", { x1: g.x - g.w * 0.25, x2: g.x + g.w * 0.25, y1: b.yAt(g.max), y2: b.yAt(g.max), stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
+          /* @__PURE__ */ jsx23("line", { x1: g.x - g.w * 0.25, x2: g.x + g.w * 0.25, y1: b.yAt(g.min), y2: b.yAt(g.min), stroke: "var(--hb-ink-2)", strokeWidth: 1.5 }),
+          /* @__PURE__ */ jsx23(
             "rect",
             {
               className: "hb-box-box",
@@ -3927,9 +4018,9 @@ function Box({ spec }) {
               strokeWidth: 2
             }
           ),
-          /* @__PURE__ */ jsx22("line", { className: "hb-box-median", x1: g.x - g.w / 2, x2: g.x + g.w / 2, y1: b.yAt(g.med), y2: b.yAt(g.med), stroke: "var(--hb-accent)", strokeWidth: 3, strokeLinecap: "round" }),
-          /* @__PURE__ */ jsx22("text", { className: "hb-chart-value hb-chart-halo", x: g.x + g.w / 2 + 5, y: b.yAt(g.med) + 4, children: fmt(g.med, spec.unit) }),
-          /* @__PURE__ */ jsx22("text", { className: "hb-chart-axis", x: g.x, y: b.base + 19, textAnchor: "middle", children: g.label })
+          /* @__PURE__ */ jsx23("line", { className: "hb-box-median", x1: g.x - g.w / 2, x2: g.x + g.w / 2, y1: b.yAt(g.med), y2: b.yAt(g.med), stroke: "var(--hb-accent)", strokeWidth: 3, strokeLinecap: "round" }),
+          /* @__PURE__ */ jsx23("text", { className: "hb-chart-value hb-chart-halo", x: g.x + g.w / 2 + 5, y: b.yAt(g.med) + 4, children: fmt(g.med, spec.unit) }),
+          /* @__PURE__ */ jsx23("text", { className: "hb-chart-axis", x: g.x, y: b.base + 19, textAnchor: "middle", children: g.label })
         ] }, i))
       ] })
     }
@@ -3937,7 +4028,7 @@ function Box({ spec }) {
 }
 
 // src/blocks/chart/Treemap.tsx
-import { jsx as jsx23, jsxs as jsxs19 } from "react/jsx-runtime";
+import { jsx as jsx24, jsxs as jsxs19 } from "react/jsx-runtime";
 function Treemap({ spec }) {
   const frame = useStatFrame(spec, (W) => {
     const t2 = treemapLayout(spec, W);
@@ -3967,7 +4058,7 @@ function Treemap({ spec }) {
   });
   const t = frame.m;
   if (!t.tiles.length) return null;
-  return /* @__PURE__ */ jsx23(
+  return /* @__PURE__ */ jsx24(
     StatFigure,
     {
       spec,
@@ -3977,11 +4068,11 @@ function Treemap({ spec }) {
       label: `${spec.title ?? (t.heat ? "Heatmap" : "Treemap")}: ${t.tiles.length} parts${t.heat ? ", coloured by change" : ""}`,
       legend: t.heat ? /* @__PURE__ */ jsxs19("div", { className: "hb-legend", children: [
         /* @__PURE__ */ jsxs19("span", { className: "hb-legend-item", children: [
-          /* @__PURE__ */ jsx23("i", { className: "hb-legend-dot", style: { background: "var(--hb-good)" } }),
+          /* @__PURE__ */ jsx24("i", { className: "hb-legend-dot", style: { background: "var(--hb-good)" } }),
           "Up"
         ] }),
         /* @__PURE__ */ jsxs19("span", { className: "hb-legend-item", children: [
-          /* @__PURE__ */ jsx23("i", { className: "hb-legend-dot", style: { background: "var(--hb-bad)" } }),
+          /* @__PURE__ */ jsx24("i", { className: "hb-legend-dot", style: { background: "var(--hb-bad)" } }),
           "Down"
         ] })
       ] }) : void 0,
@@ -3989,8 +4080,8 @@ function Treemap({ spec }) {
         spec.sizeBy === "move" ? "Tile size = size of the move" : "Tile size = weight",
         " \xB7 deeper colour = bigger move"
       ] }) : void 0,
-      children: /* @__PURE__ */ jsx23("g", { children: t.tiles.map((tile, k) => /* @__PURE__ */ jsxs19("g", { opacity: dim(frame.hover, k), children: [
-        /* @__PURE__ */ jsx23(
+      children: /* @__PURE__ */ jsx24("g", { children: t.tiles.map((tile, k) => /* @__PURE__ */ jsxs19("g", { opacity: dim(frame.hover, k), children: [
+        /* @__PURE__ */ jsx24(
           "rect",
           {
             className: "hb-treemap-tile",
@@ -4002,19 +4093,19 @@ function Treemap({ spec }) {
             fill: tile.fill,
             stroke: frame.hover === k ? "var(--hb-ink)" : "none",
             strokeWidth: 2,
-            children: /* @__PURE__ */ jsx23("title", { children: tile.tip })
+            children: /* @__PURE__ */ jsx24("title", { children: tile.tip })
           }
         ),
-        tile.showLabel && /* @__PURE__ */ jsx23("text", { className: "hb-treemap-label", x: tile.x + 7, y: tile.y + 17, children: tile.text }),
-        tile.showSecond && /* @__PURE__ */ jsx23("text", { className: "hb-treemap-value", x: tile.x + 7, y: tile.y + 33, children: tile.second })
+        tile.showLabel && /* @__PURE__ */ jsx24("text", { className: "hb-treemap-label", x: tile.x + 7, y: tile.y + 17, children: tile.text }),
+        tile.showSecond && /* @__PURE__ */ jsx24("text", { className: "hb-treemap-value", x: tile.x + 7, y: tile.y + 33, children: tile.second })
       ] }, tile.i)) })
     }
   );
 }
 
 // src/blocks/chart/PieChart.tsx
-import { useContext as useContext8, useRef as useRef6, useState as useState8 } from "react";
-import { Fragment as Fragment6, jsx as jsx24, jsxs as jsxs20 } from "react/jsx-runtime";
+import { useContext as useContext9, useRef as useRef6, useState as useState8 } from "react";
+import { Fragment as Fragment6, jsx as jsx25, jsxs as jsxs20 } from "react/jsx-runtime";
 var BOX = 168;
 var C = BOX / 2;
 var OUTER = 80;
@@ -4045,7 +4136,7 @@ function PieChart({ spec }) {
   const [picked, setPicked] = useState8(null);
   const [tip, setTip] = useState8(null);
   const [drill, setDrill] = useState8(null);
-  const inInfo = useContext8(InInfo);
+  const inInfo = useContext9(InInfo);
   const svg = useRef6(null);
   const box = spec.height ?? BOX;
   const scale = box / BOX;
@@ -4111,10 +4202,10 @@ function PieChart({ spec }) {
   const mouse = (i) => (e) => e.pointerType === "mouse" && pickKeep(i);
   return /* @__PURE__ */ jsxs20(Fragment6, { children: [
     /* @__PURE__ */ jsxs20("figure", { className: "hb-card hb-chart hb-pie", children: [
-      /* @__PURE__ */ jsx24("figcaption", { className: "hb-chart-title", children: spec.title ?? spec.series[0].name ?? "Chart" }),
+      /* @__PURE__ */ jsx25("figcaption", { className: "hb-chart-title", children: spec.title ?? spec.series[0].name ?? "Chart" }),
       !donut && /* @__PURE__ */ jsxs20("div", { className: "hb-chart-figure", children: [
-        /* @__PURE__ */ jsx24("span", { className: "hb-chart-big", children: headline.value }),
-        /* @__PURE__ */ jsx24("span", { className: "hb-chart-at", children: headline.label })
+        /* @__PURE__ */ jsx25("span", { className: "hb-chart-big", children: headline.value }),
+        /* @__PURE__ */ jsx25("span", { className: "hb-chart-at", children: headline.label })
       ] }),
       /* @__PURE__ */ jsxs20("div", { className: "hb-pie-body", children: [
         /* @__PURE__ */ jsxs20(
@@ -4129,7 +4220,7 @@ function PieChart({ spec }) {
             "aria-label": chartLabel(spec),
             ...pickKeys(values.length, picked, pickKeep, false, () => picked !== null && open(picked)),
             children: [
-              slices.map((s, i) => /* @__PURE__ */ jsx24(
+              slices.map((s, i) => /* @__PURE__ */ jsx25(
                 "path",
                 {
                   d: slicePath(s.start, s.end, hole),
@@ -4143,30 +4234,30 @@ function PieChart({ spec }) {
                 i
               )),
               donut && /* @__PURE__ */ jsxs20("g", { textAnchor: "middle", pointerEvents: "none", children: [
-                /* @__PURE__ */ jsx24("text", { x: C, y: C - 2, className: "hb-pie-total", children: headline.value }),
-                /* @__PURE__ */ jsx24("text", { x: C, y: C + 15, className: "hb-chart-axis", children: shortLabel(headline.label) })
+                /* @__PURE__ */ jsx25("text", { x: C, y: C - 2, className: "hb-pie-total", children: headline.value }),
+                /* @__PURE__ */ jsx25("text", { x: C, y: C + 15, className: "hb-chart-axis", children: shortLabel(headline.label) })
               ] })
             ]
           }
         ),
-        /* @__PURE__ */ jsx24("table", { className: "hb-pie-legend", children: /* @__PURE__ */ jsx24("tbody", { children: values.map((v, i) => /* @__PURE__ */ jsxs20("tr", { onClick: () => open(i), onPointerEnter: mouse(i), onPointerLeave: mouse(null), style: { opacity: faded(i) }, children: [
-          /* @__PURE__ */ jsx24("td", { className: "hb-pie-swatch", children: /* @__PURE__ */ jsx24("i", { style: { background: sliceColour(String(spec.x[i]), i) } }) }),
-          /* @__PURE__ */ jsx24("td", { className: "hb-pie-name", children: spec.x[i] }),
-          !valuesAreShares && /* @__PURE__ */ jsx24("td", { className: "hb-pie-value", children: fmt(v, unit) }),
-          /* @__PURE__ */ jsx24("td", { className: "hb-pie-share", children: sharePct(v / total) })
+        /* @__PURE__ */ jsx25("table", { className: "hb-pie-legend", children: /* @__PURE__ */ jsx25("tbody", { children: values.map((v, i) => /* @__PURE__ */ jsxs20("tr", { onClick: () => open(i), onPointerEnter: mouse(i), onPointerLeave: mouse(null), style: { opacity: faded(i) }, children: [
+          /* @__PURE__ */ jsx25("td", { className: "hb-pie-swatch", children: /* @__PURE__ */ jsx25("i", { style: { background: sliceColour(String(spec.x[i]), i) } }) }),
+          /* @__PURE__ */ jsx25("td", { className: "hb-pie-name", children: spec.x[i] }),
+          !valuesAreShares && /* @__PURE__ */ jsx25("td", { className: "hb-pie-value", children: fmt(v, unit) }),
+          /* @__PURE__ */ jsx25("td", { className: "hb-pie-share", children: sharePct(v / total) })
         ] }, i)) }) }),
-        /* @__PURE__ */ jsx24(ChartTip, { tip })
+        /* @__PURE__ */ jsx25(ChartTip, { tip })
       ] }),
-      spec.caveat && /* @__PURE__ */ jsx24("div", { className: "hb-chart-caveat", children: spec.caveat }),
-      spec.source && /* @__PURE__ */ jsx24("div", { className: "hb-chart-source", children: spec.source })
+      spec.caveat && /* @__PURE__ */ jsx25("div", { className: "hb-chart-caveat", children: spec.caveat }),
+      spec.source && /* @__PURE__ */ jsx25("div", { className: "hb-chart-source", children: spec.source })
     ] }),
-    drill && /* @__PURE__ */ jsx24(PointDetail, { detail: drill.detail, onClose: close })
+    drill && /* @__PURE__ */ jsx25(PointDetail, { detail: drill.detail, onClose: close })
   ] });
 }
 
 // src/blocks/chart/ScatterChart.tsx
-import { useContext as useContext9, useMemo as useMemo3, useRef as useRef7, useState as useState9 } from "react";
-import { Fragment as Fragment7, jsx as jsx25, jsxs as jsxs21 } from "react/jsx-runtime";
+import { useContext as useContext10, useMemo as useMemo4, useRef as useRef7, useState as useState9 } from "react";
+import { Fragment as Fragment7, jsx as jsx26, jsxs as jsxs21 } from "react/jsx-runtime";
 var PICK_RADIUS = 28;
 function ScatterChart({ spec }) {
   const plot = useRef7(null);
@@ -4174,11 +4265,11 @@ function ScatterChart({ spec }) {
   const width = useWidth(plot);
   const [hover, setHover] = useState9(null);
   const [drill, setDrill] = useState9(null);
-  const inInfo = useContext9(InInfo);
+  const inInfo = useContext10(InInfo);
   const down = useRef7(null);
-  const scales = useMemo3(() => chartScales(spec, null), [spec]);
-  const layout = useMemo3(() => scatterLayout(spec, width, scales), [spec, width, scales]);
-  const tip = useMemo3(
+  const scales = useMemo4(() => chartScales(spec, null), [spec]);
+  const layout = useMemo4(() => scatterLayout(spec, width, scales), [spec, width, scales]);
+  const tip = useMemo4(
     () => hover === null || !layout.dots[hover] ? null : scatterTip(spec, hover, layout),
     [spec, hover, layout]
   );
@@ -4218,7 +4309,7 @@ function ScatterChart({ spec }) {
   };
   return /* @__PURE__ */ jsxs21(Fragment7, { children: [
     /* @__PURE__ */ jsxs21("figure", { className: "hb-card hb-chart", children: [
-      /* @__PURE__ */ jsx25("figcaption", { className: "hb-chart-head", children: /* @__PURE__ */ jsx25("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0]?.name ?? "Scatter" }) }),
+      /* @__PURE__ */ jsx26("figcaption", { className: "hb-chart-head", children: /* @__PURE__ */ jsx26("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0]?.name ?? "Scatter" }) }),
       /* @__PURE__ */ jsxs21("div", { ref: plot, className: "hb-chart-plot", children: [
         /* @__PURE__ */ jsxs21(
           "svg",
@@ -4242,8 +4333,8 @@ function ScatterChart({ spec }) {
               if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(hover);
             },
             children: [
-              /* @__PURE__ */ jsx25(Axis, { spec, layout }),
-              layout.dots.map((dot, i) => /* @__PURE__ */ jsx25(
+              /* @__PURE__ */ jsx26(Axis, { spec, layout }),
+              layout.dots.map((dot, i) => /* @__PURE__ */ jsx26(
                 "circle",
                 {
                   cx: dot.cx,
@@ -4252,29 +4343,29 @@ function ScatterChart({ spec }) {
                   fill: partColour(dot.series),
                   opacity: hover === null || hover === i ? 1 : 0.55,
                   className: "hb-chart-dot",
-                  children: /* @__PURE__ */ jsx25("title", { children: dotText(spec, dot) })
+                  children: /* @__PURE__ */ jsx26("title", { children: dotText(spec, dot) })
                 },
                 `${dot.series}-${i}`
               ))
             ]
           }
         ),
-        /* @__PURE__ */ jsx25(ChartTip, { tip })
+        /* @__PURE__ */ jsx26(ChartTip, { tip })
       ] }),
-      spec.series.length > 1 && /* @__PURE__ */ jsx25(ChartLegend, { series: spec.series }),
-      spec.source && /* @__PURE__ */ jsx25("div", { className: "hb-chart-source", children: spec.source })
+      spec.series.length > 1 && /* @__PURE__ */ jsx26(ChartLegend, { series: spec.series }),
+      spec.source && /* @__PURE__ */ jsx26("div", { className: "hb-chart-source", children: spec.source })
     ] }),
-    drill && /* @__PURE__ */ jsx25(PointDetail, { detail: drill.detail, onClose: close })
+    drill && /* @__PURE__ */ jsx26(PointDetail, { detail: drill.detail, onClose: close })
   ] });
 }
 function Axis({ spec, layout }) {
   return /* @__PURE__ */ jsxs21("g", { "aria-hidden": "true", children: [
     layout.yTicks.map((t) => /* @__PURE__ */ jsxs21("g", { children: [
-      /* @__PURE__ */ jsx25("line", { x1: layout.left, x2: layout.right, y1: layout.yAt(t), y2: layout.yAt(t), className: "hb-chart-rule" }),
-      /* @__PURE__ */ jsx25("text", { x: layout.left - TICK_GAP, y: layout.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
+      /* @__PURE__ */ jsx26("line", { x1: layout.left, x2: layout.right, y1: layout.yAt(t), y2: layout.yAt(t), className: "hb-chart-rule" }),
+      /* @__PURE__ */ jsx26("text", { x: layout.left - TICK_GAP, y: layout.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
     ] }, t)),
-    /* @__PURE__ */ jsx25("line", { x1: layout.left, x2: layout.right, y1: layout.base, y2: layout.base, className: "hb-chart-rule" }),
-    layout.xTicks.map((t) => /* @__PURE__ */ jsx25("text", { x: layout.xAt(t), y: layout.H - 8, textAnchor: "middle", className: "hb-chart-axis", children: fmt(t) }, t))
+    /* @__PURE__ */ jsx26("line", { x1: layout.left, x2: layout.right, y1: layout.base, y2: layout.base, className: "hb-chart-rule" }),
+    layout.xTicks.map((t) => /* @__PURE__ */ jsx26("text", { x: layout.xAt(t), y: layout.H - 8, textAnchor: "middle", className: "hb-chart-axis", children: fmt(t) }, t))
   ] });
 }
 function dotText(spec, dot) {
@@ -4296,17 +4387,17 @@ function nameOf(spec, layout) {
 }
 
 // src/blocks/chart/WaterfallChart.tsx
-import { useContext as useContext10, useMemo as useMemo4, useRef as useRef8, useState as useState10 } from "react";
-import { Fragment as Fragment8, jsx as jsx26, jsxs as jsxs22 } from "react/jsx-runtime";
+import { useContext as useContext11, useMemo as useMemo5, useRef as useRef8, useState as useState10 } from "react";
+import { Fragment as Fragment8, jsx as jsx27, jsxs as jsxs22 } from "react/jsx-runtime";
 function WaterfallChart({ spec }) {
   const plot = useRef8(null);
   const svg = useRef8(null);
   const width = useWidth(plot);
   const [hover, setHover] = useState10(null);
   const [drill, setDrill] = useState10(null);
-  const inInfo = useContext10(InInfo);
+  const inInfo = useContext11(InInfo);
   const down = useRef8(null);
-  const layout = useMemo4(() => waterfallLayout(spec, width), [spec, width]);
+  const layout = useMemo5(() => waterfallLayout(spec, width), [spec, width]);
   const tip = hover === null || !layout.bars[hover] ? null : waterfallTip(spec, hover, layout);
   const unit = spec.series[0]?.unit ?? spec.unit;
   const last = layout.bars.length - 1;
@@ -4343,10 +4434,10 @@ function WaterfallChart({ spec }) {
   };
   return /* @__PURE__ */ jsxs22(Fragment8, { children: [
     /* @__PURE__ */ jsxs22("figure", { className: "hb-card hb-chart", children: [
-      /* @__PURE__ */ jsx26("figcaption", { className: "hb-chart-head", children: /* @__PURE__ */ jsx26("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0]?.name ?? "Waterfall" }) }),
+      /* @__PURE__ */ jsx27("figcaption", { className: "hb-chart-head", children: /* @__PURE__ */ jsx27("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0]?.name ?? "Waterfall" }) }),
       spec.figure !== false && bar !== null && /* @__PURE__ */ jsxs22("div", { className: "hb-chart-figure", children: [
-        /* @__PURE__ */ jsx26("span", { className: "hb-chart-big", children: fmt(bar.to, unit) }),
-        /* @__PURE__ */ jsx26("span", { className: "hb-chart-at", children: spec.x[shown] })
+        /* @__PURE__ */ jsx27("span", { className: "hb-chart-big", children: fmt(bar.to, unit) }),
+        /* @__PURE__ */ jsx27("span", { className: "hb-chart-at", children: spec.x[shown] })
       ] }),
       /* @__PURE__ */ jsxs22("div", { ref: plot, className: "hb-chart-plot", children: [
         /* @__PURE__ */ jsxs22(
@@ -4371,12 +4462,12 @@ function WaterfallChart({ spec }) {
               if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(hover);
             },
             children: [
-              /* @__PURE__ */ jsx26(Axis2, { spec, layout }),
-              /* @__PURE__ */ jsx26("g", { "aria-hidden": "true", children: layout.bars.map((b, i) => {
+              /* @__PURE__ */ jsx27(Axis2, { spec, layout }),
+              /* @__PURE__ */ jsx27("g", { "aria-hidden": "true", children: layout.bars.map((b, i) => {
                 const prev = i ? layout.bars[i - 1] : null;
                 if (!b || !prev) return null;
                 const y = layout.yAt(prev.to);
-                return /* @__PURE__ */ jsx26(
+                return /* @__PURE__ */ jsx27(
                   "line",
                   {
                     x1: layout.xAt(i - 1) + layout.bar / 2,
@@ -4388,18 +4479,18 @@ function WaterfallChart({ spec }) {
                   i
                 );
               }) }),
-              layout.bars.map((b, i) => b === null ? null : /* @__PURE__ */ jsx26(
+              layout.bars.map((b, i) => b === null ? null : /* @__PURE__ */ jsx27(
                 "path",
                 {
                   d: barPath(layout.xAt(i) - layout.bar / 2, layout.bar, layout.yAt(b.from), layout.yAt(b.to)),
                   fill: colourOf(b),
                   opacity: hover === null || hover === i ? 1 : 0.55,
                   className: "hb-chart-bar",
-                  children: /* @__PURE__ */ jsx26("title", { children: barText(b, String(spec.x[i]), unit) })
+                  children: /* @__PURE__ */ jsx27("title", { children: barText(b, String(spec.x[i]), unit) })
                 },
                 i
               )),
-              layout.valueLabels && layout.bars.map((b, i) => b === null ? null : /* @__PURE__ */ jsx26(
+              layout.valueLabels && layout.bars.map((b, i) => b === null ? null : /* @__PURE__ */ jsx27(
                 "text",
                 {
                   x: layout.xAt(i),
@@ -4410,15 +4501,15 @@ function WaterfallChart({ spec }) {
                 },
                 i
               )),
-              /* @__PURE__ */ jsx26("g", { "aria-hidden": "true", children: layout.labels.map((label2, i) => /* @__PURE__ */ jsx26("text", { x: layout.xAt(i), y: layout.H - 7, textAnchor: "middle", className: "hb-chart-axis", children: label2 }, i)) })
+              /* @__PURE__ */ jsx27("g", { "aria-hidden": "true", children: layout.labels.map((label2, i) => /* @__PURE__ */ jsx27("text", { x: layout.xAt(i), y: layout.H - 7, textAnchor: "middle", className: "hb-chart-axis", children: label2 }, i)) })
             ]
           }
         ),
-        /* @__PURE__ */ jsx26(ChartTip, { tip })
+        /* @__PURE__ */ jsx27(ChartTip, { tip })
       ] }),
-      spec.source && /* @__PURE__ */ jsx26("div", { className: "hb-chart-source", children: spec.source })
+      spec.source && /* @__PURE__ */ jsx27("div", { className: "hb-chart-source", children: spec.source })
     ] }),
-    drill && /* @__PURE__ */ jsx26(PointDetail, { detail: drill.detail, onClose: close })
+    drill && /* @__PURE__ */ jsx27(PointDetail, { detail: drill.detail, onClose: close })
   ] });
 }
 function colourOf(bar) {
@@ -4428,10 +4519,10 @@ function colourOf(bar) {
 function Axis2({ spec, layout }) {
   return /* @__PURE__ */ jsxs22("g", { "aria-hidden": "true", children: [
     layout.ticks.map((t) => /* @__PURE__ */ jsxs22("g", { children: [
-      /* @__PURE__ */ jsx26("line", { x1: layout.left, x2: layout.right, y1: layout.yAt(t), y2: layout.yAt(t), className: "hb-chart-rule" }),
-      /* @__PURE__ */ jsx26("text", { x: layout.left - TICK_GAP, y: layout.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
+      /* @__PURE__ */ jsx27("line", { x1: layout.left, x2: layout.right, y1: layout.yAt(t), y2: layout.yAt(t), className: "hb-chart-rule" }),
+      /* @__PURE__ */ jsx27("text", { x: layout.left - TICK_GAP, y: layout.yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
     ] }, t)),
-    /* @__PURE__ */ jsx26("line", { x1: layout.left, x2: layout.right, y1: layout.yAt(0), y2: layout.yAt(0), className: "hb-chart-rule-strong" })
+    /* @__PURE__ */ jsx27("line", { x1: layout.left, x2: layout.right, y1: layout.yAt(0), y2: layout.yAt(0), className: "hb-chart-rule-strong" })
   ] });
 }
 function barText(bar, label2, unit) {
@@ -4448,26 +4539,26 @@ function nameOf2(spec, layout) {
 }
 
 // src/blocks/chart/Chart.tsx
-import { Fragment as Fragment9, jsx as jsx27, jsxs as jsxs23 } from "react/jsx-runtime";
+import { Fragment as Fragment9, jsx as jsx28, jsxs as jsxs23 } from "react/jsx-runtime";
 var WIDE_FROM = 60;
 function Chart({ spec, pointInfo }) {
-  return /* @__PURE__ */ jsx27(PointInfo.Provider, { value: pointInfo, children: /* @__PURE__ */ jsx27(Drawn, { spec }) });
+  return /* @__PURE__ */ jsx28(PointInfo.Provider, { value: pointInfo, children: /* @__PURE__ */ jsx28(Drawn, { spec }) });
 }
 function Drawn({ spec }) {
-  if (spec.type === "gauge") return /* @__PURE__ */ jsx27(Gauge, { spec });
-  if (spec.type === "bullet") return /* @__PURE__ */ jsx27(Bullet, { spec });
-  if (spec.type === "funnel") return /* @__PURE__ */ jsx27(Funnel, { spec });
-  if (spec.type === "pareto") return /* @__PURE__ */ jsx27(Pareto, { spec });
-  if (spec.type === "radar") return /* @__PURE__ */ jsx27(Radar, { spec });
-  if (spec.type === "control") return /* @__PURE__ */ jsx27(Control, { spec });
-  if (spec.type === "bubble") return /* @__PURE__ */ jsx27(Bubble, { spec });
-  if (spec.type === "box") return /* @__PURE__ */ jsx27(Box, { spec });
-  if (spec.type === "treemap") return /* @__PURE__ */ jsx27(Treemap, { spec });
-  if (spec.type === "pie" || spec.type === "donut") return /* @__PURE__ */ jsx27(PieChart, { spec });
-  if (spec.type === "scatter") return /* @__PURE__ */ jsx27(ScatterChart, { spec });
-  if (spec.type === "waterfall") return /* @__PURE__ */ jsx27(WaterfallChart, { spec });
-  if (kindToDraw(spec) === "hbar") return /* @__PURE__ */ jsx27(HBarChart, { spec });
-  return /* @__PURE__ */ jsx27(XYChart, { spec });
+  if (spec.type === "gauge") return /* @__PURE__ */ jsx28(Gauge, { spec });
+  if (spec.type === "bullet") return /* @__PURE__ */ jsx28(Bullet, { spec });
+  if (spec.type === "funnel") return /* @__PURE__ */ jsx28(Funnel, { spec });
+  if (spec.type === "pareto") return /* @__PURE__ */ jsx28(Pareto, { spec });
+  if (spec.type === "radar") return /* @__PURE__ */ jsx28(Radar, { spec });
+  if (spec.type === "control") return /* @__PURE__ */ jsx28(Control, { spec });
+  if (spec.type === "bubble") return /* @__PURE__ */ jsx28(Bubble, { spec });
+  if (spec.type === "box") return /* @__PURE__ */ jsx28(Box, { spec });
+  if (spec.type === "treemap") return /* @__PURE__ */ jsx28(Treemap, { spec });
+  if (spec.type === "pie" || spec.type === "donut") return /* @__PURE__ */ jsx28(PieChart, { spec });
+  if (spec.type === "scatter") return /* @__PURE__ */ jsx28(ScatterChart, { spec });
+  if (spec.type === "waterfall") return /* @__PURE__ */ jsx28(WaterfallChart, { spec });
+  if (kindToDraw(spec) === "hbar") return /* @__PURE__ */ jsx28(HBarChart, { spec });
+  return /* @__PURE__ */ jsx28(XYChart, { spec });
 }
 function XYChart({ spec }) {
   const plot = useRef9(null);
@@ -4476,14 +4567,14 @@ function XYChart({ spec }) {
   const [hover, setHover] = useState11(null);
   const [drill, setDrill] = useState11(null);
   const down = useRef9(null);
-  const inInfo = useContext11(InInfo);
+  const inInfo = useContext12(InInfo);
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const n = spec.x.length;
   const piled = spec.type === "stacked" || spec.type === "area";
-  const bands = useMemo5(() => piled ? stackSeries(spec.series, n) : null, [spec, n, piled]);
-  const scales = useMemo5(() => chartScales(spec, bands), [spec, bands]);
-  const layout = useMemo5(() => xyLayout(spec, width, scales), [spec, width, scales]);
-  const tip = useMemo5(() => hover === null ? null : xyTip(spec, hover, layout), [spec, hover, layout]);
+  const bands = useMemo6(() => piled ? stackSeries(spec.series, n) : null, [spec, n, piled]);
+  const scales = useMemo6(() => chartScales(spec, bands), [spec, bands]);
+  const layout = useMemo6(() => xyLayout(spec, width, scales), [spec, width, scales]);
+  const tip = useMemo6(() => hover === null ? null : xyTip(spec, hover, layout), [spec, hover, layout]);
   function pickAt(e) {
     const r = svg.current?.getBoundingClientRect();
     if (!r || !r.width) return;
@@ -4516,7 +4607,7 @@ function XYChart({ spec }) {
   const wide = spec.type === "line" && n >= WIDE_FROM;
   return /* @__PURE__ */ jsxs23(Fragment9, { children: [
     /* @__PURE__ */ jsxs23("figure", { className: `hb-card hb-chart${wide ? " hb-chart-wide" : ""}`, children: [
-      /* @__PURE__ */ jsx27(Headline, { spec, hover }),
+      /* @__PURE__ */ jsx28(Headline, { spec, hover }),
       /* @__PURE__ */ jsxs23("div", { ref: plot, className: "hb-chart-plot", children: [
         /* @__PURE__ */ jsxs23(
           "svg",
@@ -4540,28 +4631,28 @@ function XYChart({ spec }) {
               if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(hover);
             },
             children: [
-              /* @__PURE__ */ jsx27(XLabels, { spec, layout }),
-              /* @__PURE__ */ jsx27(AxisTitles, { spec, layout }),
-              spec.type === "range" && layout.ticks.length > 0 && /* @__PURE__ */ jsx27(Gridlines, { spec, layout }),
-              spec.type === "line" && /* @__PURE__ */ jsx27(LineMarks, { spec, layout, gid, hover }),
-              spec.type === "bar" && /* @__PURE__ */ jsx27(BarMarks, { spec, layout, hover }),
-              spec.type === "stacked" && bands && /* @__PURE__ */ jsx27(StackMarks, { bands, layout, hover }),
-              spec.type === "area" && bands && /* @__PURE__ */ jsx27(AreaMarks, { bands, layout }),
-              spec.type === "combo" && /* @__PURE__ */ jsx27(ComboMarks, { spec, layout, hover }),
-              spec.type === "histogram" && /* @__PURE__ */ jsx27(HistogramMarks, { spec, layout, hover }),
-              spec.type === "range" && /* @__PURE__ */ jsx27(RangeMarks, { spec, layout, hover }),
-              (spec.type === "area" || spec.type === "combo") && hover !== null && /* @__PURE__ */ jsx27(Crosshair, { layout, at: hover })
+              /* @__PURE__ */ jsx28(XLabels, { spec, layout }),
+              /* @__PURE__ */ jsx28(AxisTitles, { spec, layout }),
+              spec.type === "range" && layout.ticks.length > 0 && /* @__PURE__ */ jsx28(Gridlines, { spec, layout }),
+              spec.type === "line" && /* @__PURE__ */ jsx28(LineMarks, { spec, layout, gid, hover }),
+              spec.type === "bar" && /* @__PURE__ */ jsx28(BarMarks, { spec, layout, hover }),
+              spec.type === "stacked" && bands && /* @__PURE__ */ jsx28(StackMarks, { bands, layout, hover }),
+              spec.type === "area" && bands && /* @__PURE__ */ jsx28(AreaMarks, { bands, layout }),
+              spec.type === "combo" && /* @__PURE__ */ jsx28(ComboMarks, { spec, layout, hover }),
+              spec.type === "histogram" && /* @__PURE__ */ jsx28(HistogramMarks, { spec, layout, hover }),
+              spec.type === "range" && /* @__PURE__ */ jsx28(RangeMarks, { spec, layout, hover }),
+              (spec.type === "area" || spec.type === "combo") && hover !== null && /* @__PURE__ */ jsx28(Crosshair, { layout, at: hover })
             ]
           }
         ),
-        /* @__PURE__ */ jsx27(ChartTip, { tip })
+        /* @__PURE__ */ jsx28(ChartTip, { tip })
       ] }),
-      multiLegend && /* @__PURE__ */ jsx27(ChartLegend, { series: spec.series }),
-      piled && spec.series.length > 1 && /* @__PURE__ */ jsx27(ChartLegend, { series: spec.series, at: hover ?? lastIndex(spec), unit: spec.unit }),
-      spec.caveat && /* @__PURE__ */ jsx27("div", { className: "hb-chart-caveat", children: spec.caveat }),
-      spec.source && /* @__PURE__ */ jsx27("div", { className: "hb-chart-source", children: spec.source })
+      multiLegend && /* @__PURE__ */ jsx28(ChartLegend, { series: spec.series }),
+      piled && spec.series.length > 1 && /* @__PURE__ */ jsx28(ChartLegend, { series: spec.series, at: hover ?? lastIndex(spec), unit: spec.unit }),
+      spec.caveat && /* @__PURE__ */ jsx28("div", { className: "hb-chart-caveat", children: spec.caveat }),
+      spec.source && /* @__PURE__ */ jsx28("div", { className: "hb-chart-source", children: spec.source })
     ] }),
-    drill && /* @__PURE__ */ jsx27(PointDetail, { detail: drill.detail, onClose: close })
+    drill && /* @__PURE__ */ jsx28(PointDetail, { detail: drill.detail, onClose: close })
   ] });
 }
 function lastIndex(spec) {
@@ -4591,7 +4682,7 @@ function Headline({ spec, hover }) {
   ].filter(Boolean).join(" \xB7 ");
   return /* @__PURE__ */ jsxs23(Fragment9, { children: [
     /* @__PURE__ */ jsxs23("figcaption", { className: "hb-chart-head", children: [
-      /* @__PURE__ */ jsx27("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0].name ?? "Chart" }),
+      /* @__PURE__ */ jsx28("span", { className: "hb-chart-title", children: spec.title ?? spec.series[0].name ?? "Chart" }),
       pct !== null && withFigure && /* @__PURE__ */ jsxs23("span", { className: `hb-chip ${pct >= 0 ? "hb-chip-good" : "hb-chip-warn"}`, children: [
         pct >= 0 ? "\u25B2" : "\u25BC",
         " ",
@@ -4600,7 +4691,7 @@ function Headline({ spec, hover }) {
       ] })
     ] }),
     withFigure && /* @__PURE__ */ jsxs23("div", { className: "hb-chart-figure", children: [
-      /* @__PURE__ */ jsx27("span", { className: "hb-chart-big", children: big === null ? "\u2013" : typeof big === "string" ? big : fmt(big, unit) }),
+      /* @__PURE__ */ jsx28("span", { className: "hb-chart-big", children: big === null ? "\u2013" : typeof big === "string" ? big : fmt(big, unit) }),
       /* @__PURE__ */ jsxs23("span", { className: "hb-chart-at", children: [
         at2,
         listed2.map((s, k) => {
@@ -4617,17 +4708,17 @@ function Headline({ spec, hover }) {
 function XLabels({ spec, layout }) {
   const last = spec.x.length - 1;
   const anchor = (i) => layout.slotted ? "middle" : i === 0 && last > 0 ? "start" : i === last && last > 0 ? "end" : "middle";
-  return /* @__PURE__ */ jsx27("g", { children: layout.xLabels.map((i) => /* @__PURE__ */ jsx27("text", { x: layout.xAt(i), y: layout.base + 19, textAnchor: anchor(i), className: "hb-chart-axis", children: String(spec.x[i]) }, i)) });
+  return /* @__PURE__ */ jsx28("g", { children: layout.xLabels.map((i) => /* @__PURE__ */ jsx28("text", { x: layout.xAt(i), y: layout.base + 19, textAnchor: anchor(i), className: "hb-chart-axis", children: String(spec.x[i]) }, i)) });
 }
 function AxisTitles({ spec, layout }) {
   return /* @__PURE__ */ jsxs23("g", { children: [
-    spec.yLabel && /* @__PURE__ */ jsx27("text", { x: layout.left, y: layout.top - 6, className: "hb-chart-axis", children: spec.yLabel }),
-    spec.xLabel && /* @__PURE__ */ jsx27("text", { x: layout.left, y: layout.H - 2, className: "hb-chart-axis", children: spec.xLabel })
+    spec.yLabel && /* @__PURE__ */ jsx28("text", { x: layout.left, y: layout.top - 6, className: "hb-chart-axis", children: spec.yLabel }),
+    spec.xLabel && /* @__PURE__ */ jsx28("text", { x: layout.left, y: layout.H - 2, className: "hb-chart-axis", children: spec.xLabel })
   ] });
 }
 
 // src/blocks/calculator/Calculator.tsx
-import { jsx as jsx28, jsxs as jsxs24 } from "react/jsx-runtime";
+import { jsx as jsx29, jsxs as jsxs24 } from "react/jsx-runtime";
 function Calculator({ title, inputs, outputs, chart }) {
   const [answers, write] = useStoredValue({
     door: "identity",
@@ -4643,23 +4734,23 @@ function Calculator({ title, inputs, outputs, chart }) {
     },
     stored: (value) => value
   });
-  const values = useMemo6(() => new Map(inputs.map((x) => [x.id, answers[x.id] ?? x.value])), [inputs, answers]);
+  const values = useMemo7(() => new Map(inputs.map((x) => [x.id, answers[x.id] ?? x.value])), [inputs, answers]);
   const move = (id, v) => write({ ...answers, [id]: v });
-  const spec = useMemo6(() => chart ? calcChartSpec(chart, values) : null, [chart, values]);
+  const spec = useMemo7(() => chart ? calcChartSpec(chart, values) : null, [chart, values]);
   return /* @__PURE__ */ jsxs24("div", { className: "hb-card hb-calc", children: [
-    title && /* @__PURE__ */ jsx28("div", { className: "hb-card-title", children: /* @__PURE__ */ jsx28(InlineText, { text: title }) }),
-    inputs.map((input) => /* @__PURE__ */ jsx28(Slider, { input, value: values.get(input.id) ?? input.value, onMove: (v) => move(input.id, v) }, input.id)),
-    outputs.length > 0 && /* @__PURE__ */ jsx28("div", { className: "hb-calc-results", children: outputs.map((o, i) => /* @__PURE__ */ jsx28(Result, { output: o, values }, i)) }),
-    spec && /* @__PURE__ */ jsx28(Chart, { spec })
+    title && /* @__PURE__ */ jsx29("div", { className: "hb-card-title", children: /* @__PURE__ */ jsx29(InlineText, { text: title }) }),
+    inputs.map((input) => /* @__PURE__ */ jsx29(Slider, { input, value: values.get(input.id) ?? input.value, onMove: (v) => move(input.id, v) }, input.id)),
+    outputs.length > 0 && /* @__PURE__ */ jsx29("div", { className: "hb-calc-results", children: outputs.map((o, i) => /* @__PURE__ */ jsx29(Result, { output: o, values }, i)) }),
+    spec && /* @__PURE__ */ jsx29(Chart, { spec })
   ] });
 }
 function Slider({ input, value, onMove }) {
   return /* @__PURE__ */ jsxs24("label", { className: "hb-calc-slider", children: [
     /* @__PURE__ */ jsxs24("span", { className: "hb-calc-head", children: [
-      /* @__PURE__ */ jsx28("span", { className: "hb-calc-label", children: /* @__PURE__ */ jsx28(InlineText, { text: input.label }) }),
-      /* @__PURE__ */ jsx28("span", { className: "hb-calc-value", children: formatWithUnit(value, input.unit) })
+      /* @__PURE__ */ jsx29("span", { className: "hb-calc-label", children: /* @__PURE__ */ jsx29(InlineText, { text: input.label }) }),
+      /* @__PURE__ */ jsx29("span", { className: "hb-calc-value", children: formatWithUnit(value, input.unit) })
     ] }),
-    /* @__PURE__ */ jsx28(
+    /* @__PURE__ */ jsx29(
       "input",
       {
         type: "range",
@@ -4672,16 +4763,16 @@ function Slider({ input, value, onMove }) {
       }
     ),
     /* @__PURE__ */ jsxs24("span", { className: "hb-calc-ends", children: [
-      /* @__PURE__ */ jsx28("span", { children: formatWithUnit(input.min, input.unit) }),
-      /* @__PURE__ */ jsx28("span", { children: formatWithUnit(input.max, input.unit) })
+      /* @__PURE__ */ jsx29("span", { children: formatWithUnit(input.min, input.unit) }),
+      /* @__PURE__ */ jsx29("span", { children: formatWithUnit(input.max, input.unit) })
     ] })
   ] });
 }
 function Result({ output, values }) {
   const value = evaluate(output.formula, values);
   return /* @__PURE__ */ jsxs24("div", { className: "hb-calc-result", children: [
-    /* @__PURE__ */ jsx28("div", { className: "hb-calc-result-label", children: /* @__PURE__ */ jsx28(InlineText, { text: output.label }) }),
-    /* @__PURE__ */ jsx28("div", { className: "hb-calc-result-value", "aria-live": "polite", children: value === null ? "\u2013" : formatWithUnit(value, output.unit) })
+    /* @__PURE__ */ jsx29("div", { className: "hb-calc-result-label", children: /* @__PURE__ */ jsx29(InlineText, { text: output.label }) }),
+    /* @__PURE__ */ jsx29("div", { className: "hb-calc-result-value", "aria-live": "polite", children: value === null ? "\u2013" : formatWithUnit(value, output.unit) })
   ] });
 }
 
@@ -4763,15 +4854,15 @@ import { useContext as useContext18 } from "react";
 
 // src/core/info/ItemPeek.tsx
 import {
-  createContext as createContext6,
+  createContext as createContext7,
   useCallback as useCallback2,
-  useContext as useContext12,
+  useContext as useContext13,
   useId as useId2,
   useLayoutEffect as useLayoutEffect3,
   useState as useState12
 } from "react";
-import { jsx as jsx29, jsxs as jsxs25 } from "react/jsx-runtime";
-var PeekHost = createContext6(null);
+import { jsx as jsx30, jsxs as jsxs25 } from "react/jsx-runtime";
+var PeekHost = createContext7(null);
 function StripPeeks({ has, children }) {
   const [shown, setShown] = useState12(null);
   const hand = useCallback2((owner, peek) => {
@@ -4779,18 +4870,18 @@ function StripPeeks({ has, children }) {
   }, []);
   return /* @__PURE__ */ jsxs25(PeekHost.Provider, { value: hand, children: [
     children,
-    has && /* @__PURE__ */ jsx29("div", { className: "hb-info-peeks", children: shown && /* @__PURE__ */ jsx29("div", { className: "hb-info-peek-at", children: shown.peek }, shown.owner) })
+    has && /* @__PURE__ */ jsx30("div", { className: "hb-info-peeks", children: shown && /* @__PURE__ */ jsx30("div", { className: "hb-info-peek-at", children: shown.peek }, shown.owner) })
   ] });
 }
 function ItemPeek({ peek }) {
-  const hand = useContext12(PeekHost);
+  const hand = useContext13(PeekHost);
   const owner = useId2();
   useLayoutEffect3(() => {
     hand?.(owner, peek);
   });
   useLayoutEffect3(() => () => hand?.(owner, null), [hand, owner]);
   if (peek == null || hand) return null;
-  return /* @__PURE__ */ jsx29("div", { className: "hb-info-peek-at", children: peek });
+  return /* @__PURE__ */ jsx30("div", { className: "hb-info-peek-at", children: peek });
 }
 
 // src/core/info/useInfo.tsx
@@ -4798,17 +4889,17 @@ import { useContext as useContext17, useLayoutEffect as useLayoutEffect7, useRef
 
 // src/core/info/InfoBoard.tsx
 import {
-  createContext as createContext7,
+  createContext as createContext8,
   useCallback as useCallback3,
-  useContext as useContext13,
+  useContext as useContext14,
   useLayoutEffect as useLayoutEffect4,
-  useMemo as useMemo7,
+  useMemo as useMemo8,
   useState as useState13
 } from "react";
-import { jsx as jsx30 } from "react/jsx-runtime";
+import { jsx as jsx31 } from "react/jsx-runtime";
 var INFO_WIDE_MIN = 560;
-var InfoBoardContext = createContext7(null);
-var BoardWidth = createContext7(0);
+var InfoBoardContext = createContext8(null);
+var BoardWidth = createContext8(0);
 function InfoBoard({ boardRef, children }) {
   const width = useBoardWidth(boardRef);
   const wide = width >= INFO_WIDE_MIN;
@@ -4830,11 +4921,11 @@ function InfoBoard({ boardRef, children }) {
   useLayoutEffect4(() => {
     setOpen((cur) => cur && !cur.anchor.isConnected ? null : cur);
   });
-  const value = useMemo7(
+  const value = useMemo8(
     () => ({ wide, open, toggle, close, update, showPeek }),
     [wide, open, toggle, close, update, showPeek]
   );
-  return /* @__PURE__ */ jsx30(InfoBoardContext.Provider, { value, children: /* @__PURE__ */ jsx30(BoardWidth.Provider, { value: width, children }) });
+  return /* @__PURE__ */ jsx31(InfoBoardContext.Provider, { value, children: /* @__PURE__ */ jsx31(BoardWidth.Provider, { value: width, children }) });
 }
 function sameItem(a, b) {
   return a.id === b.id && a.anchor === b.anchor && a.title === b.title && a.meta === b.meta && (a.info === b.info || JSON.stringify(a.info) === JSON.stringify(b.info));
@@ -4855,7 +4946,7 @@ function useBoardWidth(ref) {
 }
 
 // src/core/info/InfoMark.tsx
-import { jsx as jsx31, jsxs as jsxs26 } from "react/jsx-runtime";
+import { jsx as jsx32, jsxs as jsxs26 } from "react/jsx-runtime";
 function detailsLabel(title) {
   return title === "Details" ? title : `Details: ${title}`;
 }
@@ -4867,7 +4958,7 @@ function InfoMark({ title, expanded, onToggle, ref }) {
   const key = (e) => {
     if (e.key === "Enter" || e.key === " ") e.stopPropagation();
   };
-  return /* @__PURE__ */ jsx31(
+  return /* @__PURE__ */ jsx32(
     "button",
     {
       ref,
@@ -4890,9 +4981,9 @@ function InfoMark({ title, expanded, onToggle, ref }) {
           strokeLinejoin: "round",
           "aria-hidden": "true",
           children: [
-            /* @__PURE__ */ jsx31("circle", { cx: "12", cy: "12", r: "9" }),
-            /* @__PURE__ */ jsx31("path", { d: "M12 11v5.5" }),
-            /* @__PURE__ */ jsx31("circle", { cx: "12", cy: "7.6", r: "0.7", fill: "currentColor" })
+            /* @__PURE__ */ jsx32("circle", { cx: "12", cy: "12", r: "9" }),
+            /* @__PURE__ */ jsx32("path", { d: "M12 11v5.5" }),
+            /* @__PURE__ */ jsx32("circle", { cx: "12", cy: "7.6", r: "0.7", fill: "currentColor" })
           ]
         }
       )
@@ -4904,84 +4995,7 @@ function InfoMark({ title, expanded, onToggle, ref }) {
 import { useContext as useContext16, useEffect as useEffect4, useLayoutEffect as useLayoutEffect6, useRef as useRef11 } from "react";
 
 // src/core/info/InfoContent.tsx
-import { useContext as useContext15, useMemo as useMemo8 } from "react";
-
-// src/core/boardAlign.tsx
-import { createContext as createContext8, useContext as useContext14 } from "react";
-import { jsx as jsx32 } from "react/jsx-runtime";
-var AlignScope = createContext8({ board: void 0, text: void 0 });
-function BoardAlign({ board, text, children }) {
-  return /* @__PURE__ */ jsx32(AlignScope.Provider, { value: { board, text }, children });
-}
-function useBoardAlign() {
-  return useContext14(AlignScope);
-}
-
-// src/core/info/arrange.ts
-var MAX_FACTS = 8;
-var ACTIONS = /* @__PURE__ */ new Set(["link", "button", "calendar_add"]);
-var OUTSIDE = /* @__PURE__ */ new Set(["link", "calendar_add"]);
-function arrangeInfo(blocks, caps) {
-  const captions = [];
-  const kept = allowed(blocks, caps, captions);
-  let collage;
-  const first = kept[0];
-  if (caps.remoteImages && first?.type === "images") {
-    collage = first.images;
-    kept.shift();
-  }
-  let start = kept.length;
-  while (start > 0 && ACTIONS.has(kept[start - 1].type)) start -= 1;
-  const body = kept.slice(0, start);
-  const actions = kept.slice(start);
-  let facts;
-  const at2 = body.findIndex(isFacts);
-  if (at2 >= 0) {
-    const [table] = body.splice(at2, 1);
-    facts = table.rows.map(([label2, value]) => [label2 ?? "", value ?? ""]);
-  }
-  return {
-    ...collage && { collage },
-    ...captions.length && { captions },
-    ...facts && { facts, factsAt: at2 },
-    body,
-    actions
-  };
-}
-function allowed(blocks, caps, captions) {
-  const out = [];
-  for (const b of blocks) {
-    if (!caps.openOutside && OUTSIDE.has(b.type)) continue;
-    if (!caps.remoteImages && b.type === "images") {
-      for (const p of b.images) if (p.caption) captions.push(p.caption);
-      continue;
-    }
-    if (!caps.remoteImages && b.type === "image") {
-      if (b.caption) captions.push(b.caption);
-      continue;
-    }
-    if (!caps.remoteImages && b.type === "person" && b.image) {
-      const { image: _photo, ...rest } = b;
-      out.push(rest);
-      continue;
-    }
-    if (!caps.remoteImages && b.type === "list" && b.items.some((item) => item.image)) {
-      out.push({ ...b, items: b.items.map(({ image: _photo, ...item }) => item) });
-      continue;
-    }
-    if (b.type === "row" || b.type === "section") {
-      const children = allowed(b.children, caps, captions);
-      if (!children.length) continue;
-      out.push(children.length === b.children.length && children.every((c, i) => c === b.children[i]) ? b : { ...b, children });
-      continue;
-    }
-    out.push(b);
-  }
-  return out;
-}
-function isFacts(b) {
-  return b.type === "table" && !("structured" in b) && !b.caption && !b.highlight && b.columns.length === 2 && b.columns.every((name) => !name.trim()) && b.rows.length <= MAX_FACTS;
-}
+import { useContext as useContext15, useMemo as useMemo9 } from "react";
 
 // src/core/info/Collage.tsx
 import { useCallback as useCallback4, useLayoutEffect as useLayoutEffect5, useRef as useRef10, useState as useState15 } from "react";
@@ -5174,7 +5188,7 @@ import { Fragment as Fragment11, jsx as jsx36, jsxs as jsxs30 } from "react/jsx-
 function InfoContent({ title, meta, info, compact, onClose, titleId, titleRef }) {
   const draw = useContext15(DrawBlocks);
   const caps = useContext15(HostCapsContext);
-  const { collage, captions, facts, factsAt, body, actions } = useMemo8(() => arrangeInfo(info, caps), [info, caps]);
+  const { collage, captions, facts, factsAt, body, actions } = useMemo9(() => arrangeInfo(info, caps), [info, caps]);
   const drawn2 = draw ? draw([...body, ...actions]) : [];
   const split = factsAt ?? body.length;
   return /* @__PURE__ */ jsxs30(Fragment11, { children: [
@@ -6471,7 +6485,7 @@ function readWeather(raw, here) {
 }
 
 // src/blocks/widget/Widget.tsx
-import { Fragment as Fragment16, useContext as useContext24, useId as useId4, useMemo as useMemo10, useState as useState19 } from "react";
+import { Fragment as Fragment16, useContext as useContext24, useId as useId4, useMemo as useMemo11, useState as useState19 } from "react";
 
 // src/blocks/kpis/Kpis.tsx
 import { Fragment as Fragment14, jsx as jsx47, jsxs as jsxs40 } from "react/jsx-runtime";
@@ -6584,7 +6598,7 @@ function Source({ text, url, title, items }) {
 import { useState as useState18 } from "react";
 
 // src/blocks/table/StructuredTable.tsx
-import { useContext as useContext23, useMemo as useMemo9, useRef as useRef13, useState as useState17 } from "react";
+import { useContext as useContext23, useMemo as useMemo10, useRef as useRef13, useState as useState17 } from "react";
 
 // src/blocks/table/sort.ts
 var GAP2 = "\u2013";
@@ -6749,14 +6763,14 @@ function StructuredTable({ caption: caption2, columns, rows, filterable, page, a
   const live = livePicks(rows, columns, picked);
   if (live.length !== picked.length) setPicked(live);
   const searching = filterable || interactive;
-  const filtered = useMemo9(() => {
+  const filtered = useMemo10(() => {
     if (!searching) return rows;
     return rows.filter((row) => rowMatches(row, columns, query));
   }, [rows, columns, query, searching]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE2));
   const current = Math.min(at2, pages);
   const slice = filtered.slice((current - 1) * PAGE2, current * PAGE2);
-  const rowKeys = useMemo9(() => {
+  const rowKeys = useMemo10(() => {
     const seen = /* @__PURE__ */ new Map();
     const byRow = /* @__PURE__ */ new Map();
     for (const row of rows) {
@@ -8317,7 +8331,7 @@ function WidgetState({ block }) {
   const { fill } = useContext24(BlockActions);
   const uid = `hb-widget-${useId4().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const [values, setValues] = useState19(() => initialState(block.state));
-  const computed = useMemo10(() => evaluateComputed(block.computed, { data: block.data, state: values }), [block, values]);
+  const computed = useMemo11(() => evaluateComputed(block.computed, { data: block.data, state: values }), [block, values]);
   const resolve = (name) => Object.hasOwn(block.computed, name) ? { value: computed.values[name], error: computed.errors[name] ?? null } : void 0;
   const context = {
     block,
@@ -9379,7 +9393,7 @@ function readFlip(raw, here) {
 }
 
 // src/blocks/flow/Flow.tsx
-import { Fragment as Fragment21, useId as useId6, useLayoutEffect as useLayoutEffect8, useMemo as useMemo11, useRef as useRef14, useState as useState21 } from "react";
+import { Fragment as Fragment21, useId as useId6, useLayoutEffect as useLayoutEffect8, useMemo as useMemo12, useRef as useRef14, useState as useState21 } from "react";
 
 // src/lib/motion.ts
 function lessMotion() {
@@ -9474,7 +9488,7 @@ function Flow({ id, title, direction, nodes, groups = [] }) {
   const [open, setOpen] = useState21(null);
   const walk = useWalk(id);
   const steps = walk?.steps ?? NO_STEPS;
-  const target = useMemo11(() => flowState(nodes, groups, steps, walk?.at ?? 0), [nodes, groups, steps, walk?.at]);
+  const target = useMemo12(() => flowState(nodes, groups, steps, walk?.at ?? 0), [nodes, groups, steps, walk?.at]);
   const travelling = useTravel(walk, nodes, groups, target, packet, boxes, box);
   const state = travelling ?? target;
   const moving = isMoving(nodes, steps);
@@ -11279,7 +11293,7 @@ function readPile(p, names, here) {
 }
 
 // src/blocks/simulate/Simulate.tsx
-import { useEffect as useEffect8, useMemo as useMemo12, useRef as useRef20, useState as useState27 } from "react";
+import { useEffect as useEffect8, useMemo as useMemo13, useRef as useRef20, useState as useState27 } from "react";
 
 // src/blocks/simulate/Piles.tsx
 import { useEffect as useEffect7, useRef as useRef18 } from "react";
@@ -11456,7 +11470,7 @@ function Simulate(block) {
     },
     stored: (value) => value
   });
-  const sliders = useMemo12(() => new Map(Object.entries(answers)), [answers]);
+  const sliders = useMemo13(() => new Map(Object.entries(answers)), [answers]);
   const [view, setView] = useStoredValue({
     door: "identity",
     field: "~view",
@@ -11466,11 +11480,11 @@ function Simulate(block) {
   });
   const [at2, setAt] = useState27(time.to);
   const [playing, setPlaying] = useState27(false);
-  const trees = useMemo12(() => piles.map((p) => parseFormula(p.formula)), [piles]);
-  const names = useMemo12(() => new Map([...fixed, ...sliders]), [fixed, sliders]);
-  const times = useMemo12(() => timesOf(time.to, time.step), [time]);
-  const lines = useMemo12(() => valuesOver(trees, names, time.name, times), [trees, names, time.name, times]);
-  const most = useMemo12(() => {
+  const trees = useMemo13(() => piles.map((p) => parseFormula(p.formula)), [piles]);
+  const names = useMemo13(() => new Map([...fixed, ...sliders]), [fixed, sliders]);
+  const times = useMemo13(() => timesOf(time.to, time.step), [time]);
+  const lines = useMemo13(() => valuesOver(trees, names, time.name, times), [trees, names, time.name, times]);
+  const most = useMemo13(() => {
     const tops = new Map([...fixed, ...inputs.map((x) => [x.id, x.max])]);
     const high = valuesOver(trees, tops, time.name, [time.to]);
     return trees.map((_, k) => Math.max(0, high[k][0] ?? 0, ...lines[k].map((v) => v ?? 0)));
@@ -13544,7 +13558,7 @@ function installLinkOpener(doc, open) {
 }
 
 // src/host/spoken.tsx
-import { useCallback as useCallback5, useEffect as useEffect16, useMemo as useMemo13, useRef as useRef27, useState as useState37 } from "react";
+import { useCallback as useCallback5, useEffect as useEffect16, useMemo as useMemo14, useRef as useRef27, useState as useState37 } from "react";
 import { jsx as jsx84, jsxs as jsxs75 } from "react/jsx-runtime";
 var NOTE_MS = 6e3;
 var REPEAT_MS = 1200;
@@ -13570,7 +13584,7 @@ function SpokenActions({ value, children }) {
     last.current = { text, at: now, answer };
     return answer;
   }, [inner]);
-  const spoken = useMemo13(() => ({ ...value, send }), [value, send]);
+  const spoken = useMemo14(() => ({ ...value, send }), [value, send]);
   return /* @__PURE__ */ jsxs75(BlockActions.Provider, { value: spoken, children: [
     children,
     said && /* @__PURE__ */ jsx84("p", { className: "hb-send-note", role: "status", children: said })

@@ -11,8 +11,13 @@
 // own drawing, inside InInfo so nothing in them grows a ⓘ or a dialog of its own; a point with none, on a chart that
 // has some, offers "Ask about this point", which puts a question in the composer (fill, never send). InfoContent.tsx
 // is not reused: its body is arranged around a heading row and a collage this dialog has no room for, so a plain draw.
-import { useContext, useEffect, useRef } from "react";
-import { DrawBlocks, InInfo } from "../../core/info/context";
+// Like any details, though, they show only what the host can (showable, core/info/arrange.ts: no photos without
+// remote images, their captions kept as one line; no links or calendar_add without opening outside) and read left on
+// a board placed in the centre (the board's placement is unsaid inside them).
+import { useContext, useEffect, useMemo, useRef } from "react";
+import { BoardAlign } from "../../core/boardAlign";
+import { showable } from "../../core/info/arrange";
+import { DrawBlocks, HostCapsContext, InInfo } from "../../core/info/context";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
 import { BlockActions } from "../../host/actions";
 import type { Block } from "../../registry";
@@ -54,6 +59,8 @@ export function ChartDetail({ detail, onClose, info, ask }: {
   const close = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const draw = useContext(DrawBlocks);
+  const caps = useContext(HostCapsContext);
+  const shown = useMemo(() => (info ? showable(info, caps) : undefined), [info, caps]);
   const { fill } = useContext(BlockActions);
   // The dialog IS its mount: one instance, mounted and unmounted as the drill opens and closes. It takes the
   // top of the overlay stack for exactly as long as it is up — over it only a photo can sit (core/overlays.ts).
@@ -107,9 +114,14 @@ export function ChartDetail({ detail, onClose, info, ask }: {
           </div>
         ))}
         {detail.note && <div className="hb-detail-note">{detail.note}</div>}
-        {info && draw && (
+        {shown && draw && (shown.blocks.length > 0 || shown.captions.length > 0) && (
           <div className="hb-chart-detail-info">
-            <InInfo.Provider value={true}>{draw(info)}</InInfo.Provider>
+            <BoardAlign>
+              <InInfo.Provider value={true}>
+                {shown.captions.length > 0 && <p className="hb-info-captions">{shown.captions.join(" · ")}</p>}
+                {draw(shown.blocks)}
+              </InInfo.Provider>
+            </BoardAlign>
           </div>
         )}
         {ask && (

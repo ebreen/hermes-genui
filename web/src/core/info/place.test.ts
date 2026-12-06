@@ -115,5 +115,7 @@ describe("panelWidth", () => {
     expect(panelWidth([facts, more])).toBe(480);
     expect(panelWidth([captioned])).toBe(480);
     expect(panelWidth([b({ type: "row", children: [facts] })])).toBe(480);
+    const named = b({ type: "table", columns: ["Before", "After"], rows: [["₹40", "₹55"]] });
+    expect(panelWidth([named])).toBe(480);  // header words keep it a table
   });
 });

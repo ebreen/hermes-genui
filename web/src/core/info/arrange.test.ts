@@ -90,12 +90,15 @@ describe("without remote images", () => {
 });
 
 describe("the facts list", () => {
-  it("takes the first two-column table, header words or not", () => {
-    const named = { type: "table", columns: ["What", "When"], rows: [["Open", "09:00"]] };
+  it("takes the first two-column table with blank headers; one with header words stays a table", () => {
+    const named = { type: "table", columns: ["Before", "After"], rows: [["₹40", "₹55"]] };
     const laid = arrangeInfo(read([TEXT, named, FACTS]), ALL);
-    expect(laid.facts).toEqual([["Open", "09:00"]]);
-    expect(laid.factsAt).toBe(1);
+    expect(laid.facts).toEqual([["Entry", "Free · ropeway ₹150"], ["Hours", "08:00–17:00"]]);
+    expect(laid.factsAt).toBe(2);
     expect(laid.body.map((b) => b.type)).toEqual(["text", "table"]);
+    expect((laid.body[1] as { columns: string[] }).columns).toEqual(["Before", "After"]);
+    const half = { type: "table", columns: ["", "After"], rows: [["₹40", "₹55"]] };
+    expect(arrangeInfo(read([half]), ALL).facts).toBeUndefined();
   });
 
   it("stays where the model wrote the table, so a heading over it stays over it", () => {

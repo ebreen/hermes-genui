@@ -7,10 +7,10 @@
 //   row's photo) is left out and the captions are kept, as one quiet line. Without opening outside, links and
 //   calendar_add are left out. Both reach inside a row or a section (a row left empty goes too).
 // - Photos that come first become the collage (one large, two small, "+N" on the last).
-// - The first plain table with exactly 2 columns, at most 8 rows, no caption and no highlight becomes a facts list,
-//   drawn where the table was (`factsAt`, an index into the body): a label and its value per row. The column headers
-//   are not shown (the guide writes them blank: "columns": ["", ""]). A table with a caption or a highlight stays a
-//   table, so neither is lost.
+// - The first plain table with exactly 2 blank column headers, at most 8 rows, no caption and no highlight becomes a
+//   facts list, drawn where the table was (`factsAt`, an index into the body): a label and its value per row (the
+//   guide writes the headers blank: "columns": ["", ""]). A table with header words, a caption or a highlight stays a
+//   table, so none of them is lost (the text version, blocks/info_text.py, keeps it a table too).
 // - The links, buttons and calendar_add the details end with become the action row.
 // - Everything else is the body, in the model's order, drawn as usual.
 import type { Photo } from "../../blocks/images/read";
@@ -99,9 +99,10 @@ function allowed(blocks: Block[], caps: HostCaps, captions: string[]): Block[] {
   return out;
 }
 
-/** A plain (string-row) table that reads as label and value: 2 columns, at most 8 rows, no caption, no highlight.
- *  The first such table in details is drawn as facts (panelWidth, place.ts, reads it too). */
+/** A plain (string-row) table that reads as label and value: 2 columns with blank headers, at most 8 rows, no
+ *  caption, no highlight. The first such table in details is drawn as facts (panelWidth, place.ts, reads it too).
+ *  columns ["", ""] → facts;  columns ["Before", "After"] → stays a table (its headers would be lost) */
 export function isFacts(b: Block): b is LegacyTable {
   return b.type === "table" && !("structured" in b) && !b.caption && !b.highlight && b.columns.length === 2
-    && b.rows.length <= MAX_FACTS;
+    && b.columns.every((name) => !name.trim()) && b.rows.length <= MAX_FACTS;
 }

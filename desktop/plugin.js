@@ -4980,7 +4980,7 @@ function allowed(blocks, caps, captions) {
   return out;
 }
 function isFacts(b) {
-  return b.type === "table" && !("structured" in b) && !b.caption && !b.highlight && b.columns.length === 2 && b.rows.length <= MAX_FACTS;
+  return b.type === "table" && !("structured" in b) && !b.caption && !b.highlight && b.columns.length === 2 && b.columns.every((name) => !name.trim()) && b.rows.length <= MAX_FACTS;
 }
 
 // src/core/info/Collage.tsx

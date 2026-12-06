@@ -2,6 +2,8 @@
 
 import importlib
 
+import pytest
+
 from conftest import load_plugin_package
 
 load_plugin_package()
@@ -177,17 +179,22 @@ def test_info_nested_too_deep_inside_details_is_a_problem_not_a_crash():
 
 
 def test_info_items_by_block_type():
+    i = [TEXT]
     timeline = {"type": "timeline",
-                "groups": [{"label": "d", "items": [{"title": "a"}, "x"]}, {"items": [{"title": "b"}]}]}
+                "groups": [{"label": "d", "items": [{"title": "a", "info": i}, "x", {"title": "c"}]},
+                           {"items": [{"title": "b", "info": i}]}]}
     assert [w for w, _ in info_mod.info_items(timeline)] == ["groups.0.items.0", "groups.1.items.0"]
-    flat = {"type": "timeline", "stops": [{"title": "a"}]}
+    flat = {"type": "timeline", "stops": [{"title": "a", "info": i}]}
     assert [w for w, _ in info_mod.info_items(flat)] == ["stops.0"]
-    cards = {"type": "cards", "shelves": [{"label": "A", "items": [{"title": "x"}]}]}
+    cards = {"type": "cards", "shelves": [{"label": "A", "items": [{"title": "x", "info": i}]}]}
     assert [w for w, _ in info_mod.info_items(cards)] == ["shelves.0.items.0"]
-    assert [w for w, _ in info_mod.info_items({"type": "checklist", "items": ["plain", {"text": "a"}]})] == ["items.1"]
-    assert [w for w, _ in info_mod.info_items({"type": "images", "images": [{"url": "u"}]})] == ["images.0"]
-    assert [w for w, _ in info_mod.info_items({"type": "calendar", "events": [{"title": "e"}]})] == ["events.0"]
+    checklist = {"type": "checklist", "items": ["plain", {"text": "a", "info": i}]}
+    assert [w for w, _ in info_mod.info_items(checklist)] == ["items.1"]
+    assert [w for w, _ in info_mod.info_items({"type": "images", "images": [{"url": "u", "info": i}]})] == ["images.0"]
+    calendar = {"type": "calendar", "events": [{"title": "e", "info": i}]}
+    assert [w for w, _ in info_mod.info_items(calendar)] == ["events.0"]
     assert info_mod.info_items({"type": "text", "text": "hi"}) == []
+    assert info_mod.info_items({"type": "callout", "text": "hi", "info": i}) == []  # the block's own, not an item's
 
 
 def test_info_lists_and_count():
@@ -201,3 +208,53 @@ def test_the_type_lists_are_the_ones_the_web_side_keeps():
     assert "include" not in info_mod.INFO_TYPES and "include" in info_mod.NO_OWN_INFO
     assert {"calendar_add", "person", "quote", "section", "row"} <= info_mod.INFO_TYPES
     assert not {"checklist", "tabs", "grid", "columns"} & info_mod.INFO_TYPES
+
+
+# The item lists the web readers accept under other keys. Each item's details hold a made-up photo and a checklist,
+# so the checker and the photo check must both find them (web: calendar/read.ts, timeline/read.ts, checklist/read.ts,
+# cards/read.ts).
+MADE_UP = "https://made.up/falls.jpg"
+BAD_INFO = [{"type": "image", "url": MADE_UP}, {"type": "checklist", "items": ["x"]}]
+ALIASED = [
+    ({"type": "calendar", "date": "2026-12-12", "items": [{"title": "Run", "start": "07:30", "info": BAD_INFO}]},
+     "items.0"),
+    ({"type": "timeline", "groups": [{"label": "Sat", "stops": [{"title": "Falls", "info": BAD_INFO}]}]},
+     "groups.0.stops.0"),
+    ({"type": "timeline", "groups": [{"label": "Sat", "events": [{"title": "Falls", "info": BAD_INFO}]}]},
+     "groups.0.events.0"),
+    ({"type": "timeline", "groups": [{"label": "Sat", "steps": [{"title": "Falls", "info": BAD_INFO}]}]},
+     "groups.0.steps.0"),
+    ({"type": "checklist", "groups": [{"label": "G", "tasks": [{"text": "Pack", "info": BAD_INFO}]}]},
+     "groups.0.tasks.0"),
+    ({"type": "checklist", "sections": [{"label": "G", "items": [{"text": "Pack", "info": BAD_INFO}]}]},
+     "sections.0.items.0"),
+    ({"type": "checklist", "tasks": [{"text": "Pack", "info": BAD_INFO}]}, "tasks.0"),
+    ({"type": "checklist", "steps": [{"text": "Pack", "info": BAD_INFO}]}, "steps.0"),
+    ({"type": "cards", "cards": [{"title": "Atlas", "info": BAD_INFO}]}, "cards.0"),
+]
+
+
+@pytest.mark.parametrize(("block", "where"), ALIASED, ids=[w for _, w in ALIASED])
+def test_details_are_found_under_every_item_key_the_web_reads(block, where):
+    show_blocks = importlib.import_module("hermes_genui.tools.show_blocks")
+    # The block's own checker may refuse the alias as well (Python reads fewer keys than the web); the details
+    # problem must be there either way.
+    assert f'0.{where}.info.1: "checklist" can\'t go in details (it keeps its own state or holds tabs)' in (
+        check_blocks([block]))
+    assert show_blocks.unknown_photos([block], set()) == [
+        f"0.{where}.info.0.url: use only image URLs that find_photos or image_generate returned"]
+    assert [w for w, _ in info_mod.info_lists(block)] == [f"{where}.info"]
+
+
+def test_items_with_details_under_any_key_count_toward_the_caps():
+    cards = {"type": "cards", "cards": [{"title": f"C{i}", "info": [TEXT]} for i in range(13)]}
+    assert "0: too many items with details (max 12 per block)" in check_blocks([cards])
+    calendars = [{"type": "calendar", "date": "2026-12-12",
+                  "items": [{"title": f"E{i}", "start": "07:30", "info": [TEXT]} for i in range(12)]}] * 3
+    assert check_blocks(calendars) == ["blocks: too many details (max 24 per board)"]
+
+
+def test_a_containers_children_are_walked_as_blocks_not_as_items():
+    row = {"type": "row", "children": [list_with_info(2)]}
+    assert info_mod.info_lists(row) == []
+    assert check_blocks([row]) == []

@@ -1,7 +1,7 @@
 """Details ("info"): the blocks an item, a block or a chart point opens behind its ⓘ. This is the Python check for them;
 the web reader (web/src/core/info/) is lenient where this one is strict, and the two keep the same type lists.
 
-    info_items(block)  → the items of a block that may carry `info`, each with its path inside the block
+    info_items(block)  → the objects inside a block that carry `info` (its items), each with its path inside the block
     info_lists(block)  → every list of details in one block, each with its path inside the block
     check_info(block, path, check_child) → problems as "<path>: <why>" strings
     count_info(block)  → how many lists of details one block holds (for the per-board cap)
@@ -29,47 +29,36 @@ MAX_INFO_PER_BOARD = 24   # lists of details on a board: block-level, item-level
 MAX_POINT_INFO = 6        # x labels of one chart that carry details
 INFO_TITLE_MAX = 60
 
-# Where a block type keeps the items that may carry `info`, as a list of keys. A key to a list of groups is written
-# "groups.items" (each group's own "items"). The first key that holds a list is the one used.
-_ITEM_KEYS = {
-    "timeline": ("groups.items", "items", "events", "stops", "steps"),
-    "list": ("items", "rows"),
-    "table": ("rows",),
-    "upnext": ("items",),
-    "calendar": ("events",),
-    "tiles": ("items",),
-    "cards": ("items", "shelves.items"),
-    "tasks": ("items",),
-    "checklist": ("items",),
-    "kpis": ("items",),
-    "images": ("images",),
-}
+# A block's own keys that hold no items: its own details, and the blocks a container or tabs hold (each of those is
+# walked as a block of its own, core/check.py child_lists).
+_NOT_ITEMS = frozenset({"info", "point_info", "children", "tabs"})
 
 
 def info_items(block: dict) -> list[tuple[str, dict]]:
-    """Each item of a block that may carry `info` (only objects can), with its path inside the block.
+    """Each object inside a block that carries `info` (an item: a stop, a row, a card, an event, a task...), with its
+    path inside the block. Found under any key, at any depth, so every item list the web reader accepts (calendar
+    `items`, a timeline group's `stops`, a checklist's `sections`/`tasks`, cards' `cards`...) is checked alike. The
+    walk does not go into the details it finds (they are checked as details), nor into the block's own details or the
+    blocks a container holds. Only a structured table's rows ({cells, sources}) take info, not a plain table's.
 
-    timeline with groups [{"items": [a, b]}]      → [("groups.0.items.0", a), ("groups.0.items.1", b)]
-    list {"items": [a, "plain text"]}             → [("items.0", a)]
-    table with plain (string) rows                → []   (only structured rows, {cells, sources}, take info)
+    timeline with groups [{"stops": [a, b]}] (b has info)  → [("groups.0.stops.1", b)]
+    calendar {"items": [{"title": "Run", "info": [c]}]}     → [("items.0", {...})]
+    table with plain (string) rows                          → []   (only structured rows, {cells, sources}, take info)
     """
-    kind = block.get("type")
-    if kind not in _ITEM_KEYS or (kind == "table" and not is_structured(block)):
+    if block.get("type") == "table" and not is_structured(block):
         return []
-    lists: list[tuple[str, object]] = []
-    for key in _ITEM_KEYS[kind]:
-        outer, _, inner = key.partition(".")
-        found = block.get(outer)
-        if not isinstance(found, list):
-            continue
-        if inner:
-            lists = [(f"{outer}.{g}.{inner}", group.get(inner)) for g, group in enumerate(found)
-                     if isinstance(group, dict)]
-        else:
-            lists = [(outer, found)]
-        break
-    return [(f"{where}.{i}", item) for where, items in lists if isinstance(items, list)
-            for i, item in enumerate(items) if isinstance(item, dict)]
+    found: list[tuple[str, dict]] = []
+    stack: list[tuple[str, object]] = [(key, value) for key, value in reversed(block.items())
+                                       if key not in _NOT_ITEMS]
+    while stack:
+        where, here = stack.pop()
+        if isinstance(here, dict):
+            if "info" in here:
+                found.append((where, here))
+            stack += [(f"{where}.{key}", value) for key, value in reversed(here.items()) if key != "info"]
+        elif isinstance(here, list):
+            stack += [(f"{where}.{i}", value) for i, value in reversed(list(enumerate(here)))]
+    return found
 
 
 def info_lists(block: dict) -> list[tuple[str, list]]:

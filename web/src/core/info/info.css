@@ -36,28 +36,35 @@
 /* A block with details of its own: the mark sits in its top-right corner and the open details right under it.
    The wrapper is a column, so the block keeps filling its row cell when it sits in a row.
    --hb-info-end is how far the mark sits from the block's right edge; the words that run to that edge keep clear of it
-   (end padding, below). Three controls of the host own the same corner, so the mark moves left of them (checked in a
+   (end padding, below). Controls of the host own the same corner, so the mark moves left of them (checked in a
    browser against the real stylesheets):
      - the board's Expand button (and the board menu under it) sit 6px–34px from the board's right edge, on the first
        block's top right: the first block's mark moves to 42px;
-     - a chart's Export button sits at its own corner, 8px–34px: a chart's mark moves to 42px;
-     - a chart that is the first block has its Export button slid left of Expand (host/ExportChrome.tsx cornerOf, 46px–72px):
-       its mark moves to 76px. */
+     - the Export button (host/ExportChrome.tsx: every chart and every table, and only those) sits at its block's own
+       corner, 8px–34px, or, for a block whose top is within 80px of the board's top (the first block, or the one
+       after a short heading), slid left of Expand at 46px–72px (cornerOf). CSS cannot know which, so a chart's or a
+       table's mark always sits at 76px, clear of both.
+   A kpis row's tiles carry marks of their own in their corners, so a kpis row with details of its own makes a strip
+   above the row for its mark. */
 .hb-info-corner { --hb-info-end: 8px; position: relative; display: flex; flex-direction: column; min-width: 0; }
 .hb-info-corner > :first-child { flex: 1 1 auto; }
 .hb-info-corner > .hb-info-mark { position: absolute; top: 8px; right: var(--hb-info-end); z-index: 1; }
 .hb-blocks > .hb-slot:first-child > .hb-info-corner,
-.hb-blocks > .hb-slot:first-child > .hb-place > .hb-info-corner,
-.hb-info-corner:has(> .hb-chart) { --hb-info-end: 42px; }
-.hb-blocks > .hb-slot:first-child > .hb-info-corner:has(> .hb-chart),
-.hb-blocks > .hb-slot:first-child > .hb-place > .hb-info-corner:has(> .hb-chart) { --hb-info-end: 76px; }
+.hb-blocks > .hb-slot:first-child > .hb-place > .hb-info-corner { --hb-info-end: 42px; }
+/* (doubled class: this wins over the first-block rule above whichever block it is) */
+.hb-blocks .hb-info-corner.hb-info-corner:has(> :is(.hb-chart, .hb-table-card)) { --hb-info-end: 76px; }
+.hb-info-corner:has(> .hb-kpis) { padding-top: 30px; }
 /* Words that run to the right edge keep clear of the mark. */
 .hb-blocks .hb-info-corner > .hb-callout, .hb-blocks .hb-info-corner > .hb-kpi, .hb-blocks .hb-info-corner > .hb-weather {
   padding-inline-end: calc(var(--hb-info-end) + 28px);
 }
-/* A chart's headline row (its title and change chip), a calculator's title and its first slider's label row. */
-.hb-info-corner > .hb-chart .hb-chart-head, .hb-info-corner > .hb-calc > .hb-card-title,
+/* A chart's headline row (its title and change chip; a pie's or a bar list's title stands alone), a table's caption,
+   a calculator's title and its first slider's label row. */
+.hb-info-corner > .hb-chart .hb-chart-head, .hb-info-corner > .hb-chart > .hb-chart-title,
+.hb-info-corner > .hb-table-card .hb-table-caption, .hb-info-corner > .hb-calc > .hb-card-title,
 .hb-info-corner > .hb-calc > .hb-calc-slider:first-child .hb-calc-head { padding-inline-end: calc(var(--hb-info-end) + 14px); }
+/* A table with no caption starts with its header row: the mark gets a strip of its own above it. */
+.hb-info-corner > .hb-table-card:not(:has(.hb-table-caption)) { padding-top: 30px; }
 /* The width caps a top-level block takes as a direct child of its slot (chart.css, calculator.css, form.css,
    simulate.css) move to the wrapper, so the mark stays on the card's own corner. */
 .hb-blocks > .hb-slot > .hb-info-corner:has(> .hb-chart:not(.hb-chart-wide), > .hb-calc, > .hb-form, > .hb-sim),

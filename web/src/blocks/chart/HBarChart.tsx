@@ -1,10 +1,12 @@
 // Horizontal bars: a row per x label, read top to bottom as a ranking. Asked for as hbar, or chosen for bars whose
 // labels read better as rows (kindToDraw in chartData.ts).
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useContext, useRef, useState } from "react";
+import { InInfo } from "../../core/info/context";
 import { chartLabel, fmt, partColour, seriesName, type ChartSpec } from "./chartData";
 import { hbarBarOf, hbarSpan } from "./hbarLayout";  // the shared layout math — the export measures what this draws
 import { ChartTip, type Tip, type TipRow } from "./ChartTip";
-import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
+import { KIND_WORDS, type Detail } from "./ChartDetail";
+import { PointDetail } from "./PointDetail";
 import { ChartLegend } from "./Legend";
 import { pickKeys } from "./pick";
 
@@ -18,6 +20,7 @@ export function HBarChart({ spec }: { spec: ChartSpec }) {
   const [tip, setTip] = useState<Tip | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [drill, setDrill] = useState<{ at: number; detail: Detail } | null>(null);
+  const inInfo = useContext(InInfo);  // a chart inside details shows its hover values but opens no dialog
   const box = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const tracks = useRef<(HTMLDivElement | null)[]>([]);
@@ -57,11 +60,13 @@ export function HBarChart({ spec }: { spec: ChartSpec }) {
     });
     const t = track.getBoundingClientRect();
     const b = box.current.getBoundingClientRect();
-    setTip({ x: t.left - b.left + (t.width * end) / 100, y: t.top - b.top, title: String(spec.x[i]), rows: rowsAt(i) });
+    setTip({ x: t.left - b.left + (t.width * end) / 100, y: t.top - b.top, title: String(spec.x[i]), rows: rowsAt(i),
+      key: String(spec.x[i]) });
   }
   function open(i: number) {
     pick(i);
-    setDrill({ at: i, detail: { datum: String(spec.x[i]), chartTitle: spec.title, kind: KIND_WORDS.hbar,
+    if (inInfo) return;
+    setDrill({ at: i, detail: { datum: String(spec.x[i]), x: String(spec.x[i]), chartTitle: spec.title, kind: KIND_WORDS.hbar,
       rows: rowsAt(i), source: spec.source } });
   }
   const close = () => {
@@ -116,7 +121,7 @@ export function HBarChart({ spec }: { spec: ChartSpec }) {
         {spec.caveat && <div className="hb-chart-caveat">{spec.caveat}</div>}
         {spec.source && <div className="hb-chart-source">{spec.source}</div>}
       </figure>
-      {drill && <ChartDetail detail={drill.detail} onClose={close} />}
+      {drill && <PointDetail detail={drill.detail} onClose={close} />}
     </>
   );
 }

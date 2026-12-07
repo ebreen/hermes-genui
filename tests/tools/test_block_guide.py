@@ -40,7 +40,7 @@ def test_each_blocks_spec_stays_readable():
 
 
 def test_the_menu_is_a_fraction_of_the_full_guide():
-    assert len(catalog_text.menu()) <= 3000
+    assert len(catalog_text.menu()) <= 3250
     assert len(catalog_text.menu()) * 4 < len(catalog_text.describe())
 
 
@@ -133,6 +133,7 @@ def test_the_menu_leads_with_three_judgment_lines():
 # --- topics (#62): the widget's longer references -------------------------------------------------------------
 
 TOPIC_NAMES = ("widget.recipe", "widget.layout", "widget.state", "widget.collections", "widget.blocks")
+INFO_BODY = (ROOT / "core" / "widget_guide" / "info.md").read_text(encoding="utf-8").strip()
 
 
 def test_each_widget_topic_is_a_bounded_reference_file():
@@ -176,7 +177,7 @@ def test_the_recipe_topic_plans_the_layers_checks_when_and_names_the_alternative
 def test_an_unknown_topic_is_named_with_the_ones_there_are():
     out = block_guide.block_guide({"topics": ["widget.colours"]})
     assert out.startswith('No topic named "widget.colours". Topics are widget.recipe, widget.layout, '
-                          'widget.state, widget.collections, widget.blocks.')
+                          'widget.state, widget.collections, widget.blocks, info.')
     assert out.endswith(NEXT)
 
 
@@ -206,3 +207,56 @@ def test_off_leaves_other_blocks_alone(monkeypatch):
     monkeypatch.setattr(advanced, "_CONFIG",
                         [lambda key, default=None: "off" if key == "advanced_rendering" else default])
     assert block_guide.block_guide({"blocks": ["chart"]}) == catalog_text.spec("chart") + NEXT
+
+
+# --- details: the "info" reference ------------------------------------------------------------------------------
+
+
+def test_info_is_served_as_a_block_name_and_as_a_topic():
+    # The menu says block_guide "info", so the model may ask for it as a block or as a topic: the same body.
+    as_block = block_guide.block_guide({"blocks": ["info"]})
+    assert as_block == f"info:\n{INFO_BODY}" + NEXT
+    assert as_block.startswith("info:\n") and as_block.endswith(NEXT)
+    assert block_guide.block_guide({"topics": ["info"]}) == as_block
+    assert "No block named" not in as_block
+
+
+def test_info_comes_once_when_asked_both_ways_and_after_the_block_specs():
+    out = block_guide.block_guide({"blocks": ["timeline", "info"], "topics": ["info"]})
+    assert out.startswith(catalog_text.spec("timeline") + "\n\ninfo:\n")
+    assert out.count("info:\n") == 1
+
+
+def test_the_info_file_is_a_bounded_reference_and_says_the_rules():
+    assert 200 <= len(INFO_BODY) <= block_guide.MAX_TOPIC_CHARS
+    for words in ("1-6 blocks", "No `info` or `point_info` inside", "≤12 items", "≤24 per board", "find_photos",
+                  "fetched this turn", "point_info", "≤12 of its own x labels", "info_title", "≤60 characters",
+                  # seen in the 6 Dec evals: a heading repeating the title, and a button beside calendar_add
+                  "no heading repeating it", "no `button` that adds the same event"):
+        assert words in INFO_BODY, words
+
+
+def test_the_info_guide_lists_the_types_core_info_allows():
+    info = importlib.import_module("hermes_genui.core.info")
+    allowed = INFO_BODY.split("Allowed inside:", 1)[1].split(". No", 1)[0]
+    assert set(re.findall(r"[a-z_]+", allowed)) == set(info.INFO_TYPES)
+    for kind in info.NO_OWN_INFO:
+        assert kind in INFO_BODY, kind
+
+
+def test_the_info_examples_pass_the_checker():
+    check_blocks = importlib.import_module("hermes_genui.core.check").check_blocks
+    examples = re.findall(r"^\{.*?\]\}+$", INFO_BODY, re.DOTALL | re.MULTILINE)
+    assert len(examples) == 2
+    for example in examples:
+        block = json.loads(example)
+        assert check_blocks([block]) == []
+        # Models copy an example's shape, so each shows details on one item and a plain sibling beside it.
+        items = [i for g in block.get("groups", [block]) for i in g["items"]]
+        assert any("info" in i for i in items) and any("info" not in i for i in items)
+
+
+def test_info_is_not_a_widget_topic_so_off_still_serves_it(monkeypatch):
+    monkeypatch.setattr(advanced, "_CONFIG",
+                        [lambda key, default=None: "off" if key == "advanced_rendering" else default])
+    assert block_guide.block_guide({"blocks": ["info"]}) == f"info:\n{INFO_BODY}" + NEXT

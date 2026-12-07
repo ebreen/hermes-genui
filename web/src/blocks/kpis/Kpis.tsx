@@ -1,5 +1,11 @@
 // Headline numbers: a kpis row of cards (each at most 200px wide), or one stat card. A card holds its label, the big
 // number, a coloured change line and, when given a trend, a small line of it.
+// A tile of the row with details (`info`) has an ⓘ in its top-right corner and opens them on a tap anywhere on it (a
+// tile does nothing else on a tap; the ⓘ is the keyboard way in). The open details sit once after the row, with a
+// notch under the tile. A `stat` is not a tile: its details, if any, are the block's (the corner ⓘ, core/Blocks.tsx).
+import type { ReactNode } from "react";
+import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
+import { useInfo } from "../../core/info/useInfo";
 import { fmt, partColour, SHORT_FROM } from "../chart/chartData";
 import { formatAmount, formatChange, formatNumber } from "../../lib/format";
 import type { KpiItem } from "./read";
@@ -36,8 +42,12 @@ export function kpiValue(k: KpiItem, { full = false }: { full?: boolean } = {}):
 }
 
 /** One card. `trendColour` colours its trend line; without it the line takes the first chart colour. A card whose
- *  value is unknown says "no data" in the quiet text colour, so it doesn't read as a figure. */
-export function KpiCard({ item, trendColour }: { item: KpiItem; trendColour?: string }) {
+ *  value is unknown says "no data" in the quiet text colour, so it doesn't read as a figure. A tile of a row with
+ *  details also gets its `mark`, and an `onTap` (open them); a card
+ *  without them draws exactly what it always drew. */
+export function KpiCard({ item, trendColour, mark, onTap }: {
+  item: KpiItem; trendColour?: string; mark?: ReactNode; onTap?: () => void;
+}) {
   const shown = kpiValue(item);
   const full = kpiValue(item, { full: true });
   const change = formatChange(item.change, item.change_unit);
@@ -45,14 +55,29 @@ export function KpiCard({ item, trendColour }: { item: KpiItem; trendColour?: st
   const empty = item.value === null;
   const valueClass = ["hb-kpi-value", isText ? "hb-kpi-value-text" : "", empty ? "hb-kpi-value-empty" : ""].filter(Boolean).join(" ");
   return (
-    <div className="hb-card hb-kpi">
+    <div className={mark ? "hb-card hb-kpi hb-kpi-info" : "hb-card hb-kpi"} onClick={onTap}>
       <div className="hb-kpi-label">{item.label}</div>
       <div className={valueClass} title={full !== shown ? full : undefined}>
         {shown}
       </div>
       {change && <div className={changeClass(item)}>{change}</div>}
       {item.trend && <Sparkline values={item.trend} colour={trendColour} />}
+      {mark}
     </div>
+  );
+}
+
+/** One tile of the row: a card, with the ⓘ and the tap when the item has details. `id` is its index path ("items.2");
+ *  useInfo puts the block's slot in front. */
+function Tile({ item, trendColour, id }: { item: KpiItem; trendColour?: string; id: string }) {
+  const details = useInfo({ info: item.info, title: item.infoTitle ?? item.label, id });
+  if (!details.has) return <KpiCard item={item} trendColour={trendColour} />;
+  // The peek goes to the row's one place after it (never inside the tile, so a tap in the details is not a tap on it).
+  return (
+    <>
+      <KpiCard item={item} trendColour={trendColour} mark={details.mark} onTap={details.open} />
+      <ItemPeek peek={details.peek} />
+    </>
   );
 }
 
@@ -62,9 +87,11 @@ export function KpiCard({ item, trendColour }: { item: KpiItem; trendColour?: st
 export function Kpis({ items }: { items: KpiItem[] }) {
   const several = items.filter((k) => k.trend).length >= 2;
   return (
-    <div className="hb-kpis">
-      {items.map((k, i) => <KpiCard key={i} item={k} trendColour={several ? partColour(i) : undefined} />)}
-    </div>
+    <StripPeeks has={items.some((k) => k.info?.length)}>
+      <div className="hb-kpis">
+        {items.map((k, i) => <Tile key={i} item={k} trendColour={several ? partColour(i) : undefined} id={`items.${i}`} />)}
+      </div>
+    </StripPeeks>
   );
 }
 

@@ -1,0 +1,16 @@
+/* calendar_add: one event and the button that saves it to a calendar (the pill itself is in styles/shared.css). */
+.hb-cal-add {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--hb-well);
+  font-size: 13.5px;
+  line-height: 19px;
+}
+.hb-cal-add-title { font-weight: 700; color: var(--hb-ink); }
+.hb-cal-add-when { color: var(--hb-accent-ink); font-weight: 600; }
+.hb-cal-add-place, .hb-cal-add-note { color: var(--hb-ink-2); }
+.hb-cal-add-button { margin-top: 8px; }

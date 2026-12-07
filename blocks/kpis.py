@@ -4,6 +4,7 @@ import sys
 from decimal import ROUND_HALF_UP, Decimal
 
 from .common import first_of, has_text, is_number, safe_text, with_unit
+from .info_text import info_line
 
 # A trend is a small line under the number: enough points to show a shape, few enough to stay small.
 TREND_POINTS = (2, 60)
@@ -169,4 +170,11 @@ def text_stat(block: dict) -> str:
 
 def text_kpis(block: dict) -> str:
     items = block.get("items") if isinstance(block.get("items"), list) else []
-    return "\n".join(line for line in (_figure(it) for it in items if isinstance(it, dict)) if line)
+    lines = []
+    for item in (it for it in items if isinstance(it, dict)):
+        line = _figure(item)
+        if line:
+            lines.append(line)
+            if details := info_line(item):
+                lines.append(details)
+    return "\n".join(lines)

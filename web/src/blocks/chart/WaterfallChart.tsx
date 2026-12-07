@@ -1,14 +1,16 @@
 // A waterfall (a bridge): one column per point, each step from the balance it starts at to the one it ends at, each
 // total pinned from zero. A thin line carries the balance across to the next column. Steps take the gain or loss tone
 // and their sign is written on them too, so the colour repeats the text rather than carrying it alone.
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { useContext, useMemo, useRef, useState, type PointerEvent } from "react";
+import { InInfo } from "../../core/info/context";
 import { fmt, partColour, type ChartSpec, type WaterfallBar } from "./chartData";
 import { barPath } from "./geometry";
 import { TICK_GAP, waterfallLayout, waterfallTip, waterfallValue, type WaterfallLayout } from "./layout";
 import { useWidth } from "./useWidth";
 import { pickKeys } from "./pick";
 import { ChartTip, type Tip } from "./ChartTip";
-import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
+import { KIND_WORDS, type Detail } from "./ChartDetail";
+import { PointDetail } from "./PointDetail";
 
 export function WaterfallChart({ spec }: { spec: ChartSpec }) {
   const plot = useRef<HTMLDivElement>(null);
@@ -16,9 +18,11 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
   const width = useWidth(plot);
   const [hover, setHover] = useState<number | null>(null);
   const [drill, setDrill] = useState<{ at: number; detail: Detail } | null>(null);
+  const inInfo = useContext(InInfo);  // a chart inside details shows its hover values but opens no dialog
   const down = useRef<{ x: number; y: number } | null>(null);
   const layout = useMemo(() => waterfallLayout(spec, width), [spec, width]);
-  const tip: Tip | null = hover === null || !layout.bars[hover] ? null : waterfallTip(spec, hover, layout);
+  const tip: Tip | null = hover === null || !layout.bars[hover] ? null
+    : { ...waterfallTip(spec, hover, layout), key: String(spec.x[hover]) };
   const unit = spec.series[0]?.unit ?? spec.unit;
   const last = layout.bars.length - 1;
   // The picked bar's balance, or the closing one; none when the run stopped short (a bar after an unknown step).
@@ -45,10 +49,10 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
   function detailAt(i: number): Detail {
     const t = waterfallTip(spec, i, layout);
     const kind = layout.bars[i]?.total ? "Total" : KIND_WORDS.waterfall;
-    return { datum: t.title, chartTitle: spec.title, kind, rows: t.rows, note: t.note, source: spec.source };
+    return { datum: t.title, x: String(spec.x[i]), chartTitle: spec.title, kind, rows: t.rows, note: t.note, source: spec.source };
   }
   const open = (i: number | null) => {
-    if (i === null || !layout.bars[i]) return;
+    if (i === null || inInfo || !layout.bars[i]) return;
     setDrill({ at: i, detail: detailAt(i) });
   };
   const close = () => {
@@ -110,7 +114,7 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
         </div>
         {spec.source && <div className="hb-chart-source">{spec.source}</div>}
       </figure>
-      {drill && <ChartDetail detail={drill.detail} onClose={close} />}
+      {drill && <PointDetail detail={drill.detail} onClose={close} />}
     </>
   );
 }

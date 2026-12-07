@@ -12,6 +12,12 @@ import { Calculator } from "./blocks/calculator/Calculator";
 import { readCalculator, type CalculatorBlock } from "./blocks/calculator/read";
 import { Calendar } from "./blocks/calendar/Calendar";
 import { readCalendar, type CalendarBlock } from "./blocks/calendar/read";
+import { CalendarAdd } from "./blocks/calendar_add/CalendarAdd";
+import { readCalendarAdd, type CalendarAddBlock } from "./blocks/calendar_add/read";
+import { Person } from "./blocks/person/Person";
+import { readPerson, type PersonBlock } from "./blocks/person/read";
+import { Quote } from "./blocks/quote/Quote";
+import { readQuote, type QuoteBlock } from "./blocks/quote/read";
 import { Callout } from "./blocks/callout/Callout";
 import { UpNext } from "./blocks/upnext/UpNext";
 import { readUpNext, type UpNextBlock } from "./blocks/upnext/read";
@@ -83,6 +89,7 @@ export type Block =
   | ActionsBlock | TilesBlock | ChecklistBlock | CalendarBlock | UpNextBlock | WeatherBlock | CalculatorBlock | SimulateBlock | FormBlock
   | HeadingBlock | TextBlock | StatBlock | DividerBlock | BadgeBlock | ButtonBlock | LinkBlock | ImageBlock | BarBlock
   | ContainerBlock | TabsBlock | CardsBlock | TasksBlock | ResultBlock | SuggestionsBlock
+  | CalendarAddBlock | PersonBlock | QuoteBlock
   | BriefingBlock | TrackerBlock | PreparedBlock | WidgetBlock;
 
 /** The Today page's own blocks: drawn from the plugin's data, never offered to the model (not in the catalog). */
@@ -92,12 +99,15 @@ type Registry = { [K in Block["type"]]: BlockEntry<Extract<Block, { type: K }>> 
 
 /** type → its reader and its drawing. Containers (row, section, grid, columns, tabs) draw their children with `draw`. */
 export const REGISTRY: Registry = {
-  chart: { read: readChart, Component: ({ block }) => <Chart spec={block.spec} /> },
+  chart: { read: readChart, Component: ({ block }) => <Chart spec={block.spec} pointInfo={block.pointInfo} /> },
   kpis: { read: readKpis, Component: ({ block }) => <Kpis items={block.items} /> },
   source: { read: readSource, Component: ({ block }) => <Source {...block} /> },
   timeline: { read: readTimeline, Component: ({ block }) => <Timeline {...block} /> },
   images: { read: readImages, Component: ({ block }) => <Images block={block} /> },
   callout: { read: readCallout, Component: ({ block }) => <Callout {...block} /> },
+  calendar_add: { read: readCalendarAdd, Component: ({ block }) => <CalendarAdd {...block} /> },
+  person: { read: readPerson, Component: ({ block }) => <Person {...block} /> },
+  quote: { read: readQuote, Component: ({ block }) => <Quote {...block} /> },
   calendar: { read: readCalendar, Component: ({ block }) => <Calendar {...block} /> },
   upnext: { read: readUpNext, Component: ({ block }) => <UpNext {...block} /> },
   weather: { read: readWeather, Component: ({ block }) => <Weather {...block} /> },

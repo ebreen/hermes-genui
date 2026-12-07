@@ -3,6 +3,7 @@
 
 from .calendar import _day
 from .common import NO_SEND, acts_before_the_model, has_text, safe_text
+from .info_text import info_line
 
 MAX_ITEMS = 12
 STATES = ("overdue", "today", "soon")
@@ -28,7 +29,7 @@ def check_upnext(block: dict, path: str) -> list[tuple[str, str]]:
 
 
 def text_upnext(block: dict) -> str:
-    """**Up next**, then "- Tue 17 Nov · Emma's birthday · 08:00" per item."""
+    """**Up next**, then "- Tue 17 Nov · Emma's birthday · 08:00" per item, and its details under it."""
     lines = []
     for item in (block.get("items") or [])[:MAX_ITEMS]:
         day = _day(item.get("date")) if isinstance(item, dict) else None
@@ -40,5 +41,7 @@ def text_upnext(block: dict) -> str:
             extra.append(safe_text(item.get("stateText")))
         tail = "".join(f" · {e}" for e in extra if e)
         lines.append(f"- {day:%a} {day.day} {day:%b} · {title}{tail}")
+        if details := info_line(item):
+            lines.append(details)
     head = safe_text(block.get("title")) or "Up next"
     return "\n".join([f"**{head}**"] + lines) if lines else ""

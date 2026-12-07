@@ -2,6 +2,7 @@
 
 from .atoms import text_image
 from .common import safe_text
+from .info_text import info_line
 
 
 def check_images(block: dict, path: str) -> list[tuple[str, str]]:
@@ -23,5 +24,7 @@ def text_images(block: dict) -> str:
         line, source = text_image(photo), safe_text(photo.get("source"))
         if line:
             lines.append(f"{line} [{source}]" if source else line)
+            if details := info_line(photo):
+                lines.append(details)
     title = safe_text(block.get("title"))
     return "\n".join(([f"**{title}**"] if title and lines else []) + lines)

@@ -1,7 +1,10 @@
 import { clean, firstList, firstText, firstWords, icon, keepFirst, str, type Trail } from "../../core/fields";
 import type { IconName } from "../../lib/icons";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
-export type Stop = { time?: string; title: string; place?: string; note?: string; icon?: IconName };
+export type Stop = { time?: string; title: string; place?: string; note?: string; icon?: IconName } & ItemInfo;
 export type TimelineBlock = { type: "timeline"; title?: string; groups: { label: string; items: Stop[] }[] };
 
 const TIME_MAX = 12;  // characters the time column has room for ("09:00", "Sat 10:30")
@@ -12,9 +15,10 @@ const TIME_MAX = 12;  // characters the time column has room for ("09:00", "Sat 
  * label, under the timeline's title.
  *   {type: "timeline", groups: [{label: "Day 1", items: [{time: "09:00", title: "Belém Tower"}, {note: "no title"}]}, {label: "empty", items: []}]}
  *   → {type: "timeline", groups: [{label: "Day 1", items: [{time: "09:00", title: "Belém Tower"}]}]}
+ * A stop may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
  * Dropped: no groups and no flat list, or no group with a stop.
  */
-export function readTimeline(raw: any, here: Trail): TimelineBlock | null {
+export function readTimeline(raw: any, here: Trail, depth: number, readChild: ReadChild): TimelineBlock | null {
   const found = groupsOf(raw, here);
   if (!found) return here.drop("timeline needs groups");
   const groups: { label: string; items: Stop[] }[] = [];
@@ -31,7 +35,7 @@ export function readTimeline(raw: any, here: Trail): TimelineBlock | null {
         at.at("items").at(i).drop("stop has no title");
         return;
       }
-      stops.push(stop);
+      stops.push({ ...stop, ...readItemInfo(it, at.at("items").at(i), depth, readChild) });
     });
     if (!stops.length) {
       at.drop("group has no stop with a title");

@@ -1,7 +1,10 @@
 import { actsBeforeTheModel, clean, firstList, firstText, firstTextOrNumber, firstWords, https, icon, keepFirst, NO_SEND, type Trail } from "../../core/fields";
 import type { IconName } from "../../lib/icons";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
-export type ListItem = { title: string; subtitle?: string; value?: string; bar?: number; icon?: IconName; image?: string; run?: string; url?: string };
+export type ListItem = { title: string; subtitle?: string; value?: string; bar?: number; icon?: IconName; image?: string; run?: string; url?: string } & ItemInfo;
 export type ListBlock = { type: "list"; title?: string; ranked: boolean; max?: number; items: ListItem[] };
 
 const MAX_ITEMS = 12;
@@ -21,9 +24,10 @@ const MAX_ITEMS = 12;
  *   {type: "list", numbered: true, items: ["Third Wave", {name: "Dyu Art Café", description: "Garden seats", rating: 4.6}]}
  *   → {type: "list", ranked: true, items: [{title: "Third Wave"}, {title: "Dyu Art Café", subtitle: "Garden seats", value: "4.6"}]}
  * A row whose run is a command or an @-reference ({title: "B", run: "/reset"}) is dropped, noted NO_SEND.
+ * An item may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
  * Dropped: no item with a title.
  */
-export function readList(raw: any, here: Trail): ListBlock | null {
+export function readList(raw: any, here: Trail, depth: number, readChild: ReadChild): ListBlock | null {
   const list = firstList([raw.items, raw.rows]);
   if (!list) return here.drop("list needs items");
   const items: ListItem[] = [];
@@ -37,7 +41,7 @@ export function readList(raw: any, here: Trail): ListBlock | null {
       here.at("items").at(i).drop(NO_SEND);
       return;
     }
-    items.push(row);
+    items.push({ ...row, ...readItemInfo(item, here.at("items").at(i), depth, readChild) });
   });
   if (!items.length) return here.drop("list has no row with a title");
   const ranked = raw.ranked === true || raw.numbered === true;

@@ -9,7 +9,9 @@ from ..core import advanced, drawn, store, surface
 from ..core.catalog_text import describe, icons_line, spec
 from ..core.catalog_text import menu as core_menu
 from ..core.guide import GUIDE
-from ..core.check import IMAGE_URL_FIELDS, MAX_NESTING, check_blocks, child_lists, guess_kinds, too_deep
+from ..core.check import (IMAGE_URL_FIELDS, MAX_NESTING, check_blocks, child_lists, guess_kinds, too_deep,
+                          too_many_details)
+from ..core.info import info_lists
 
 __all__ = ["SHOW_BLOCKS_SCHEMA", "child_lists", "paste_instruction", "resolve_includes", "show_blocks",
            "tag_for", "unknown_photos"]
@@ -105,8 +107,15 @@ def photos_in(block: dict) -> list[tuple[str, object]]:
     → [("cards.1.image", "https://a/z.jpg")]   (a card or list row without an image has nothing to check)
     {"type": "tiles", "items": [{"title": "Kyoto", "image": "https://a/k.jpg"}]} → [("items.0.image", "https://a/k.jpg")]
     {"type": "steps", "items": [{"title": "Attend", "image": "https://a/s.jpg"}]} → [("items.0.image", "https://a/s.jpg")]
+    {"type": "person", "name": "Ada", "image": "https://a/ada.jpg"}                 → [("image", "https://a/ada.jpg")]
+    {"type": "person", "name": "Ada", "photo": "https://a/ada.jpg"}                 → [("photo", "https://a/ada.jpg")]
+    (A photo inside details is found by unknown_photos, which walks the details' blocks as it does any child.)
     """
     kind = block.get("type")
+    if kind == "person":
+        # The web reader draws `image`, else `photo`; check the one it would draw.
+        field = next((k for k in ("image", "photo") if isinstance(block.get(k), str)), None)
+        return [(field, block[field])] if field else []
     if kind == "images":
         return [(f"images.{j}", p.get("url") if isinstance(p, dict) else None)
                 for j, p in enumerate(block.get("images") or [])]
@@ -137,12 +146,14 @@ def _with_child_lists(block: dict, lists: dict[str, list]) -> dict:
 
 
 def unknown_photos(blocks: list, known: set[str], path: str = "") -> list[str]:
-    """Photos whose URL no tool returned, as problems. Walks into containers and tabs.
+    """Photos whose URL no tool returned, as problems. Walks into containers, tabs and details (info, point_info).
 
     [{"type": "images", "images": [{"url": "https://made.up/x.jpg"}]}] with nothing known
     → ["0.images.0: use only image URLs that find_photos or image_generate returned"]
     [{"type": "image", "url": "https://made.up/y.jpg"}]
     → ["0.url: use only image URLs that find_photos or image_generate returned"]
+    [{"type": "callout", "text": "Hi", "info": [{"type": "person", "name": "Ada", "image": "https://made.up/a.jpg"}]}]
+    → ["0.info.0.image: use only image URLs that find_photos or image_generate returned"]
     """
     problems = []
     for i, block in enumerate(blocks):
@@ -152,7 +163,7 @@ def unknown_photos(blocks: list, known: set[str], path: str = "") -> list[str]:
         for where, url in photos_in(block):
             if url not in known:
                 problems.append(f"{here}.{where}: use only image URLs that find_photos or image_generate returned")
-        for where, children in child_lists(block):
+        for where, children in child_lists(block) + info_lists(block):
             problems += unknown_photos(children, known, f"{here}.{where}.")
     return problems
 
@@ -308,8 +319,8 @@ def show_blocks(params: dict, **kwargs) -> str:
     if problems:
         return _not_drawn(problems)
     blocks = resolve_includes(blocks, problems)
-    if not problems:  # an included board can take the whole one past the nesting limit
-        problems = [deep] if (deep := too_deep(blocks)) else []
+    if not problems:  # an included board can take the whole one past the nesting limit or the details cap
+        problems = [p for p in (too_deep(blocks), too_many_details(blocks)) if p]
     if problems:
         return _not_drawn(problems)
     # The board's own placement words ride beside its blocks; said or not, a block can override either one.

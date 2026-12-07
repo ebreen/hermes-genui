@@ -19,6 +19,17 @@
 .hb-up-card:hover { transform: translateY(-2px); }
 .hb-up-card:active { transform: scale(.98); }
 .hb-up-card:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }
+/* A card with details sits in a cell that takes its place in the row; the ⓘ is in the cell's bottom-right corner,
+   where nothing else of the card is (the art is top-right). The open details sit once after the row (in the compact
+   grid, right after the card: see there). */
+.hb-up-cell { position: relative; display: flex; flex: 0 0 calc((100% - (var(--up-n) - 1) * 12px) / var(--up-n)); min-width: 0;
+  scroll-snap-align: start; }
+.hb-up-cell > .hb-up-card { flex: 1 1 auto; }
+.hb-up-cell > .hb-info-mark { position: absolute; right: 8px; bottom: 8px; z-index: 1; opacity: .7; }
+.hb-up-cell > .hb-info-mark:not([aria-expanded="true"]):not(:hover) { color: #1d1a2c; }
+.dark .hb-up-cell > .hb-info-mark:not([aria-expanded="true"]):not(:hover) { color: #f4f2fb; }
+.hb-up-cell > .hb-info-mark:hover, .hb-up-cell > .hb-info-mark[aria-expanded="true"] { opacity: 1; }
+.hb-up .hb-info-peeks > .hb-info-peek-at > .hb-info-peek { margin-top: 0; }
 .hb-up-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .hb-up-top > span { display: flex; flex-direction: column; }
 .hb-up-weekday { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; opacity: .75; }
@@ -47,6 +58,16 @@
 .hb-up-compact .hb-up-day { font-size: 22px; }
 .hb-up-compact .hb-up-title { margin-top: 6px; font-size: 13px; min-height: 0; }
 .hb-up-compact .hb-up-meta { font-size: 11.5px; }
-.hb-up-compact > :nth-child(n+9) { display: none; }
-@container (max-width: 480px) { .hb-up-compact { grid-template-columns: 1fr 1fr; } .hb-up-compact > :nth-child(n+5) { display: none; } }
+/* At most 8 cards (4 at 480px or less). Only cards count: an open peek's wrapper is a child of the grid too, and
+   would otherwise push the last card shown out. */
+.hb-up-compact > :nth-child(n+9 of .hb-up-card, .hb-up-cell) { display: none; }
+@container (max-width: 480px) {
+  .hb-up-compact { grid-template-columns: 1fr 1fr; }
+  .hb-up-compact > :nth-child(n+5 of .hb-up-card, .hb-up-cell) { display: none; }
+}
+/* The compact grid wraps, so a card's open details sit right after it, as a full-width row under the card's own row;
+   dense lets the cards after it fill the rest of that row. (The grid is auto-fit: while the peek is open, a grid with
+   fewer cards than fit in a row keeps its empty tracks, so those cards are narrower until it closes.) */
+.hb-up-compact:has(> .hb-info-peek-at) { grid-auto-flow: row dense; }
+.hb-up-compact > .hb-info-peek-at > .hb-info-peek { grid-column: 1 / -1; margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .hb-up-card { transition: none; } .hb-up-card:hover { transform: none; } }

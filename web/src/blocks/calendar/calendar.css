@@ -45,3 +45,13 @@
 .hb-cal-week li.is-selected { background: var(--hb-ink); color: var(--hb-surface, #fff); }
 .hb-cal-week li.is-selected b { color: var(--hb-surface, #fff); }
 .hb-cal-week li.is-selected.has-events i { background: var(--hb-surface, #fff); }
+/* An event with details: a tap anywhere on it opens them, the ⓘ follows its name (smaller than elsewhere, with no
+   height of its own, so the pill keeps its size; its centre stays within 2px of where the peek's notch aims), and the
+   open details take one full-width row of the card (core/info/ItemPeek.tsx): after the strip when wide, between the
+   events and the week when stacked on a phone. Shut, the row draws nothing (info.css), so it adds no grid gap. */
+.hb-cal-event-open { cursor: pointer; }
+.hb-cal-event-open > .hb-info-mark { width: 18px; height: 18px; margin: -4px 0; }
+.hb-cal-event-open > .hb-info-mark svg { width: 14px; height: 14px; }
+.hb-cal > .hb-info-peeks { grid-column: 1 / -1; }
+.hb-cal > .hb-info-peeks > .hb-info-peek-at > .hb-info-peek { margin-top: 0; }
+@media (max-width: 760px) { .hb-cal > .hb-info-peeks { order: 1; } .hb-cal > .hb-cal-week { order: 2; } }

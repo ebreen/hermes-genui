@@ -1,6 +1,7 @@
 """timeline: a plan, day by day: groups of stops, each with a time and a title."""
 
 from .common import has_text, safe_text
+from .info_text import info_line
 
 
 def check_timeline(block: dict, path: str) -> list[tuple[str, str]]:
@@ -29,7 +30,8 @@ def _stops(block: dict) -> list:
 
 
 def text_timeline(block: dict) -> str:
-    """The title, then each day's label in bold and its stops: "- 07:00 · Fushimi Inari (Inari)"."""
+    """The title, then each day's label in bold and its stops: "- 07:00 · Fushimi Inari (Inari)". A stop with details
+    has them on the line under it."""
     title = safe_text(block.get("title"))
     lines = [f"**{title}**"] if title else []
     for group in _stops(block)[:14]:
@@ -43,6 +45,8 @@ def text_timeline(block: dict) -> str:
                 continue
             time, place = safe_text(item.get("time"), 40), safe_text(item.get("place"))
             stops.append("- " + (f"{time} · " if time else "") + name + (f" ({place})" if place else ""))
+            if details := info_line(item):
+                stops.append(details)
         if stops:
             lines += ([f"**{label}**"] if label else []) + stops
     return "\n".join(lines) if len(lines) > bool(title) else ""

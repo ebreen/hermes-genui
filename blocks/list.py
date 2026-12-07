@@ -4,6 +4,7 @@ from .common import (
     NO_SEND, acts_before_the_model, first_list, first_of, fmt_num,
     has_any_text, has_text, is_number, safe_text,
 )
+from .info_text import info_line
 
 # A row's right-hand text, in the order the drawing side reads it (web read.ts): the bar is the last resort, so a row
 # that shows its own value never repeats the bar number.
@@ -56,9 +57,11 @@ def text_list(block: dict) -> str:
 
     A row's own value is the row's text, and the bar only stands in for it when the row has none, as the card does.
     A value written as null is unknown, so its slot shows "–" rather than nothing.
+    A row's details are the line under it, indented to the row's words ("10. " → 4 spaces).
     """
     items = next((block[k] for k in ("items", "rows") if isinstance(block.get(k), list)), [])
     lines = []
+    shown = 0  # rows so far: the lines under a row (its details) don't count toward the numbers
     for item in items[:12]:
         row = {"title": item} if isinstance(item, str) else item
         name = first_of(row, "title", "name", "label", "text") if isinstance(row, dict) else ""
@@ -69,7 +72,10 @@ def text_list(block: dict) -> str:
         bar = row.get("bar") if isinstance(row, dict) else None
         if not value and is_number(bar) and bar >= 0:
             value = fmt_num(bar)
-        mark = f"{len(lines) + 1}." if block.get("ranked") else "-"
+        shown += 1
+        mark = f"{shown}." if block.get("ranked") else "-"
         lines.append(f"{mark} {name}" + (f" — {subtitle}" if subtitle else "") + (f" · {value}" if value else ""))
+        if details := info_line(row, " " * (len(mark) + 1)):
+            lines.append(details)
     title = safe_text(block.get("title"))
     return "\n".join(([f"**{title}**"] if title and lines else []) + lines)

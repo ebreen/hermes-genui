@@ -1,0 +1,34 @@
+/* quote: the words in quotes, then the stars and "— author · source". */
+.hb-quote {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--hb-accent-soft);
+  font-size: 13.5px;
+  line-height: 19px;
+}
+.hb-quote-text { margin: 0; color: var(--hb-ink); font-style: italic; overflow-wrap: anywhere; }
+.hb-quote-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  color: var(--hb-muted);
+  font-size: 12.5px;
+}
+.hb-quote-by a { color: var(--hb-accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+.hb-quote-stars {
+  position: relative;
+  display: inline-block;
+  color: var(--hb-line-strong);
+  font-size: 13px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.hb-quote-stars-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--hb-warn);
+}

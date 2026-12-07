@@ -1,4 +1,7 @@
 import { clean, firstList, firstText, keepFirst, num, str, textOrNumber, type Trail } from "../../core/fields";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
 export type Highlight = { row: number } | { column: number };
 export type LegacyTable = { type: "table"; columns: string[]; rows: string[][]; highlight?: Highlight; caption?: string };
@@ -10,7 +13,7 @@ export type TableColumn = {
 };
 export type TableCell = { text: string; value?: number; url?: string; tone?: "accent" | "good" | "warn" | "neutral" };
 export type TableSource = { label: string; url?: string };
-export type StructuredRow = { cells: Record<string, TableCell>; sources: TableSource[] };
+export type StructuredRow = { cells: Record<string, TableCell>; sources: TableSource[] } & ItemInfo;
 export type AggregateOp = "sum" | "avg" | "min" | "max" | "count";
 export type Aggregate = { column: string; op: AggregateOp; label: string };
 export type StructuredTable = {
@@ -137,7 +140,9 @@ function readAggregates(raw: unknown, columns: TableColumn[], here: Trail): Aggr
   return aggregates;
 }
 
-function readStructuredTable(raw: any, here: Trail, caption: string | undefined): TableBlock | null {
+function readStructuredTable(
+  raw: any, here: Trail, caption: string | undefined, depth: number, readChild: ReadChild | undefined,
+): TableBlock | null {
   // `interactive` is the one word that cannot work on bare or repeated column names: a tick's name, a row's key and
   // the message all carry the column ids, and two columns sharing one id would share a cell. The Python check refuses
   // both shapes, so the reader refuses them too and the two never disagree about what a board can hold. A table
@@ -154,8 +159,9 @@ function readStructuredTable(raw: any, here: Trail, caption: string | undefined)
   const columns = readStructuredColumns(raw.columns, here.at("columns"));
   if (!columns.length) return here.drop("table needs columns");
   const rawRows = Array.isArray(raw.rows) ? raw.rows : [];
+  const infoIsAColumn = columns.some((column) => column.id === "info");
   const rows: StructuredRow[] = [];
-  rawRows.slice(0, MAX_ROWS).forEach((row: any) => {
+  rawRows.slice(0, MAX_ROWS).forEach((row: any, ri: number) => {
     const cells: Record<string, TableCell> = {};
     let hasCell = false;
     const sources = readSources(isObject(row) ? row.sources ?? row.sourceIds : undefined);
@@ -173,7 +179,12 @@ function readStructuredTable(raw: any, here: Trail, caption: string | undefined)
       const cell = readStructuredCell(value, column);
       if (cell) { cells[column.id] = cell; hasCell = true; }
     });
-    if (hasCell || sources.length) rows.push({ cells, sources });
+    // Only a structured row takes details; a table drawn inside a widget has no reader to read them with, and a table
+    // with a column named "info" has that column's cell under a row's `info`, not details.
+    if (hasCell || sources.length) {
+      const details = readChild && !infoIsAColumn && readItemInfo(row, here.at("rows").at(ri), depth, readChild);
+      rows.push({ cells, sources, ...details });
+    }
   });
   if (rawRows.length > MAX_ROWS) here.drop("table keeps 30 rows");
   if (!rows.length) return here.drop("table needs at least one row");
@@ -197,6 +208,8 @@ function readStructuredTable(raw: any, here: Trail, caption: string | undefined)
  * - caption: optional (also `title`).
  *   {type: "table", headers: ["Phone", "Price"], data: [["Pixel", 44999], {Phone: "Galaxy", Price: "₹42,999"}], highlight: 0}
  *   → {type: "table", columns: ["Phone", "Price"], rows: [["Pixel", "44999"], ["Galaxy", "₹42,999"]], highlight: {row: 0}}
+ * A structured row (an object) may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo. In a
+ * table with a column whose id is "info", a row's `info` is that column's cell and no row has details.
  * Dropped: no columns. With columns but no usable row it is kept with rows: [] (noted), and draws an empty state.
  * The original `columns: string[]` and `rows: (string|number)[][]` form is unchanged. A structured table writes columns
  * as objects with an id, label and kind, rows as objects keyed by id, and may add filterable, page, aggregates and a
@@ -207,11 +220,11 @@ function readStructuredTable(raw: any, here: Trail, caption: string | undefined)
  *   {caption: "Spend", columns: [{id: "shop", label: "Shop"}, {id: "spend", label: "Spend", kind: "currency", unit: "₹"}],
  *    rows: [{shop: "A", spend: 1200}], filterable: true, aggregates: [{column: "spend", op: "sum"}]}
  */
-export function readTable(raw: any, here: Trail): TableBlock | null {
+export function readTable(raw: any, here: Trail, depth = 0, readChild?: ReadChild): TableBlock | null {
   const caption = firstText([raw.caption, raw.title], 100);
   const structured = (Array.isArray(raw.columns) && raw.columns.some(isObject))
     || raw.filterable === true || raw.page !== undefined || Array.isArray(raw.aggregates);
-  if (structured) return readStructuredTable(raw, here, caption);
+  if (structured) return readStructuredTable(raw, here, caption, depth, readChild);
 
   const rawRows = firstList([raw.rows, raw.data]) ?? [];
   let columns = readColumns(firstList([raw.columns, raw.headers, raw.header]));

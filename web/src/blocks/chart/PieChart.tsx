@@ -1,9 +1,11 @@
 // Pie and donut: shares of a whole, with a legend beside the drawing (below it when the chart is narrower than 440px)
 // listing each slice's name, value and share, so no label is squeezed onto a slice.
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
+import { InInfo } from "../../core/info/context";
 import { chartLabel, fmt, partColour, seriesName, shareNote, sharePct, type ChartSpec } from "./chartData";
 import { ChartTip, type Tip, type TipRow } from "./ChartTip";
-import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
+import { KIND_WORDS, type Detail } from "./ChartDetail";
+import { PointDetail } from "./PointDetail";
 import { pickKeys } from "./pick";
 
 const BOX = 168, C = BOX / 2, OUTER = 80, HOLE = 52;  // the drawing's size and centre, the outer radius, a donut's hole
@@ -52,6 +54,7 @@ export function PieChart({ spec }: { spec: ChartSpec }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const [drill, setDrill] = useState<{ at: number; detail: Detail } | null>(null);
+  const inInfo = useContext(InInfo);  // a chart inside details shows its hover values but opens no dialog
   const svg = useRef<SVGSVGElement>(null);
   const box = spec.height ?? BOX;
   const scale = box / BOX;
@@ -93,11 +96,12 @@ export function PieChart({ spec }: { spec: ChartSpec }) {
     const drawing = el.getBoundingClientRect();
     const around = body.getBoundingClientRect();
     setTip({ x: drawing.left - around.left + x * scale, y: drawing.top - around.top + y * scale, title: String(spec.x[i]),
-      rows: sliceRows(i), note: valuesAreShares ? undefined : shareNote(values, values[i]) });
+      rows: sliceRows(i), note: valuesAreShares ? undefined : shareNote(values, values[i]), key: String(spec.x[i]) });
   }
   function open(i: number) {
     pick(i);
-    setDrill({ at: i, detail: { datum: String(spec.x[i]), chartTitle: spec.title, kind: KIND_WORDS[spec.type],
+    if (inInfo) return;
+    setDrill({ at: i, detail: { datum: String(spec.x[i]), x: String(spec.x[i]), chartTitle: spec.title, kind: KIND_WORDS[spec.type],
       rows: sliceRows(i), note: valuesAreShares ? undefined : shareNote(values, values[i]), source: spec.source } });
   }
   const close = () => {
@@ -156,7 +160,7 @@ export function PieChart({ spec }: { spec: ChartSpec }) {
         {spec.caveat && <div className="hb-chart-caveat">{spec.caveat}</div>}
         {spec.source && <div className="hb-chart-source">{spec.source}</div>}
       </figure>
-      {drill && <ChartDetail detail={drill.detail} onClose={close} />}
+      {drill && <PointDetail detail={drill.detail} onClose={close} />}
     </>
   );
 }

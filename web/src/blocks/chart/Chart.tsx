@@ -1,13 +1,15 @@
 // Charts that go up and down: line, bar, area, stacked, combo, histogram and range. Pies and donuts, and horizontal
 // bars, have files of their own. Hand-drawn SVG at the width the chart has on screen (chart.css sets how wide that may
 // be): the sums behind it are in chartData.ts, where things go in layout.ts, the marks in *Marks.tsx.
-import { useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useContext, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import type { Block } from "../../registry";
+import { InInfo } from "../../core/info/context";
 import { binTotals, changePct, chartLabel, chartScales, fmt, fmtSpan, kindToDraw, stackSeries, totalAt, type ChartSpec } from "./chartData";
 import { seriesEnds, xyLayout, xyTip, type XYLayout } from "./layout";
 import { useWidth } from "./useWidth";
 import { pickKeys } from "./pick";
 import { ChartTip } from "./ChartTip";
-import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
+import { KIND_WORDS, type Detail } from "./ChartDetail";
 import { ChartLegend } from "./Legend";
 import { LineMarks, Crosshair, Gridlines } from "./LineMarks";
 import { BarMarks, ComboMarks, HistogramMarks, RangeMarks, StackMarks } from "./ColumnMarks";
@@ -25,13 +27,18 @@ import { Treemap } from "./Treemap";
 import { PieChart } from "./PieChart";
 import { ScatterChart } from "./ScatterChart";
 import { WaterfallChart } from "./WaterfallChart";
+import { PointDetail, PointInfo } from "./PointDetail";
 
 const WIDE_FROM = 60;  // a line with this many points may be drawn wider than the usual cap
 
 /** A chart of any kind: the stats kinds (gauge, bullet, funnel, pareto, radar, control, bubble, box, treemap — a heatmap
  *  too; StatFrame.tsx is their shared shell), pies and donuts, a scatter, a waterfall, and horizontal bars (asked for,
  *  or bars that read better as rows: see kindToDraw), have drawings of their own; the rest go up and down. */
-export function Chart({ spec }: { spec: ChartSpec }) {
+export function Chart({ spec, pointInfo }: { spec: ChartSpec; pointInfo?: Record<string, Block[]> }) {
+  return <PointInfo.Provider value={pointInfo}><Drawn spec={spec} /></PointInfo.Provider>;
+}
+
+function Drawn({ spec }: { spec: ChartSpec }) {
   if (spec.type === "gauge") return <Gauge spec={spec} />;
   if (spec.type === "bullet") return <Bullet spec={spec} />;
   if (spec.type === "funnel") return <Funnel spec={spec} />;
@@ -58,13 +65,15 @@ function XYChart({ spec }: { spec: ChartSpec }) {
   const [hover, setHover] = useState<number | null>(null);
   const [drill, setDrill] = useState<{ at: number; detail: Detail } | null>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
+  const inInfo = useContext(InInfo);  // a chart inside details shows its hover values but opens no dialog
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const n = spec.x.length;
   const piled = spec.type === "stacked" || spec.type === "area";  // the series pile on each other
   const bands = useMemo(() => (piled ? stackSeries(spec.series, n) : null), [spec, n, piled]);
   const scales = useMemo(() => chartScales(spec, bands), [spec, bands]);
   const layout = useMemo(() => xyLayout(spec, width, scales), [spec, width, scales]);
-  const tip = useMemo(() => (hover === null ? null : xyTip(spec, hover, layout)), [spec, hover, layout]);
+  const tip = useMemo(() => (hover === null ? null : { ...xyTip(spec, hover, layout), key: String(spec.x[hover]) }),
+    [spec, hover, layout]);
 
   /** Picks the x label nearest the pointer. */
   function pickAt(e: PointerEvent) {
@@ -79,9 +88,10 @@ function XYChart({ spec }: { spec: ChartSpec }) {
   /** One datum, read closely: the same full values the hover card says, held still, with the chart's source. */
   function detailAt(i: number): Detail {
     const t = xyTip(spec, i, layout);
-    return { datum: t.title, chartTitle: spec.title, kind: KIND_WORDS[spec.type], rows: t.rows, note: t.note, source: spec.source };
+    return { datum: t.title, x: String(spec.x[i]), chartTitle: spec.title, kind: KIND_WORDS[spec.type], rows: t.rows, note: t.note,
+      source: spec.source };
   }
-  const open = (i: number | null) => i !== null && setDrill({ at: i, detail: detailAt(i) });
+  const open = (i: number | null) => i !== null && !inInfo && setDrill({ at: i, detail: detailAt(i) });
   const close = () => {
     setDrill(null);
     svg.current?.focus();  // the dialog hands the keyboard back to the drawing it opened from
@@ -125,7 +135,7 @@ function XYChart({ spec }: { spec: ChartSpec }) {
         {spec.caveat && <div className="hb-chart-caveat">{spec.caveat}</div>}
         {spec.source && <div className="hb-chart-source">{spec.source}</div>}
       </figure>
-      {drill && <ChartDetail detail={drill.detail} onClose={close} />}
+      {drill && <PointDetail detail={drill.detail} onClose={close} />}
     </>
   );
 }

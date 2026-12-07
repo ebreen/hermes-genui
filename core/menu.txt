@@ -35,6 +35,7 @@ Interactive
 Text
 - callout: a warning, tip or verdict; one per reply.
 - source: one source, or a numbered list with type and date.
+- Details: a stop, row, card, kpi or chart may carry info: ≤6 blocks shown on tap (images, text, 2-column table, link, button, calendar_add, person, quote). Only where it helps, never every row; see block_guide "info".
 Layout
 - section: a titled card of blocks, can fold. columns: 2-3 big blocks side by side.
 - row: 2-3 small blocks side by side. grid: 2-6 in two columns. tabs: 2-6, top level only.

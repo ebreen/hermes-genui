@@ -13,6 +13,7 @@ import re
 
 from ..blocks import PAGE_TYPES, TYPES
 from ..blocks.calculator import arithmetic
+from ..blocks.info_text import info_line
 from ..blocks.layout import CONTAINERS, LAYOUT_TYPES
 from ..blocks.steps import text_steps
 from ..core.check import child_lists
@@ -42,6 +43,8 @@ def _render(block: object, depth: int, labels: dict) -> list[str]:
     else:
         renderer = RENDERERS.get(kind)
         text = renderer(block) if renderer else ""
+    if text and (details := info_line(block)):  # the block's own details: the line under its text
+        text = f"{text}\n{details}"
     return [text] if text else []
 
 

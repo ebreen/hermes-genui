@@ -1,6 +1,9 @@
 // checklist: things to do or pack, or steps to follow; the user ticks them off and the ticks are saved with the board.
 // An item can also say where the work stands (state), who holds it (owner) and why it waits (note).
 import { clean, firstList, firstText, keepFirst, type Trail } from "../../core/fields";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
 /** The words a model may write for an item's state. "done" is read as a tick, so a read item never carries it. */
 export const CHECKLIST_STATES = ["pending", "active", "done", "blocked", "skipped"] as const;
@@ -19,7 +22,7 @@ const STATE_ALIASES: Record<string, ChecklistState> = {
 /** text: what to do. group: the heading its items share. id: a short stable name for the item.
  *  state: where the work stands. owner: who holds it, up to 40 characters. note: one line under the text, up to 120. */
 /** sourceIds are short labels for sources elsewhere in the reply: the card prints them, it does not link them. */
-export type ChecklistItem = { text: string; group?: string; id?: string; state?: ItemState; owner?: string; note?: string; sourceIds?: string[] };
+export type ChecklistItem = { text: string; group?: string; id?: string; state?: ItemState; owner?: string; note?: string; sourceIds?: string[] } & ItemInfo;
 /** compact draws one segment per item; expanded (the default) draws the rows. */
 export type ChecklistBlock = { type: "checklist"; title?: string; numbered: boolean; items: ChecklistItem[]; ticked: number[]; path: string; density?: "compact" };
 
@@ -37,18 +40,19 @@ const MAX_ITEMS = 40;
  *   → {type: "checklist", title: "Archive move", numbered: true, items: [{text: "Copy 2019", group: "Shards", state: "active"},
  *      {text: "Freeze writes", group: "Shards"}, {text: "Verify", group: "Shards", state: "blocked", note: "Waiting on storage"}],
  *      ticked: [1], path: "0"}
+ * An item may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
  * Dropped: no item with text (and each item without text, with a note); an item state that is not one of the five,
  * with a note, and the item kept without it.
  */
-export function readChecklist(raw: any, here: Trail): ChecklistBlock | null {
-  const found = collectItems(raw, here);
+export function readChecklist(raw: any, here: Trail, depth: number, readChild: ReadChild): ChecklistBlock | null {
+  const found = collectItems(raw, here, depth, readChild);
   if (!found.length) return here.drop("checklist has no item with text");
   const kept = keepFirst(found, MAX_ITEMS, here, "items");
   const items: ChecklistItem[] = [];
   const ticked: number[] = [];
   kept.forEach((item, i) => {
     items.push(clean({ text: item.text, group: item.group, id: item.id, state: item.state, owner: item.owner, note: item.note,
-      sourceIds: item.sourceIds }));
+      sourceIds: item.sourceIds, info: item.info, infoTitle: item.infoTitle }));
     if (item.done) ticked.push(i);
   });
   const numbered = raw.numbered === true || raw.ordered === true;
@@ -57,15 +61,15 @@ export function readChecklist(raw: any, here: Trail): ChecklistBlock | null {
   return clean({ type: "checklist" as const, title, numbered, items, ticked, path: here.path, density });
 }
 
-type Found = { text: string; group?: string; done: boolean; id?: string; state?: ItemState; owner?: string; note?: string; sourceIds?: string[] };
+type Found = { text: string; group?: string; done: boolean; id?: string; state?: ItemState; owner?: string; note?: string; sourceIds?: string[] } & ItemInfo;
 
 /** The items wherever the model put them: a flat list (items, tasks, steps), then lists inside groups.
  *  {items: ["A"], groups: [{label: "G", items: ["B"]}]} → [{text: "A"}, {text: "B", group: "G"}] (each with done: false) */
-function collectItems(raw: any, here: Trail): Found[] {
+function collectItems(raw: any, here: Trail, depth: number, readChild: ReadChild): Found[] {
   const found: Found[] = [];
   const flat = firstList([raw.items, raw.tasks, raw.steps]);
   flat?.forEach((item, i) => {
-    const read = readItem(item, undefined, here.at("items").at(i));
+    const read = readItem(item, undefined, here.at("items").at(i), depth, readChild);
     if (read) found.push(read);
     else here.at("items").at(i).drop("item has no text");
   });
@@ -74,7 +78,7 @@ function collectItems(raw: any, here: Trail): Found[] {
     const label = firstText([g?.label, g?.title, g?.name], 60);
     const list = firstList([g?.items, g?.tasks]) ?? [];
     list.forEach((item, i) => {
-      const read = readItem(item, label, here.at("groups").at(gi).at("items").at(i));
+      const read = readItem(item, label, here.at("groups").at(gi).at("items").at(i), depth, readChild);
       if (read) found.push(read);
       else here.at("groups").at(gi).at("items").at(i).drop("item has no text");
     });
@@ -85,7 +89,7 @@ function collectItems(raw: any, here: Trail): Found[] {
 /** One item → its text, group, done flag and the optional state, owner and note; null when it has no text.
  *  "Passport" → {text: "Passport", done: false};  {label: "Socks", category: "Clothes", done: true} → {text: "Socks", group: "Clothes", done: true};
  *  {text: "Copy", state: "active", owner: "Priya"} → {text: "Copy", done: false, state: "active", owner: "Priya"} */
-function readItem(item: any, groupLabel: string | undefined, here: Trail): Found | null {
+function readItem(item: any, groupLabel: string | undefined, here: Trail, depth: number, readChild: ReadChild): Found | null {
   if (typeof item === "string") {
     const text = firstText([item], 160);
     if (!text) return null;
@@ -104,6 +108,7 @@ function readItem(item: any, groupLabel: string | undefined, here: Trail): Found
     owner: firstText([item.owner], 40),
     note: firstText([item.note], 120),
     sourceIds: readSourceIds(item.sourceIds ?? item.sources, here),
+    ...readItemInfo(item, here, depth, readChild),
   };
 }
 

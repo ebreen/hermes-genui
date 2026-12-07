@@ -3,8 +3,12 @@
 // with the board, so they're there after a reload and on the laptop. The ticks live on the BOARD keyed by the
 // checklist's identity chain (core/blockState.ts) — an insertion, a reorder, a move to another container or a
 // reopen all find them; a never-updated board still files them by position, exactly as before.
-import { useId } from "react";
+// An item with details (`info`) has an ⓘ after its text, beside the tick button (never inside it): a tap on the item
+// still ticks it, only the ⓘ opens the details, and they open right under the item. The compact strip has no room for
+// an ⓘ, so a compact checklist with any item's details draws the normal rows instead (the ticks are the same).
+import { useId, type ReactNode } from "react";
 import { useStoredValue } from "../../core/blockState";
+import { useInfo } from "../../core/info/useInfo";
 import type { ChecklistBlock, ChecklistItem, ItemState } from "./read";
 import { InlineText } from "../../lib/InlineText";
 import { Icon } from "../../lib/Icon";
@@ -34,6 +38,8 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
   const blocked = open.filter((item) => item.state === "blocked").length;
   const skipped = open.filter((item) => item.state === "skipped").length;
   const pointer = items.some((item) => item.state) ? pointerAt(items, ticks) : -1;
+  // The strip of segments only while no item has details: they could never be opened from it.
+  const compact = density === "compact" && !items.some((item) => item.info?.length);
 
   function row(item: ChecklistItem, index: number) {
     const on = ticks.includes(index);
@@ -47,7 +53,7 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
     const describedBy = [wordId, ownerId, noteId, sourceId].filter(Boolean).join(" ") || undefined;
     const classes = ["hb-check", on ? "hb-check-on" : state ? `hb-check-${state}` : "", pointer === index ? "hb-check-pointer" : ""];
     return (
-      <div key={index} className="hb-checklist-row">
+      <ItemRow key={index} item={item} id={`items.${index}`}>
         <button type="button" role="checkbox" aria-checked={on} aria-current={pointer === index ? "step" : undefined}
           aria-labelledby={labelId} aria-describedby={describedBy} onClick={() => tap(index)} className={classes.join(" ").trim()}>
           <span className="hb-check-mark">{on ? <Icon name="check" size={13} stroke={3} /> : numbered ? index + 1 : null}</span>
@@ -61,7 +67,7 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
             {item.sourceIds?.length && <span className="hb-check-source" id={sourceId}>sources {item.sourceIds.join(", ")}</span>}
           </span>
         </button>
-      </div>
+      </ItemRow>
     );
   }
 
@@ -76,7 +82,7 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
       <div className="hb-checklist-track" aria-hidden="true">
         <span className="hb-checklist-fill" style={{ transform: `scaleX(${done / (items.length || 1)})` }} />
       </div>
-      {density === "compact" && (
+      {compact && (
         <div className="hb-checklist-compact" role="group" aria-label={title ?? "Phases"}>
           {items.map((item, index) => {
             const on = ticks.includes(index);
@@ -94,7 +100,7 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
           })}
         </div>
       )}
-      {density !== "compact" && segmentsOf(items).map((segment, si) =>
+      {!compact && segmentsOf(items).map((segment, si) =>
         segment.label ? (
           <div key={si} className="hb-checklist-group" role="group" aria-labelledby={`${uid}-group-${si}`}>
             <div className="hb-checklist-group-label" id={`${uid}-group-${si}`}><InlineText text={segment.label} /></div>
@@ -105,6 +111,19 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
         ),
       )}
     </div>
+  );
+}
+
+/** One item's row: the tick button as it always was, and when the item has details the ⓘ beside it and, while they are
+ *  open, the details under the row. `id` is the item's index path, e.g. "items.2". */
+function ItemRow({ item, id, children }: { item: ChecklistItem; id: string; children: ReactNode }) {
+  const details = useInfo({ info: item.info, title: item.infoTitle ?? item.text, id });
+  // Always a fragment, so opening the details never remounts the row and its ⓘ.
+  return (
+    <>
+      <div className={details.has ? "hb-checklist-row hb-checklist-row-info" : "hb-checklist-row"}>{children}{details.mark}</div>
+      {details.peek}
+    </>
   );
 }
 

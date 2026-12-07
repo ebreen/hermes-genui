@@ -9,6 +9,10 @@ import type { ChartBlock } from "./read";
 import { Blocks } from "../../core/Blocks";
 import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
+import { BlockActions } from "../../host/actions";
+import { HostCapsContext, InInfo, type HostCaps } from "../../core/info/context";
+import { ChartTip } from "./ChartTip";
+import { PointInfo } from "./PointDetail";
 
 beforeEach(() => pinLocale("en-US"));
 afterEach(() => {
@@ -370,5 +374,304 @@ describe("nested overlays: one Escape steps down exactly one layer", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(container.querySelector(".hb-chart-detail")).toBeNull();       // the second key steps down one more
     expect(document.activeElement).toBe(svg);
+  });
+});
+
+describe("point details inside the dialog", () => {
+  const quarters = (extra: object = {}) => chart({ kind: "bar", title: "Revenue", x: ["Q1", "Q2"],
+    series: [{ name: "Sales", data: [10, 20] }],
+    point_info: { Q1: [{ type: "text", text: "Launch quarter" }] }, ...extra });
+
+  /** Click the column whose x label is `label`; returns the dialog (or null). */
+  function clickColumn(container: HTMLElement, label: string) {
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    const x = labelX(container, label);
+    fireEvent.pointerDown(svg, { clientX: x, clientY: 60 });
+    fireEvent.click(svg, { clientX: x, clientY: 60 });
+    return container.querySelector<HTMLElement>(".hb-chart-detail");
+  }
+
+  function withActions(blocks: ChartBlock[], fill = vi.fn(), send = vi.fn(async () => "sent" as const)) {
+    const view = render(
+      <BlockActions.Provider value={{ send, fill }}><Blocks blocks={blocks} /></BlockActions.Provider>);
+    return { ...view, fill, send };
+  }
+
+  it("a point with details shows them under its values, with no mark of their own and no ask button", () => {
+    const { container } = withActions(quarters());
+    const dialog = clickColumn(container, "Q1")!;
+    const info = dialog.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+    expect(info.textContent).toContain("Launch quarter");
+    expect(dialog.querySelector(".hb-detail-row")).not.toBeNull();  // the values are still there
+    expect(dialog.querySelector(".hb-info-corner, .hb-info-mark")).toBeNull();
+    expect(dialog.textContent).not.toContain("Ask about this point");
+  });
+
+  it("a point without details, on a chart that has some, offers Ask about this point: it fills, never sends, and closes", () => {
+    const { container, fill, send } = withActions(quarters());
+    const dialog = clickColumn(container, "Q2")!;
+    expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+    const ask = [...dialog.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!;
+    expect(ask).toBeDefined();
+    fireEvent.click(ask);
+    expect(fill).toHaveBeenCalledExactlyOnceWith('Tell me more about Q2 in "Revenue"');
+    expect(send).not.toHaveBeenCalled();
+    expect(container.querySelector(".hb-chart-detail")).toBeNull();
+  });
+
+  it("an untitled chart asks without the title", () => {
+    const { container, fill } = withActions(quarters({ title: undefined }));
+    const dialog = clickColumn(container, "Q2")!;
+    fireEvent.click([...dialog.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!);
+    expect(fill).toHaveBeenCalledWith("Tell me more about Q2");
+  });
+
+  it("a chart with no point details shows neither: the dialog is as it was", () => {
+    const { container } = withActions(quarters({ point_info: undefined }));
+    const dialog = clickColumn(container, "Q2")!;
+    expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+    expect(dialog.textContent).not.toContain("Ask about this point");
+    expect(dialog.querySelectorAll("button").length).toBe(1);  // the close control alone
+  });
+
+  it("an open dialog keeps the details it opened with through a live update; the next open shows the new ones", () => {
+    const fill = vi.fn(), send = vi.fn(async () => "sent" as const);
+    const { container, rerender } = withActions(quarters(), fill, send);
+    expect(clickColumn(container, "Q1")!.textContent).toContain("Launch quarter");
+    rerender(<BlockActions.Provider value={{ send, fill }}>
+      <Blocks blocks={quarters({ point_info: { Q1: [{ type: "text", text: "Moved to Q2" }] } })} />
+    </BlockActions.Provider>);
+    const open = container.querySelector<HTMLElement>(".hb-chart-detail")!;
+    expect(open.textContent).toContain("Launch quarter");   // the values it opened with, and their details
+    expect(open.textContent).not.toContain("Moved to Q2");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(container.querySelector(".hb-chart-detail")).toBeNull();
+    expect(clickColumn(container, "Q1")!.textContent).toContain("Moved to Q2");
+  });
+
+  it("a pie slice finds its details by its label too", () => {
+    const { container } = withActions(chart({ kind: "pie", title: "Budget", x: ["Stay", "Flights"],
+      series: [{ name: "Amount", data: [18000, 2000] }], point_info: { Flights: [{ type: "text", text: "Booked early" }] } }));
+    fireEvent.click(container.querySelectorAll("path.hb-slice")[1]);
+    expect(container.querySelector(".hb-chart-detail-info")!.textContent).toContain("Booked early");
+    fireEvent.keyDown(container.querySelector(".hb-overlay-close")!, { key: "Escape" });
+    fireEvent.click(container.querySelectorAll("path.hb-slice")[0]);
+    expect(container.querySelector(".hb-chart-detail")!.textContent).toContain("Ask about this point");
+  });
+
+  it("a point labelled like an inherited property finds no details of its own: it asks", () => {
+    const { container } = withActions(chart({ kind: "line", title: "Words", x: ["constructor", "Q2", "Q3"],
+      series: [{ name: "S", data: [1, 2, 3] }], point_info: { Q2: [{ type: "text", text: "Two" }] } }));
+    const dialog = clickColumn(container, "constructor")!;
+    expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+    expect(dialog.textContent).toContain("Ask about this point");
+  });
+
+  describe("scatter points, keyed by label in the first series", () => {
+    const dots = () => chart({ kind: "scatter", title: "Weight against price", series: [
+      { name: "A", points: [{ x: 1, y: 10, label: "Light" }, { x: 2, y: 50, label: "Mid" }, { x: 3, y: 90 }] },
+      { name: "B", points: [{ x: 4, y: 20, label: "Other" }] }],
+      point_info: { Light: [{ type: "text", text: "The light one" }] } });
+    const clickDot = (container: HTMLElement, k: number) => {
+      const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+      layoutLikeChrome(svg, 230);
+      const mark = container.querySelectorAll("circle.hb-chart-dot")[k];
+      const x = Number(mark.getAttribute("cx"));
+      const y = Number(mark.getAttribute("cy"));
+      fireEvent.pointerDown(svg, { clientX: x, clientY: y });
+      fireEvent.click(svg, { clientX: x, clientY: y });
+      return container.querySelector<HTMLElement>(".hb-chart-detail");
+    };
+
+    it("is read: the labelled point shows its details", () => {
+      expect((dots()[0].pointInfo ?? {}).Light).toBeDefined();
+      const { container } = withActions(dots());
+      expect(clickDot(container, 0)!.querySelector(".hb-chart-detail-info")!.textContent).toContain("The light one");
+    });
+
+    it("another labelled point asks; an unlabelled one and another series's point get neither", () => {
+      const { container, fill } = withActions(dots());
+      const mid = clickDot(container, 1)!;  // dots read left to right: Light, Mid, (unlabelled), Other
+      fireEvent.click([...mid.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!);
+      expect(fill).toHaveBeenCalledWith('Tell me more about Mid in "Weight against price"');
+      for (const k of [2, 3]) {
+        const dialog = clickDot(container, k)!;
+        expect(dialog.textContent).not.toContain("Ask about this point");
+        expect(dialog.querySelector(".hb-chart-detail-info")).toBeNull();
+        fireEvent.keyDown(dialog.querySelector(".hb-overlay-close")!, { key: "Escape" });
+      }
+    });
+  });
+
+  it("Tab cycles through every stop in the dialog, starting on the close control, and Shift+Tab goes back", () => {
+    const { container } = render(<ChartDetail detail={sample} onClose={() => {}} ask="Tell me more" />);
+    const close = container.querySelector<HTMLButtonElement>(".hb-overlay-close")!;
+    const ask = [...container.querySelectorAll("button")].find((b) => b.textContent === "Ask about this point")!;
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab" });
+    expect(document.activeElement).toBe(ask);
+    fireEvent.keyDown(ask, { key: "Tab" });
+    expect(document.activeElement).toBe(close);  // round again
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(ask);
+    fireEvent.keyDown(ask, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(close);
+  });
+
+  it("Tab does not trap while another layer sits over the dialog", () => {
+    const { container } = render(<ChartDetail detail={sample} onClose={() => {}} ask="Tell me more" />);
+    const close = container.querySelector<HTMLButtonElement>(".hb-overlay-close")!;
+    const over = pushLayer();
+    const move = fireEvent.keyDown(close, { key: "Tab" });
+    expect(move).toBe(true);  // not prevented: the layer over it owns the key
+    expect(document.activeElement).toBe(close);
+    popLayer(over);
+  });
+
+  it("a chart drawn inside the details shows its values on hover but never opens a second dialog", () => {
+    const inner = { type: "chart", kind: "line", title: "Inner", x: ["a", "b", "c"], series: [{ name: "S", data: [1, 2, 3] }] };
+    const { container } = withActions(quarters({ point_info: { Q1: [inner] } }));
+    const dialog = clickColumn(container, "Q1")!;
+    const svg = dialog.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    const x = Number([...dialog.querySelectorAll("text.hb-chart-axis")].find((t) => t.textContent === "b")!.getAttribute("x"));
+    fireEvent.pointerDown(svg, { clientX: x, clientY: 60 });
+    fireEvent.click(svg, { clientX: x, clientY: 60 });
+    expect(container.querySelectorAll(".hb-chart-detail").length).toBe(1);
+    expect(dialog.querySelector(".hb-tip-on")).not.toBeNull();  // hover values still show
+    svg.focus();
+    fireEvent.keyDown(svg, { key: "Enter" });
+    expect(container.querySelectorAll(".hb-chart-detail").length).toBe(1);
+  });
+
+  describe("what the host can show, and where", () => {
+    const rich = [
+      { type: "image", url: "https://x.example/q1.jpg", caption: "Launch day" },
+      { type: "text", text: "Launch quarter" },
+      { type: "list", items: [{ title: "Press", url: "https://x.example/press", image: "https://x.example/p.jpg" }] },
+      { type: "callout", text: "Bring water" },
+      { type: "link", text: "Read more", url: "https://x.example/more" },
+      { type: "calendar_add", title: "Launch", start: "2027-03-12T10:00" },
+    ];
+    const drawWith = (caps: HostCaps, place: object = {}) => render(
+      <HostCapsContext.Provider value={caps}>
+        <BlockActions.Provider value={{ send: vi.fn(async () => "sent" as const), fill: vi.fn() }}>
+          <Blocks blocks={[...readBlocks([{ type: "callout", text: "On the board" }]), ...quarters({ point_info: { Q1: rich } })]}
+            {...place} />
+        </BlockActions.Provider>
+      </HostCapsContext.Provider>);
+
+    it("leaves out photos (keeping their captions), links, calendar_add and a list row's link when the host can't", () => {
+      const { container } = drawWith({ remoteImages: false, openOutside: false });
+      const info = clickColumn(container, "Q1")!.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+      expect(info.querySelector("img")).toBeNull();
+      expect(info.querySelector("a[href]")).toBeNull();
+      expect(info.textContent).toContain("Launch day");
+      expect(info.textContent).toContain("Launch quarter");
+      expect(info.textContent).toContain("Press");
+      expect(info.textContent).not.toContain("Read more");
+      expect(info.querySelector(".hb-cal-add, [class*='calendar']")).toBeNull();
+    });
+
+    it("shows them all when the host can", () => {
+      const { container } = drawWith({ remoteImages: true, openOutside: true });
+      const info = clickColumn(container, "Q1")!.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+      expect(info.querySelectorAll("img").length).toBeGreaterThan(0);
+      expect([...info.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")))
+        .toEqual(expect.arrayContaining(["https://x.example/press", "https://x.example/more"]));
+    });
+
+    it("draws the details left on a board placed in the centre", () => {
+      const { container } = drawWith({ remoteImages: true, openOutside: true },
+        { boardAlign: "center", boardTextAlign: "center" });
+      expect(container.querySelector(".hb-place.hb-place-center")?.textContent).toBe("On the board");  // centred
+      const info = clickColumn(container, "Q1")!.querySelector<HTMLElement>(".hb-chart-detail-info")!;
+      expect(info.textContent).toContain("Bring water");
+      expect(info.querySelector(".hb-place")).toBeNull();
+    });
+  });
+
+  it("the card scrolls inside the window when the details run long", () => {
+    const css = Object.values(import.meta.glob("./chart.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>)[0];
+    const card = /\.hb-chart-detail-card\s*\{([^}]*)\}/.exec(css)![1];
+    expect(card).toMatch(/max-height:\s*100%/);
+    expect(card).toMatch(/overflow(-y)?:\s*auto/);
+  });
+});
+
+describe("the hover card says which points have details", () => {
+  const more = (container: HTMLElement) => container.querySelector(".hb-tip-on .hb-tip-more");
+  const quarters = (extra: object = {}) => chart({ kind: "bar", title: "Revenue", x: ["Q1", "Q2"],
+    series: [{ name: "Sales", data: [10, 20] }], point_info: { Q1: [{ type: "text", text: "Launch quarter" }] }, ...extra });
+  const touch = (container: HTMLElement, label: string) => {
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    fireEvent.pointerDown(svg, { clientX: labelX(container, label), clientY: 60 });
+  };
+
+  it("a column with details ends its card with the hint; one without has none", () => {
+    const { container } = render(<Blocks blocks={quarters()} />);
+    touch(container, "Q1");
+    expect(more(container)!.textContent).toBe("Tap for detailsClick for details");  // CSS shows the one that fits
+    touch(container, "Q2");
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a chart with no point details promises nothing", () => {
+    const { container } = render(<Blocks blocks={quarters({ point_info: undefined })} />);
+    touch(container, "Q1");
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a point labelled like an inherited property has no hint", () => {
+    const { container } = render(<Blocks blocks={quarters({ kind: "line", x: ["constructor", "Q1"] })} />);  // two named bars would lie down as rows
+    touch(container, "constructor");
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a sideways bar's row with details says so too", () => {
+    const { container } = render(<Blocks blocks={quarters({ x: ["Banks", "Metals"], point_info: { Metals: [{ type: "text", text: "Prices up" }] } })} />);
+    const labels = container.querySelectorAll(".hb-hbar-label");
+    fireEvent.pointerEnter(labels[1]);
+    expect(more(container)).not.toBeNull();
+    fireEvent.pointerEnter(labels[0]);
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a pie slice and a treemap tile with details say so too", () => {
+    const pie = render(<Blocks blocks={chart({ kind: "pie", title: "Budget", x: ["Stay", "Flights"],
+      series: [{ name: "Amount", data: [18000, 2000] }], point_info: { Flights: [{ type: "text", text: "Booked early" }] } })} />);
+    fireEvent.pointerEnter(pie.container.querySelectorAll("path.hb-slice")[1], { pointerType: "mouse" });
+    expect(more(pie.container)).not.toBeNull();
+    pie.unmount();
+
+    const { container } = render(<Blocks blocks={chart({ kind: "treemap", title: "Sectors", x: ["Bank", "IT", "Auto"],
+      series: [{ data: [50, 30, 20] }], point_info: { Bank: [{ type: "text", text: "Biggest weight" }] } })} />);
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    const H = Number(svg.getAttribute("viewBox")!.split(" ")[3]);
+    layoutLikeChrome(svg, H);
+    const tileAt = (name: string) => {
+      const t = [...container.querySelectorAll("rect.hb-treemap-tile")].find((r) => r.querySelector("title")?.textContent?.startsWith(name))!;
+      return { clientX: Number(t.getAttribute("x")) + Number(t.getAttribute("width")) / 2,
+        clientY: Number(t.getAttribute("y")) + Number(t.getAttribute("height")) / 2 };
+    };
+    fireEvent.pointerDown(svg, tileAt("Bank"));
+    expect(more(container)).not.toBeNull();
+    fireEvent.pointerDown(svg, tileAt("IT"));
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a chart drawn inside details opens nothing, so its card promises nothing", () => {
+    const { container } = render(
+      <InInfo.Provider value={true}><PointInfo.Provider value={{ Q1: [] }}>
+        <ChartTip tip={{ x: 0, y: 0, title: "Q1", rows: [], key: "Q1" }} />
+      </PointInfo.Provider></InInfo.Provider>);
+    expect(container.querySelector(".hb-tip-more")).toBeNull();
   });
 });

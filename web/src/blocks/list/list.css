@@ -1,5 +1,6 @@
 /* List */
-.hb-list { padding: 4px 0; overflow: hidden; }
+/* The list measures itself, so a narrow one (a phone, a side column) can drop what the words cannot spare. */
+.hb-list { padding: 4px 0; overflow: hidden; container-type: inline-size; }
 .hb-list-heading { padding: 8px 16px 2px; font-size: 13px; font-weight: 700; color: var(--hb-muted); }
 .hb-list-row {
   display: flex;
@@ -11,8 +12,16 @@
   text-decoration: none;
 }
 .hb-list > .hb-list-row:first-child, .hb-list-heading + .hb-list-row { border-top: 0; }
-.hb-list-link { cursor: pointer; transition: background 0.15s; }
-.hb-list-link:hover { background: var(--hb-well); }
+.hb-list-link, .hb-list-open { cursor: pointer; transition: background 0.15s; }
+.hb-list-link:hover, .hb-list-open:hover { background: var(--hb-well); }
+/* A row with details: the ⓘ closes the row at its right end. A row that sends or links keeps its own tap, so its ⓘ
+   sits beside it: this wrapper draws the row line, and the button or link inside fills the rest. */
+.hb-list-split { display: flex; align-items: center; border-top: 1px solid var(--hb-line); }
+.hb-list > .hb-list-split:first-child, .hb-list-heading + .hb-list-split { border-top: 0; }
+.hb-list-split > .hb-list-row { flex: 1 1 auto; min-width: 0; border-top: 0; padding-inline-end: 10px; }
+.hb-list-split > .hb-info-mark { margin-inline-end: 16px; }
+/* The open details sit under their row, inset like the row's own padding, the notch over the ⓘ. */
+.hb-list > .hb-info-peek { margin: 4px 12px 10px; }
 .hb-list-rank {
   flex: none;
   display: grid;
@@ -66,6 +75,13 @@
 .hb-list-tail { flex: none; display: flex; align-items: center; gap: 8px; }
 .hb-list-bars .hb-list-value { width: 6.5rem; text-align: right; overflow: hidden; text-overflow: ellipsis; }
 .hb-list-bar { flex: none; width: 64px; height: 6px; border-radius: 999px; background: var(--hb-accent-soft); overflow: hidden; }
+/* A narrow list keeps the names readable: the bars go (the value says the same), the value takes its natural width
+   and the row tightens, so a 320px phone row reads "Apollo Hospitals · +28.9%", not one letter a line. */
+@container (max-width: 380px) {
+  .hb-list-row { gap: 10px; }
+  .hb-list-bars .hb-list-bar { display: none; }
+  .hb-list-bars .hb-list-value { width: auto; }
+}
 .hb-list-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--hb-accent); }
 .hb-list-chevron { flex: none; color: var(--hb-muted); }
 .hb-section .hb-list { padding: 0; }

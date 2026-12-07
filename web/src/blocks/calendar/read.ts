@@ -1,8 +1,11 @@
 // calendar: a day at a glance (after Odie's Today): a big date card with the next event and Ask about it, the day's
 // events, and a week strip with a dot on days that have something on.
 import { clean, firstList, firstText, keepFirst, num, type Trail } from "../../core/fields";
+import { readItemInfo } from "../../core/info/read";
+import type { ItemInfo } from "../../core/info/types";
+import type { ReadChild } from "../../core/types";
 
-export type CalendarEvent = { title: string; start: string; end?: string; place?: string };
+export type CalendarEvent = { title: string; start: string; end?: string; place?: string } & ItemInfo;
 export type CalendarDay = { date: string; count: number };
 export type CalendarBlock = { type: "calendar"; date: string; title?: string; events: CalendarEvent[];
   week: CalendarDay[]; ask?: string };
@@ -27,9 +30,10 @@ const dayOf = (v: unknown) => {
  * place (also `location`)} with start as "HH:MM" or an ISO time; week up to 7 {date, count}; ask.
  *   {type: "calendar", day: "2026-11-14", items: [{name: "Run", start: "2026-11-14T07:30:00"}]}
  *   → {type: "calendar", date: "2026-11-14", events: [{title: "Run", start: "07:30"}], week: []}
+ * An event may carry `info` (and `info_title`): the blocks its ⓘ opens, read by readItemInfo.
  * Dropped: no real date. An event without a title or start is left out, with a note.
  */
-export function readCalendar(raw: any, here: Trail): CalendarBlock | null {
+export function readCalendar(raw: any, here: Trail, depth: number, readChild: ReadChild): CalendarBlock | null {
   const date = dayOf(raw.date ?? raw.day);
   if (!date) return here.drop("calendar needs date as YYYY-MM-DD");
   const events: CalendarEvent[] = [];
@@ -40,7 +44,8 @@ export function readCalendar(raw: any, here: Trail): CalendarBlock | null {
       here.at("events").at(i).drop("event needs a title and a start");
       return;
     }
-    events.push(clean({ title, start, end: hhmm(e?.end), place: firstText([e?.place, e?.location], 60) }));
+    events.push(clean({ title, start, end: hhmm(e?.end), place: firstText([e?.place, e?.location], 60),
+      ...readItemInfo(e, here.at("events").at(i), depth, readChild) }));
   });
   const week: CalendarDay[] = [];
   (firstList([raw.week]) ?? []).forEach((d: any) => {

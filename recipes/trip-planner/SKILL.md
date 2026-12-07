@@ -46,6 +46,9 @@ Ooty cold in December?") just answer; no board needed.
    - one `callout` (tone `tip`) with the single tip that matters most (book early, a closed day, the weather);
    - `actions` with up to 3 next steps;
    - a `source` line if you searched.
+
+   Give sights in the `timeline` and `tiles` an `info`: photos from `find_photos`, hours and fee, and a Directions
+   `link` (call `block_guide` for "info" first). Only the sights worth a tap, not every stop.
 5. **Reply** with one or two sentences, then the tag on its own line.
 
 ## Layout example (3 days in Kyoto for 2)

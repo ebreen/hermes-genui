@@ -1,8 +1,12 @@
-import { chartKind, isOnRightScale, kindToDraw, maxSeries, pieSlices, scatterPoints, waterfallBars,
-  type ChartKind, type ChartPoint, type ChartSeries, type ChartSpan, type ChartSpec } from "./chartData";
-import { clean, keepFirst, num, str, type Trail } from "../../core/fields";
+import { chartKind, isOnRightScale, kindToDraw, maxSeries, pieSlices, pointKeys, scatterPoints,
+  waterfallBars, type ChartKind, type ChartPoint, type ChartSeries, type ChartSpan, type ChartSpec } from "./chartData";
+import { clean, keepFirst, num, sliceWhole, str, type Trail } from "../../core/fields";
+import { readPointInfo } from "../../core/info/read";
+import type { ReadChild } from "../../core/types";
+import type { Block } from "../../registry";
 
-export type ChartBlock = { type: "chart"; spec: ChartSpec };
+/** pointInfo: details by x label, what a tap on that point opens (see core/info/read.ts). */
+export type ChartBlock = { type: "chart"; spec: ChartSpec; pointInfo?: Record<string, Block[]> };
 
 // A scatter keeps up to 200 points a series: a longer list is a table, not a picture.
 const SCATTER_POINTS = 200;
@@ -43,28 +47,39 @@ const SCATTER_POINTS = 200;
  * caveat: a limit of the data, trimmed and capped at 120 characters; shown on every kind and read by the text
  * fallback. xLabel and yLabel: axis captions, trimmed and capped at 40; pie and donut have no axis to name. On hbar
  * the single horizontal caption takes xLabel, or yLabel when only a value-axis name was written.
+ * point_info: {"Q1": [blocks]} keeps details for the x labels the chart has (up to 12) and drops the rest, with a note:
+ *   {..., x: ["Q1", "Q2"], point_info: {Q1: [{type: "text", text: "Launch quarter"}], Zz: [...]}}
+ *   → pointInfo {Q1: [{type: "text", text: "Launch quarter"}]}
  * Dropped: no x labels, no series with a number, or a pie with no positive value.
  */
-export function readChart(raw: any, here: Trail): ChartBlock | null {
+export function readChart(raw: any, here: Trail, depth = 0, readChild?: ReadChild): ChartBlock | null {
   const type = chartKind(raw?.kind);
-  if (type === "gauge") return wrap(readGauge(raw, here));
-  if (type === "box") return wrap(readBox(raw, here));
-  if (type === "treemap") return wrap(readTreemap(raw, here));
-  const points = type === "scatter" || type === "waterfall";
-  const spec = points ? readPoints(raw, type, here) : readSpec(raw);
-  if (!spec) return points ? null : here.drop("chart needs x labels and at least one series");  // readPoints said why
-  if (type === "bubble") readNames(raw, spec);
-  if (type === "bullet") readScale(raw, spec);
-  return { type: "chart", spec };
+  let spec: ChartSpec | null;
+  if (type === "gauge") spec = readGauge(raw, here);
+  else if (type === "box") spec = readBox(raw, here);
+  else if (type === "treemap") spec = readTreemap(raw, here);
+  else {
+    const points = type === "scatter" || type === "waterfall";
+    spec = points ? readPoints(raw, type, here) : readSpec(raw);
+    if (!spec) return points ? null : here.drop("chart needs x labels and at least one series");  // readPoints said why
+    if (type === "bubble") readNames(raw, spec);
+    if (type === "bullet") readScale(raw, spec);
+  }
+  if (!spec) return null;
+  // A chart drawn inside a widget has no reader to read details with. Details are keyed by the names the points are
+  // picked by (pointKeys): a scatter's labelled points, a bubble's names, else the x labels.
+  const pointInfo = readChild
+    ? readPointInfo(raw?.point_info, pointKeys(spec), here.at("point_info"), depth, readChild) : undefined;
+  return pointInfo ? { type: "chart", spec, pointInfo } : { type: "chart", spec };
 }
 
-/** A written caption as one line, trimmed and capped before it reaches the card (a cut one ends with "…");
- *  empty and whitespace-only are absent. */
+/** A written caption as one line, trimmed and capped before it reaches the card (a cut one ends with "…", never with
+ *  half an emoji: sliceWhole); empty and whitespace-only are absent. */
 function caption(value: unknown, max: number): string | undefined {
   if (typeof value !== "string") return undefined;
   const text = value.trim();
   if (!text) return undefined;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+  return text.length > max ? `${sliceWhole(text, max - 1).trimEnd()}…` : text;
 }
 
 function readSpec(d: any): ChartSpec | null {
@@ -212,10 +227,6 @@ function readNames(d: any, spec: ChartSpec): void {
   if (!Array.isArray(d.labels)) return;
   const names = spec.x.map((_, i) => caption(d.labels[i], 40) ?? "");
   if (names.some(Boolean)) spec.labels = names;
-}
-
-function wrap(spec: ChartSpec | null): ChartBlock | null {
-  return spec ? { type: "chart", spec } : null;
 }
 
 /** The scale a gauge reads against: numeric ends, a numeric target, and the bands behind the track. */

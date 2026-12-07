@@ -1,5 +1,5 @@
 {
- "about": "JSON blocks in order; invalid blocks skipped. Use sourced numbers only. Any block can ask for its place: align: left | center | right, and its words' reading: text_align (same three words).",
+ "about": "JSON blocks in order; invalid blocks skipped. Use sourced numbers only. Any block can ask for its place: align: left | center | right, and its words' reading: text_align (same three words). Timeline stops, list rows, structured table rows, upnext items, calendar events, tiles, cards, tasks, checklist items, kpis tiles, photos and most blocks take info: 1-6 blocks shown on tap (info_title ≤60); chart point_info: {x label: [blocks]} ≤12.",
  "icons": [
   "mail",
   "rupee",
@@ -249,6 +249,44 @@
       "note": "Screener CSV"
      }
     ]
+   }
+  },
+  {
+   "kind": "calendar_add",
+   "for": "A button that adds one event to the reader's calendar.",
+   "use_when": "An event with a date to keep: a talk, a booking, a deadline. Mostly inside details.",
+   "fields": "title ≤80. start: YYYY-MM-DD or YYYY-MM-DDTHH:MM. end (optional, not before start). place ≤80. note ≤300.",
+   "example": {
+    "type": "calendar_add",
+    "title": "Keynote",
+    "start": "2027-03-12T10:00",
+    "end": "2027-03-12T11:00",
+    "place": "Hall A"
+   }
+  },
+  {
+   "kind": "person",
+   "for": "One named person: name, role, photo and page.",
+   "use_when": "A speaker, host or contact the reader may want to know. Mostly inside details.",
+   "fields": "name ≤60. role ≤80. image: https, from find_photos or image_generate only. url: https.",
+   "example": {
+    "type": "person",
+    "name": "Ada Lovelace",
+    "role": "Speaker",
+    "url": "https://en.wikipedia.org/wiki/Ada_Lovelace"
+   }
+  },
+  {
+   "kind": "quote",
+   "for": "A short line someone else wrote, with where it came from.",
+   "use_when": "A review or a reader's words that back a claim. Mostly inside details.",
+   "fields": "text ≤300. source ≤60 (required: the site or person). author ≤60. rating: 0 to 5. url: https.",
+   "example": {
+    "type": "quote",
+    "text": "Lovely view at sunset",
+    "author": "Asha",
+    "source": "Google Maps",
+    "rating": 4.5
    }
   },
   {

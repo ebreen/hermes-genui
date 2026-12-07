@@ -8,12 +8,32 @@ export function num(v: unknown): number | null {
   return null;
 }
 
-/** Trimmed text cut to `max`; undefined when empty or not text. "  Lisbon " → "Lisbon" */
+/** The first `max` JS units of text, never ending in half an emoji: a cut that lands inside a surrogate pair drops
+ *  the lone high half (it can't be stored as UTF-8; core/info.py cuts the same way). ("😀😀", 3) → "😀" */
+export function sliceWhole(text: string, max: number): string {
+  const cut = text.slice(0, max);
+  return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
+/** Trimmed text cut to `max` (never inside an emoji: sliceWhole); undefined when empty or not text.
+ *  "  Lisbon " → "Lisbon" */
 export function str(v: unknown, max = 120): string | undefined {
   if (typeof v !== "string") return undefined;
   const trimmed = v.trim();
   if (!trimmed) return undefined;
-  return trimmed.slice(0, max);
+  return sliceWhole(trimmed, max);
+}
+
+// Blank by either side's rule: JS trim()'s whitespace (\s, which has U+FEFF) and Python str.strip()'s, which adds
+// U+001C-U+001F and U+0085.
+const BLANK = /^[\s\u001c-\u001f\u0085]*$/;
+
+/** Aliases in the order to read them: those holding text that isn't blank (BLANK: so a field the Python check's
+ *  has_text passes over, like "\u0085", is passed over here too) first, then all of them as written, so a field nothing
+ *  better stands in for still reads as before.
+ *  filledFirst(["\u0085", "Lovely view"]) → ["Lovely view", "\u0085", "Lovely view"] */
+export function filledFirst(values: unknown[]): unknown[] {
+  return [...values.filter((v) => typeof v === "string" && !BLANK.test(v)), ...values];
 }
 
 /** The first of several fields that holds usable text. Models name the same thing differently, so a reader asks
@@ -95,6 +115,15 @@ export function slug(v: unknown): string | undefined {
 export function https(v: unknown): string | undefined {
   if (typeof v === "string" && /^https:\/\//.test(v)) return v;
   return undefined;
+}
+
+/** An https link a block asked for, or undefined; a link that was given but isn't https is noted as left out.
+ *   (undefined, here, "url") → undefined;  ("https://x.org", …) → "https://x.org";  ("http://x.org", here, "url") → undefined, noted */
+export function httpsNoted(v: unknown, here: Trail, field: string): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  const url = https(v);
+  if (!url) here.at(field).drop(`${field} must be an https link; left out`);
+  return url;
 }
 
 // The one loopback exception to the https rule: visible cards link to the consumer's own machine (Mission Control at

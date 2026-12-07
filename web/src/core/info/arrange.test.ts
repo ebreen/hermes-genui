@@ -163,6 +163,17 @@ describe("the action row", () => {
     expect(laid.body).toEqual([TEXT]);
     expect(laid.actions).toEqual([BUTTON]);
   });
+
+  it("without opening outside, leaves out a button that opens a page, and keeps one that also sends, without its url", () => {
+    const opens = { type: "button", label: "Book", url: "https://x.example/book" };
+    const both = { type: "button", label: "Ask", run: "Book it for me", url: "https://x.example/book" };
+    const laid = arrangeInfo(read([TEXT, { type: "row", children: [opens, TEXT] }, opens, both]),
+      { remoteImages: true, openOutside: false });
+    expect(laid.body).toHaveLength(2);
+    expect(laid.body[1]).toMatchObject({ type: "row", children: read([TEXT]) });
+    expect(laid.actions).toEqual([{ type: "button", label: "Ask", run: "Book it for me" }]);
+    expect(arrangeInfo(read([opens, both]), ALL).actions).toEqual(read([opens, both]));
+  });
 });
 
 it("hands back the blocks as read when there is nothing to lay out", () => {

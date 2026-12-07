@@ -5,8 +5,8 @@
 // The rules, in order:
 // - What the host can't do goes first. Without remote images every photo (images, image, a person's photo, a list
 //   row's photo) is left out and the captions are kept, as one quiet line. Without opening outside, links,
-//   calendar_add and a list row's link are left out (the row stays). Both reach inside a row or a section (a row left
-//   empty goes too).
+//   calendar_add, a button that opens a page and a list row's link are left out (the row stays; a button that also
+//   sends a message stays, without its url). Both reach inside a row or a section (a row left empty goes too).
 // - Photos that come first become the collage (one large, two small, "+N" on the last).
 // - The first plain table with exactly 2 blank column headers, at most 8 rows, no caption and no highlight becomes a
 //   facts list, drawn where the table was (`factsAt`, an index into the body): a label and its value per row (the
@@ -80,6 +80,15 @@ function allowed(blocks: Block[], caps: HostCaps, captions: string[]): Block[] {
   const dropPhoto = !caps.remoteImages, dropLink = !caps.openOutside;
   for (const b of blocks) {
     if (!caps.openOutside && OUTSIDE.has(b.type)) continue;
+    // A button with a url opens the page (blocks/actions/Actions.tsx); one that also sends keeps only that.
+    //   {label: "Book", url} → left out;  {label: "Ask", run, url} → {label: "Ask", run}
+    if (dropLink && b.type === "button" && b.url) {
+      if (b.run) {
+        const { url: _url, ...rest } = b;
+        out.push(rest);
+      }
+      continue;
+    }
     if (!caps.remoteImages && b.type === "images") {
       for (const p of b.images) if (p.caption) captions.push(p.caption);
       continue;

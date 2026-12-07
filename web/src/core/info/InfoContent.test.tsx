@@ -132,6 +132,16 @@ describe("the Kempty Falls details", () => {
     expect(within(panel).queryByRole("link", { name: "Directions" })).toBeNull();
     expect(within(panel).getByRole("button", { name: "Tell me more" })).toBeTruthy();
   });
+
+  it("without opening outside: a button that opens a page is left out too", () => {
+    draw([stop([{ type: "text", text: "Book ahead" }, { type: "button", label: "Book", url: "https://x.example" }])],
+      { caps: { remoteImages: true, openOutside: false } });
+    fireEvent.click(theMark());
+    const panel = details();
+    expect(panel.textContent).toContain("Book ahead");
+    expect(panel.querySelector('a[href="https://x.example"]')).toBeNull();
+    expect(within(panel).queryByText("Book")).toBeNull();
+  });
 });
 
 describe("the collage", () => {

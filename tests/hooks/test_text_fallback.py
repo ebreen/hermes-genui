@@ -884,7 +884,20 @@ def test_a_list_row_has_its_details_under_it_and_a_ranked_one_keeps_its_number()
         "Hotel B",
         {"title": "Hotel C", "info": [text("Near the lake.")]},
     ]})
-    assert out == ("1. Hotel A · ₹4,000\n  - Pool and breakfast.\n2. Hotel B\n3. Hotel C\n  - Near the lake.")
+    assert out == ("1. Hotel A · ₹4,000\n   - Pool and breakfast.\n2. Hotel B\n3. Hotel C\n   - Near the lake.")
+
+
+def test_a_ranked_rows_details_sit_under_its_words_so_the_numbers_stay_one_list():
+    # Indented to the row's own words ("10. " is 4 wide), Markdown nests the details instead of starting a new list.
+    items = [{"title": f"Hotel {i}", **({"info": [text("Pool.")]} if i in (1, 10) else {})} for i in range(1, 11)]
+    lines = render({"type": "list", "ranked": True, "items": items}).split("\n")
+    assert lines[1] == "   - Pool." and lines[-2:] == ["10. Hotel 10", "    - Pool."]
+    assert render({"type": "list", "items": [items[0]]}) == "- Hotel 1\n  - Pool."
+
+
+def test_a_detail_block_whose_type_is_not_text_is_passed_over():
+    out = render({"type": "list", "items": [{"title": "A", "info": [{"type": []}, {"type": {}}, text("Calm.")]}]})
+    assert out == "- A\n  - Calm."
 
 
 def test_a_structured_table_row_gets_its_details_after_the_table_under_its_first_cell():

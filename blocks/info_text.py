@@ -80,9 +80,9 @@ def _pieces(blocks: list, depth: int) -> list[str]:
     nothing give none."""
     out: list[str] = []
     for block in blocks:
-        if not isinstance(block, dict) or depth > MAX_DEPTH:
-            continue
-        kind = block.get("type")
+        if not isinstance(block, dict) or depth > MAX_DEPTH or not isinstance(block.get("type"), str):
+            continue  # a type that isn't text names no block (and can't be looked up)
+        kind = block["type"]
         if kind in SKIPPED:
             continue
         try:

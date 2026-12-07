@@ -57,7 +57,7 @@ def text_list(block: dict) -> str:
 
     A row's own value is the row's text, and the bar only stands in for it when the row has none, as the card does.
     A value written as null is unknown, so its slot shows "–" rather than nothing.
-    A row's details are the line under it.
+    A row's details are the line under it, indented to the row's words ("10. " → 4 spaces).
     """
     items = next((block[k] for k in ("items", "rows") if isinstance(block.get(k), list)), [])
     lines = []
@@ -75,7 +75,7 @@ def text_list(block: dict) -> str:
         shown += 1
         mark = f"{shown}." if block.get("ranked") else "-"
         lines.append(f"{mark} {name}" + (f" — {subtitle}" if subtitle else "") + (f" · {value}" if value else ""))
-        if details := info_line(row):
+        if details := info_line(row, " " * (len(mark) + 1)):
             lines.append(details)
     title = safe_text(block.get("title"))
     return "\n".join(([f"**{title}**"] if title and lines else []) + lines)

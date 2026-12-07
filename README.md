@@ -304,6 +304,32 @@ Say *"refresh it every morning at 8"*.
 
 Every board can open **full screen** and **export** its charts (PNG), tables (CSV) or the whole board (Markdown).
 
+### ⓘ Details behind (almost) anything
+
+A board stays a clean summary; the detail waits behind a small **ⓘ**. It is one container that works the same way
+on nearly every part of a board: tap it and a few blocks open, beside the item on a wide screen and right under it on
+a phone. In the text version they become indented lines under the item.
+
+| | |
+|---|---|
+| **Where an ⓘ can go** | timeline stops, list rows, structured table rows, Up next items, calendar events, tiles, cards, tasks, checklist items, KPI tiles, each photo, any whole block, and **chart points** |
+| **What can go inside** | text, heading, list, table, chart, KPIs, stat, photos, link, button, actions, badge, callout, source, divider, row, section, add-to-calendar, person, quote |
+| **How much** | 1-6 blocks per ⓘ; up to 12 items with an ⓘ in one block, 24 on a board, 12 points on one chart; no ⓘ inside an ⓘ |
+
+The model writes `info` on an item. A chart's points are just numbers in a list, so a chart carries `point_info`
+instead: the details for each point, by its label. A list behind a point counts once, however many rows it has, so a
+chart can drill down to the records behind each bar:
+
+```json
+{"type": "chart", "kind": "bar", "title": "Jobs finished", "x": ["Mon", "Tue"],
+ "series": [{"name": "Finished", "data": [2, 3]}],
+ "point_info": {"Tue": [{"type": "list", "items": [{"title": "Fix login bug"}, {"title": "Ship release notes"},
+                                                   {"title": "Renew certificate"}]}]}}
+```
+
+On a chart with details, a point without any offers **Ask about this point**, which puts a question in the message
+box.
+
 Plus **recipes**: ready-made plans the model follows for common asks. They cover trip planning, comparisons,
 what-ifs, stock dashboards, dashboards, reports, learning, explainers, trackers, the personal assistant and the Today
 page. A **recipe builder** lets you save your own.

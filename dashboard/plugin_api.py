@@ -2,7 +2,8 @@
 GET /blocks/<id>/markdown, plus what the user did to them (a checklist's ticks): GET and PUT /blocks/<id>/state;
 and the Today page and kept dashboards: /dashboard, /pages, and the buttons on the assistant's items. Desktop asks
 the active profile for every board, so a board missing from this profile's store is looked up in the other
-profiles' stores (store.find_root), and its ticks are kept beside it there.
+profiles' stores (store.find_root), and its ticks are kept beside it there. The ✦ button in the message box reads its
+templates and saved prompts from GET /prompts and saves the list with PUT /prompts/mine.
 
 Hermes imports this file on its own (not as part of the plugin package), so core/store.py is loaded by path
 (it imports nothing from the package).
@@ -41,6 +42,7 @@ dashboard_assemble = _load_by_path("hermes_genui_dashboard_assemble", "core", "d
 pages_store = _load_by_path("hermes_genui_pages_store", "core", "pages", "store.py")
 pages_layout = _load_by_path("hermes_genui_pages_layout", "core", "pages", "layout.py")
 pages_refresh = _load_by_path("hermes_genui_pages_refresh", "core", "pages", "refresh.py")
+prompts_store = _load_by_path("hermes_genui_prompts_store", "core", "prompts", "store.py")
 router = APIRouter()
 BUTTON_STATUSES = ("done", "dismissed", "pending", "suggested")
 _MODULES: dict = {}
@@ -348,22 +350,24 @@ async def get_state(block_id: str):
 
 # The most a PUT body may be. The state itself is capped at store.STATE_LIMIT (20 KB); this is the request around it.
 BODY_LIMIT = 32 * 1024
+# The saved prompts' list: 50 prompts of 2,000 characters, with room for a client that escapes every character.
+PROMPTS_BODY_LIMIT = 1024 * 1024
 TOO_BIG = {"error": "state too big"}
 
 
-async def _body(request: Request) -> bytes | None:
-    """The request body, or None when it is (or says it is) over BODY_LIMIT. A stated Content-Length is checked
-    before anything is read; without one, reading stops as soon as the limit is passed.
+async def _body(request: Request, limit: int = BODY_LIMIT) -> bytes | None:
+    """The request body, or None when it is (or says it is) over the limit (BODY_LIMIT unless given). A stated
+    Content-Length is checked before anything is read; without one, reading stops as soon as the limit is passed.
 
     Content-Length 40000 → None (nothing read);  no Content-Length, 40 KB streamed → None after 32 KB;  b'{}' → b'{}'
     """
     stated = request.headers.get("content-length")
-    if stated is not None and (not stated.isdigit() or int(stated) > BODY_LIMIT):
+    if stated is not None and (not stated.isdigit() or int(stated) > limit):
         return None
     body = b""
     async for chunk in request.stream():
         body += chunk
-        if len(body) > BODY_LIMIT:
+        if len(body) > limit:
             return None
     return body
 
@@ -396,3 +400,30 @@ async def put_state(block_id: str, request: Request):
     except store.StateTooBig:
         return JSONResponse(TOO_BIG, status_code=413)
     return {"ok": True}
+
+
+@router.get("/prompts")
+def get_prompts():
+    """The ✦ button's lists: {"templates": [{"text", "kind"}, ...], "mine": ["...", ...]} (saved, newest first)."""
+    return {"templates": prompts_store.load_templates(), "mine": prompts_store.load_mine(store.default_root())}
+
+
+@router.put("/prompts/mine")
+async def put_prompts_mine(request: Request):
+    """Body {"mine": [...]} replaces the saved prompts (last write wins) and answers with the list as saved.
+
+    {"mine": [" Plan my week "]} → 200 {"mine": ["Plan my week"]};  a blank, non-text or over-2,000-character
+    prompt, more than 50, or not JSON → 400 {"error": "prompt 2 is empty"};  body over 1 MB → 413
+    """
+    raw = await _body(request, PROMPTS_BODY_LIMIT)
+    if raw is None:
+        return JSONResponse({"error": "prompts too big"}, status_code=413)
+    try:
+        body = json.loads(raw)
+    except (ValueError, UnicodeDecodeError):
+        body = None
+    mine, error = prompts_store.check_mine(body.get("mine") if isinstance(body, dict) else None)
+    if error:
+        return JSONResponse({"error": error}, status_code=400)
+    prompts_store.save_mine(mine, store.default_root())
+    return {"mine": mine}

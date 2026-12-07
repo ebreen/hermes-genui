@@ -1,0 +1,9 @@
+[
+  {"text": "Plan a [3]-day trip to [Lisbon] as a day-by-day timeline with a map and details behind each stop", "kind": "timeline"},
+  {"text": "Show today's [Nifty sectors] as a treemap, with a chart behind each sector", "kind": "treemap"},
+  {"text": "Compare the top [5] [phones under ₹50,000] as a ranked list with details on each", "kind": "list"},
+  {"text": "Make my [week] a board: up next, a calendar, tasks and a checklist", "kind": "board"},
+  {"text": "Build a [6]-week plan to [learn Spanish] as a timeline with milestones", "kind": "timeline"},
+  {"text": "Turn [these notes] into [5] key-point cards", "kind": "cards"},
+  {"text": "Show [my monthly spending] by category as a donut with a table below", "kind": "chart"}
+]

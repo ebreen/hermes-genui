@@ -15,12 +15,13 @@ export function sliceWhole(text: string, max: number): string {
   return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
 }
 
-/** Trimmed text cut to `max`; undefined when empty or not text. "  Lisbon " → "Lisbon" */
+/** Trimmed text cut to `max` (never inside an emoji: sliceWhole); undefined when empty or not text.
+ *  "  Lisbon " → "Lisbon" */
 export function str(v: unknown, max = 120): string | undefined {
   if (typeof v !== "string") return undefined;
   const trimmed = v.trim();
   if (!trimmed) return undefined;
-  return trimmed.slice(0, max);
+  return sliceWhole(trimmed, max);
 }
 
 /** The first of several fields that holds usable text. Models name the same thing differently, so a reader asks

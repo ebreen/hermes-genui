@@ -342,6 +342,18 @@ def test_a_scatter_takes_details_on_labelled_points_of_its_first_series_only():
     assert point_problems({**SCATTER, "x": ["Maruti 800", "Q1"]}, "Q1") == [no_label("Q1")]  # a scatter's x is unread
 
 
+@pytest.mark.parametrize("kind, point", [("scatter", {"x": 1, "y": 2}), ("waterfall", {"value": 5})])
+def test_a_scatter_or_waterfall_label_is_cut_at_40_like_the_drawing(kind, point):
+    # The drawing keeps a point's label to 40 JS units (no "…"), never ending in half an emoji, and names it so.
+    def chart(label: str) -> dict:
+        return {"type": "chart", "kind": kind, "series": [{"points": [{**point, "label": label}]}]}
+    assert point_problems(chart("x" * 41), "x" * 40) == []
+    assert point_problems(chart("x" * 41), "x" * 41) == [no_label("x" * 41)]
+    assert point_problems(chart("a" + "😀" * 20), "a" + "😀" * 19) == []         # 41 units: the 20th 😀 is halved
+    assert point_problems(chart("😀" * 20), "😀" * 20) == []                     # 40 units: not cut
+    assert point_problems(chart(" Peak "), "Peak") == []                          # a short label still matches
+
+
 def test_a_waterfall_names_an_unlabelled_step_or_total_by_its_place():
     chart = {"type": "chart", "kind": "waterfall", "series": [{"points": [
         {"label": "Revenue", "value": 120, "total": True}, {"value": -8}, {"value": 112, "total": True}]}]}

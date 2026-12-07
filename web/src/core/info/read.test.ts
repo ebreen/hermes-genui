@@ -157,6 +157,17 @@ describe("chart point_info", () => {
     expect(r.dropped).toEqual([{ path: "0.point_info.Other", why: "no such x label: Other" }]);
   });
 
+  it.each([["scatter", { x: 1, y: 2 }], ["waterfall", { value: 5 }]])(
+    "a %s keys details by its label cut at 40, never ending in half an emoji, as core/info.py does", (kind, point) => {
+      const chart = (label: string) => ({ type: "chart", kind, series: [{ points: [{ ...point, label }] }] });
+      const long = one({ ...chart("x".repeat(41)), point_info: { ["x".repeat(40)]: [HI] } });
+      expect((long.blocks[0] as any).pointInfo).toEqual({ ["x".repeat(40)]: [HI] });
+      // "a" and 20 😀 are 41 units: the cut at 40 halves the last 😀, whose lone half is dropped.
+      const key = "a" + "😀".repeat(19);
+      const emoji = one({ ...chart("a" + "😀".repeat(20)), point_info: { [key]: [HI] } });
+      expect((emoji.blocks[0] as any).pointInfo).toEqual({ [key]: [HI] });
+    });
+
   it("a bubble keys details by the name it draws: its label, else a word x, else Point N", () => {
     const bubble = { type: "chart", kind: "bubble", x: [1, 5, 9], labels: ["Alpha", "Beta"],
       series: [{ name: "Margin", data: [10, 30, 20] }] };

@@ -35,6 +35,7 @@ INFO_TITLE_MAX = 60
 SCATTER_POINTS = 200      # points of a scatter series the drawing reads (web/src/blocks/chart/read.ts)
 MAX_BOX_GROUPS = 8        # groups a box plot draws (web/src/blocks/chart/chartData.ts maxSeries)
 BUBBLE_LABEL_MAX = 40     # a bubble's label as drawn (web/src/blocks/chart/read.ts readNames)
+POINT_LABEL_MAX = 40      # a scatter or waterfall point label as drawn (read.ts readScatterPoint, readWaterfallPoint)
 # The text the web's Number() reads as a number: a decimal (with an exponent), or a 0x / 0o / 0b whole number.
 JS_DECIMAL = re.compile(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")  # ASCII digits only, as JS
 JS_RADIX = re.compile(r"0[xX][0-9a-fA-F]+|0[oO][0-7]+|0[bB][01]+")
@@ -187,6 +188,7 @@ def _x_labels(chart: dict) -> list:
       {"kind": "scatter", "series": [{"points": [{"x": 1, "y": 2, "label": "Peak"}, {"x": 3, "y": 4}]}]} → ["Peak"]
     waterfall: each point's label, else "Step N" (or "Total N" for a total) by its place
       {"kind": "waterfall", "points": [{"label": "Start", "value": 5}, {"value": -2}]} → ["Start", "Step 2"]
+    (a scatter's or a waterfall's label is kept to 40 UTF-16 units, as drawn: _point_label)
     range without x: each point's label (or x), else "Point N";  box: x, else the series' name, else "Group N"
     bubble: each bubble's label, else its x when the x labels are words, else "Point N"
       {"kind": "bubble", "x": [1, 5], "labels": ["Alpha"]} → ["Alpha", "Point 2"]
@@ -197,10 +199,10 @@ def _x_labels(chart: dict) -> list:
         return []
     if kind == "scatter":
         return [label for p in _points(chart)[:SCATTER_POINTS] if isinstance(p, dict) and _is_number(p.get("x"))
-                and (label := _label(p.get("label")))]
+                and (label := _point_label(p.get("label")))]
     if kind == "waterfall":
         points = [p for p in _points(chart) if isinstance(p, dict)]
-        return [_label(p.get("label")) or (f"Total {i}" if p.get("total") is True else f"Step {i}")
+        return [_point_label(p.get("label")) or (f"Total {i}" if p.get("total") is True else f"Step {i}")
                 for i, p in enumerate(points, start=1)]
     if kind == "box":
         return _box_labels(chart)
@@ -330,6 +332,15 @@ def _numeric_text(text: str) -> bool:
 def _label(value: object) -> str | None:
     """A point's written label as the web reads it: trimmed text, or None when absent or blank."""
     return (value.strip() or None) if isinstance(value, str) else None
+
+
+def _point_label(value: object) -> str | None:
+    """A scatter's or a waterfall's point label as the web reads it (read.ts str(label, 40)): trimmed, then kept to
+    its first 40 UTF-16 units with no "…" (_js_slice), or None when absent or blank.
+    "x" * 41 → "x" * 40;  " Peak " → "Peak";  " " → None
+    """
+    label = _label(value)
+    return _js_slice(label, POINT_LABEL_MAX) if label else None
 
 
 def _is_number(value: object) -> bool:

@@ -1,5 +1,6 @@
-// The ✦ button in the message box's own button row, and the list it opens: a small panel above the button on a wide
-// window, a bottom sheet on a phone. Esc, a tap outside or ✦ again closes it. The ✦ turns once when it first appears
+// The ✦ button in the message box's own button row, and the list it opens: a two-pane panel above the button on a
+// wide window (one pane when the window is too small for two), a bottom sheet on a phone. Esc, a tap outside or ✦
+// again closes it. The ✦ turns once when it first appears
 // on a device and when the Settings switch brings it back (never with reduced motion: see prompts.css).
 // The panel is position: fixed so the composer's overflow cannot clip it. Hermes has no react-dom for plugins (no
 // portals), and a moved (transformed) composer makes "fixed" count from the composer, so the panel is placed where it
@@ -25,7 +26,11 @@ const GAP = 8;
 // The turn takes 0.8s (prompts.css). The class also goes after this long, in case animationend never fires (a
 // hidden tab, an interrupted animation), so the ✦ never stays tinted.
 const SPIN_MS = 1000;
-const WIDTH = 340;
+// The panel: 640px wide and at most 440px tall, smaller where the window or the room above the button is; under
+// 560px wide the list drops to one pane.
+const WIDTH = 640;
+const HEIGHT = 440;
+const TWO_PANES = 560;
 
 /** host.state.viewport's narrow flag, followed as the window changes; false without one. */
 function useNarrow(viewport?: Viewport): boolean {
@@ -50,6 +55,7 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
   const narrow = useNarrow(viewport);
   const [open, setOpen] = useState(false);
   const [spinning, setSpinning] = useState(() => spin?.() ?? false);
+  const [onePane, setOnePane] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
@@ -72,7 +78,7 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
       const el = panel.current;
       if (!el) return;
       if (narrow) {
-        el.style.width = el.style.maxHeight = ""; // the sheet's own size (prompts.css)
+        el.style.width = el.style.height = ""; // the sheet's own size (prompts.css)
         pin(el, 0, window.innerHeight);
         if (scrim.current) pin(scrim.current, 0, window.innerHeight);
         return;
@@ -80,7 +86,8 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
       const b = button.current!.getBoundingClientRect();
       const width = Math.min(WIDTH, window.innerWidth - 2 * GAP);
       el.style.width = `${width}px`;
-      el.style.maxHeight = `${Math.max(160, Math.min(320, b.top - 2 * GAP))}px`;
+      el.style.height = `${Math.max(200, Math.min(HEIGHT, b.top - 2 * GAP))}px`;
+      setOnePane(width < TWO_PANES);
       pin(el, Math.max(GAP, Math.min(b.right - width, window.innerWidth - width - GAP)), b.top - GAP);
     };
     place();
@@ -126,7 +133,7 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
           aria-label="Prompt ideas" tabIndex={-1}
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(true); } }}>
           <BlockActions.Provider value={actions}>
-            <PromptList store={store} narrow={narrow} onClose={() => close()} />
+            <PromptList store={store} narrow={narrow} onePane={narrow || onePane} onClose={() => close()} />
           </BlockActions.Provider>
         </div>
       )}

@@ -9,6 +9,7 @@
   --hb-pr-row-hover: var(--ui-control-active-background, color-mix(in srgb, var(--hb-pr-ink) 7%, transparent));
   --hb-pr-accent: var(--ui-accent, var(--theme-primary, #2f6fed));
   --hb-pr-danger: var(--ui-danger, var(--dt-destructive, #b42318));
+  --hb-pr-surface: var(--ui-bg-elevated, var(--popover, var(--background, Canvas)));
   --hb-pr-radius: var(--radius-md, 0.375rem);
   display: inline-flex;
   color: var(--hb-pr-ink);
@@ -17,8 +18,7 @@
 .hb-prompts-anchor button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0;
   padding: 0; }
 .hb-prompts-anchor button:disabled { opacity: 0.5; cursor: default; }
-.hb-prompts-anchor button:focus-visible,
-.hb-pr-box:focus-visible { outline: 2px solid var(--hb-pr-accent); outline-offset: 1px; }
+.hb-prompts-anchor button:focus-visible { outline: 2px solid var(--hb-pr-accent); outline-offset: 1px; }
 
 /* The button: the same box, icon size, muted colour and hover as the mic beside it. The accent only while the list is
    open, or for the one turn. */
@@ -52,9 +52,9 @@
 
 /* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone: the app's menu surface. */
 .hb-pr-panel {
-  position: fixed; z-index: 60; display: flex; flex-direction: column; overflow: hidden; outline: none; padding: 4px;
+  position: fixed; z-index: 60; display: flex; flex-direction: column; overflow: hidden; outline: none; padding: 0;
   border: 1px solid var(--hb-pr-line); border-radius: var(--radius-lg, 0.5rem);
-  background: color-mix(in srgb, var(--ui-bg-elevated, var(--popover, var(--background, Canvas))) 96%, transparent);
+  background: color-mix(in srgb, var(--hb-pr-surface) 96%, transparent);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   color: var(--color-popover-foreground, var(--hb-pr-ink));
   box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.08), 0 16px 32px -24px rgba(0, 0, 0, 0.18));
@@ -64,19 +64,24 @@
    message-box row (margin-block on every `button` there, very specific) hits our list buttons too and makes the rows
    overlap. Nothing inside the panel belongs to that row. */
 .hb-pr-panel button { margin-block: 0 !important; }
+/* The sheet keeps one height, so it doesn't jump between the list and a row's screen. Its bottom padding keeps the
+   rows and the sticky bar clear of the home indicator. */
 .hb-pr-panel.hb-pr-sheet {
-  width: 100vw; max-height: 72vh; border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
-  border-width: 1px 0 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  width: 100vw; height: 72vh; border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
+  border-width: 1px 0 0; padding: 0 0 env(safe-area-inset-bottom, 0px);
 }
 /* Plugins get no portals, so the sheet lives inside the message box's own layer, and the Webapp's coloured edge
    line under the box (a higher layer) would cut across the sheet's first row. Hide that line while the sheet is open;
    where there is no such line, this matches nothing. */
 body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); }
-.hb-prompts { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 0.75rem; line-height: 1.4; }
 
-/* Tabs: the app's segmented tab list (components/ui/tabs.tsx), made compact. */
-.hb-pr-tabs { display: flex; align-items: center; gap: 4px; padding: 0 0 4px; }
+.hb-prompts { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 0.75rem;
+  line-height: 1.4; }
+
+/* Tabs: the app's segmented tab list (components/ui/tabs.tsx), made compact, over a hairline. */
+.hb-pr-tabs { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 8px; flex: none;
+  border-bottom: 1px solid var(--hb-pr-line); }
 .hb-pr-tablist { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-lg, 0.5rem);
   background: var(--color-muted, var(--dt-muted, color-mix(in srgb, var(--hb-pr-ink) 6%, transparent))); }
 .hb-prompts-anchor .hb-pr-tab {
@@ -99,27 +104,63 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
   color: var(--hb-pr-ink);
 }
 
-/* Rows: the app's menu rows (text-xs, 8px by 4px, rounded, the menu's highlight). */
-.hb-pr-list { overflow-y: auto; min-height: 0; flex: 1; scrollbar-width: thin; }
-.hb-pr-row { display: flex; align-items: center; gap: 2px; border-radius: var(--hb-pr-radius); }
-.hb-pr-row:hover, .hb-pr-row:focus-within { background: var(--hb-pr-row-hover); }
-.hb-prompts-anchor .hb-pr-pick { flex: 1; min-width: 0; text-align: left; padding: 4px 8px;
-  border-radius: var(--hb-pr-radius); }
-.hb-pr-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.hb-pr-blank { color: var(--hb-pr-accent); }
-.hb-pr-kind { flex: none; margin: 0 6px; padding: 0 6px; border: 1px solid var(--hb-pr-line); border-radius: 999px;
-  font-size: 0.625rem; line-height: 1.4rem; color: var(--hb-pr-muted); }
-/* On a wide window a saved prompt's pencil and bin show on hover or keyboard focus; on a phone always. */
-.hb-prompts:not(.hb-pr-narrow) .hb-pr-rowact { opacity: 0; }
-.hb-prompts:not(.hb-pr-narrow) .hb-pr-row:hover .hb-pr-rowact,
-.hb-prompts:not(.hb-pr-narrow) .hb-pr-row:focus-within .hb-pr-rowact { opacity: 1; }
-.hb-pr-confirming .hb-pr-pick { opacity: 0.6; }
+/* Two panes: the rows, a hairline, the selected row's preview. */
+.hb-pr-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 232px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); }
+.hb-pr-left { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--hb-pr-line); }
+.hb-pr-pane { min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 10px; }
+
+/* Rows: glyph, bold title, one muted line of the blocks it draws. Only the selected row is lit (hover selects): no
+   :hover or :focus-within highlight of its own, so two rows never light at once. */
+.hb-pr-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; outline: none; }
+.hb-pr-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: var(--hb-pr-radius);
+  cursor: pointer; user-select: none; }
+.hb-pr-row[aria-selected="true"] { background: var(--hb-pr-row-hover); }
+.hb-pr-list:focus-visible .hb-pr-row[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--hb-pr-accent); }
+.hb-pr-glyph-box { width: 26px; height: 26px; flex: none; margin-top: 1px; display: grid; place-items: center;
+  border-radius: var(--hb-pr-radius); font-size: 13px; color: var(--hb-pr-accent);
+  background: color-mix(in srgb, var(--hb-pr-accent) 10%, transparent); }
+.hb-pr-rowtext { display: flex; flex-direction: column; min-width: 0; }
+.hb-pr-title { font-weight: 600; font-size: 0.78rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.hb-pr-sub { font-size: 0.6875rem; color: var(--hb-pr-muted); line-height: 1.35; margin-top: 1px;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* The preview: title and block count, the blanks as fields, the sketch, the full prompt folded. */
+.hb-pr-phead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.hb-pr-phead b { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-pr-phead span { font-size: 0.6875rem; color: var(--hb-pr-muted); white-space: nowrap; }
+.hb-pr-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-pr-field { display: inline-flex; align-items: stretch; max-width: 100%; overflow: hidden; cursor: text;
+  border: 1px solid var(--hb-pr-line); border-radius: var(--hb-pr-radius); font-size: 0.72rem;
+  background: var(--ui-bg-input, var(--background, Canvas)); }
+.hb-pr-field:focus-within { border-color: var(--hb-pr-accent); }
+.hb-pr-flabel { padding: 3px 7px; color: var(--hb-pr-muted); white-space: nowrap; border-right: 1px solid var(--hb-pr-line);
+  background: color-mix(in srgb, var(--hb-pr-ink) 3%, transparent); }
+.hb-pr-field input { min-width: 3ch; max-width: 100%; border: 0; outline: 0; margin: 0; padding: 3px 7px; font: inherit;
+  font-weight: 500; color: var(--hb-pr-accent); background: none; }
+.hb-pr-blank { color: var(--hb-pr-accent); font-weight: 500; }
+.hb-pr-fold summary { cursor: pointer; color: var(--hb-pr-muted); font-size: 0.72rem; list-style: none; width: max-content; }
+.hb-pr-fold summary::-webkit-details-marker { display: none; }
+.hb-pr-fold summary::before { content: "▸ "; }
+.hb-pr-fold[open] summary::before { content: "▾ "; }
+.hb-pr-full { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; padding: 8px 10px; font-size: 0.72rem;
+  line-height: 1.5; border: 1px solid var(--hb-pr-line); border-radius: var(--hb-pr-radius);
+  background: color-mix(in srgb, var(--hb-pr-ink) 3%, transparent); }
+
+/* The action bar, pinned to the bottom of the preview (and of a row's screen in one pane). */
+.hb-pr-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-top: 1px solid var(--hb-pr-line); }
+.hb-pr-ask { color: var(--hb-pr-muted); }
+.hb-pr-use kbd { margin-left: 6px; font: inherit; font-size: 0.625rem; opacity: 0.6; }
 
 .hb-pr-empty { padding: 16px 12px 12px; text-align: center; color: var(--hb-pr-muted); }
 .hb-pr-empty .hb-pr-btn { margin-top: 10px; }
 .hb-prompts-anchor .hb-pr-btn {
-  height: 1.5rem; padding: 0 10px; border-radius: var(--hb-pr-radius); border: 1px solid var(--hb-pr-line); flex: none;
-  font-weight: 500;
+  height: 1.625rem; padding: 0 12px; border-radius: var(--hb-pr-radius); border: 1px solid var(--hb-pr-line); flex: none;
+  font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
 }
 .hb-prompts-anchor .hb-pr-btn:hover:not(:disabled) { background: var(--hb-pr-row-hover); }
 .hb-prompts-anchor .hb-pr-primary { background: var(--hb-pr-ink); border-color: var(--hb-pr-ink);
@@ -127,23 +168,127 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-prompts-anchor .hb-pr-primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--hb-pr-ink) 90%, transparent);
 }
-.hb-prompts-anchor .hb-pr-danger { border-color: var(--hb-pr-danger); color: var(--hb-pr-danger); margin-right: 4px; }
-.hb-pr-error { padding: 4px 8px; color: var(--hb-pr-danger); }
+.hb-prompts-anchor .hb-pr-danger { border-color: var(--hb-pr-danger); color: var(--hb-pr-danger); }
+.hb-pr-error { padding: 4px 14px; color: var(--hb-pr-danger); }
 
-.hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px;
-  font-weight: 500; }
-.hb-pr-box { margin: 4px; height: 7.5rem; resize: none; padding: 6px 8px; border-radius: var(--hb-pr-radius);
-  font: inherit; color: var(--hb-pr-ink); background: var(--ui-bg-input, var(--background, Canvas));
+/* The paste box: the preview pane on a wide window, its own screen in one pane. */
+.hb-pr-paste { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 4px; }
+.hb-pr-box { flex: 1; min-height: 6rem; margin: 6px 14px; resize: none; padding: 8px 10px; font: inherit;
+  border-radius: var(--hb-pr-radius); color: var(--hb-pr-ink); background: var(--ui-bg-input, var(--background, Canvas));
   border: 1px solid var(--hb-pr-line); }
-.hb-pr-addfoot { display: flex; align-items: center; gap: 6px; padding: 4px; }
-.hb-pr-hint { flex: 1; color: var(--hb-pr-muted); padding-left: 4px; }
+.hb-pr-box:focus { border-color: var(--hb-pr-accent); outline: none; }
+.hb-pr-hint { flex: 1; color: var(--hb-pr-muted); }
 .hb-pr-hint kbd { font: 0.6875rem ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid var(--hb-pr-line);
   border-radius: 4px; }
 
-/* A phone: finger-sized targets, and 16px in the box so the browser does not zoom in. */
+/* One pane: the rows fill the panel; a row's screen (or the paste screen) slides over them from the right. */
+.hb-pr-under { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-screen { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; outline: none;
+  background: var(--hb-pr-surface); animation: hb-pr-slide 0.22s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)); }
+@keyframes hb-pr-slide { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .hb-pr-screen { animation: none; } }
+.hb-pr-dhead { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 8px; min-width: 0; }
+.hb-prompts-anchor .hb-pr-back { font-size: 1.25rem; }
+.hb-pr-onepane .hb-pr-scroll { padding-top: 4px; }
+
+/* A phone: rows at least 44px with room for two lines of blocks, targets of 40px or more, 16px in the fields and
+   the box so the browser does not zoom in. */
 .hb-pr-narrow { font-size: 0.875rem; }
-.hb-prompts-anchor .hb-pr-narrow .hb-pr-tab { height: 2.25rem; padding: 0 14px; }
-.hb-prompts-anchor .hb-pr-narrow .hb-pr-pick { padding: 10px; }
+.hb-pr-narrow .hb-pr-tabs { border-bottom: 0; padding: 8px 8px 4px 10px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-tab { height: 2.5rem; padding: 0 14px; }
 .hb-prompts-anchor .hb-pr-narrow .hb-pr-icon { width: 2.5rem; height: 2.5rem; }
-.hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { height: 2.25rem; padding: 0 14px; }
-.hb-pr-narrow .hb-pr-box { height: 6.5rem; font-size: 16px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { height: 2.5rem; padding: 0 14px; }
+.hb-pr-narrow .hb-pr-list { padding: 0 8px 8px; }
+.hb-pr-narrow .hb-pr-row { min-height: 44px; padding: 10px 8px; align-items: center; }
+.hb-pr-narrow .hb-pr-glyph-box { width: 32px; height: 32px; font-size: 15px; }
+.hb-pr-narrow .hb-pr-title { font-size: 0.9375rem; }
+.hb-pr-narrow .hb-pr-sub { font-size: 0.75rem; -webkit-line-clamp: 2; }
+.hb-pr-narrow .hb-pr-phead b { font-size: 1rem; }
+.hb-pr-narrow .hb-pr-field { font-size: 0.875rem; }
+.hb-pr-narrow .hb-pr-field input { font-size: 16px; padding: 9px 8px; }
+.hb-pr-narrow .hb-pr-flabel { display: flex; align-items: center; padding: 0 8px; }
+.hb-pr-narrow .hb-pr-fold summary { display: flex; align-items: center; min-height: 40px; font-size: 0.8125rem; }
+.hb-pr-narrow .hb-pr-full { font-size: 0.8125rem; }
+.hb-pr-narrow .hb-pr-bar { gap: 8px; padding: 10px 14px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-bar .hb-pr-btn { flex: 1; height: 2.75rem; border-radius: var(--radius-lg, 0.5rem); }
+.hb-pr-narrow .hb-pr-bar .hb-pr-grow { display: none; }
+.hb-pr-narrow .hb-pr-addhead { padding: 8px 10px; }
+.hb-pr-narrow .hb-pr-box { font-size: 16px; }
+
+/* The sketch: one plain shape per block, in the text colour at low strength and the accent, so it reads on light
+   and dark themes alike. Hover a shape for its name. */
+.hb-pr-sketch {
+  --sk: color-mix(in srgb, currentColor 9%, transparent);
+  --sk2: color-mix(in srgb, currentColor 18%, transparent);
+  --ska: color-mix(in srgb, var(--hb-pr-accent) 28%, transparent);
+  --skb: color-mix(in srgb, var(--hb-pr-accent) 62%, transparent);
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--hb-pr-line);
+  border-radius: var(--radius-lg, 0.5rem); background: color-mix(in srgb, currentColor 2%, transparent);
+}
+.hb-pr-sketch i { display: block; font-style: normal; }
+.hb-pr-sb { position: relative; border-radius: 6px; transition: box-shadow 0.15s; }
+.hb-pr-sb:hover { box-shadow: 0 0 0 1.5px var(--hb-pr-accent); }
+.hb-pr-sb:hover::after { content: attr(data-name); position: absolute; right: 4px; top: -9px; z-index: 2;
+  padding: 1px 5px; border-radius: 4px; font-size: 0.6rem; white-space: nowrap; pointer-events: none;
+  background: var(--hb-pr-accent); color: var(--background, Canvas); }
+.hb-pr-sk-strip { display: flex; gap: 3px; }
+.hb-pr-sk-strip i { flex: 1; height: 26px; border-radius: 4px; background: var(--sk); position: relative; }
+.hb-pr-sk-strip i::after { content: ""; position: absolute; right: 3px; top: 3px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--sk2); }
+.hb-pr-sk-cal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.hb-pr-sk-cal i { height: 7px; border-radius: 2px; background: var(--sk); }
+.hb-pr-sk-cal i.on { background: var(--ska); }
+.hb-pr-sk-tabs { display: flex; gap: 3px; }
+.hb-pr-sk-tabs i { width: 34px; height: 8px; border-radius: 3px; background: var(--sk); }
+.hb-pr-sk-tabs i:first-child { background: var(--sk2); }
+.hb-pr-sk-tl { display: flex; flex-direction: column; gap: 3px; margin: 5px 0 0 3px; padding-left: 9px;
+  border-left: 2px solid var(--sk); }
+.hb-pr-sk-tl i { height: 7px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-tl i::before { content: ""; position: absolute; left: -13px; top: 0; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--sk2); }
+.hb-pr-sk-tbl { display: flex; flex-direction: column; gap: 2px; }
+.hb-pr-sk-tbl i { height: 7px; border-radius: 2px; background: var(--sk); }
+.hb-pr-sk-tbl i:first-child { background: var(--sk2); }
+.hb-pr-sk-svg { display: block; width: 100%; height: 46px; }
+.hb-pr-sk-svg.hb-pr-sk-short { height: 24px; }
+.hb-pr-sk-stroke { fill: none; stroke: var(--skb); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hb-pr-sk-axis { stroke: var(--sk2); vector-effect: non-scaling-stroke; }
+.hb-pr-sk-fill { fill: var(--sk2); }
+.hb-pr-sk-hot { fill: var(--skb); }
+.hb-pr-sk-btns { display: flex; gap: 4px; }
+.hb-pr-sk-btns i { width: 58px; height: 12px; border-radius: 999px; border: 1.5px solid var(--sk2); }
+.hb-pr-sk-kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.hb-pr-sk-kp i { height: 22px; border-radius: 4px; background: var(--sk); }
+.hb-pr-sk-call { height: 14px; border-radius: 5px; background: color-mix(in srgb, var(--hb-pr-accent) 14%, transparent);
+  border-left: 3px solid var(--hb-pr-accent); }
+.hb-pr-sk-wx { height: 20px; border-radius: 5px; background: linear-gradient(90deg, var(--ska), var(--sk)); }
+.hb-pr-sk-flow { display: flex; align-items: center; gap: 3px; }
+.hb-pr-sk-flow i { flex: 1; height: 14px; border-radius: 4px; background: var(--sk); }
+.hb-pr-sk-flow b { font-size: 9px; font-weight: 400; color: var(--sk2); }
+.hb-pr-sk-flip { display: flex; gap: 3px; }
+.hb-pr-sk-flip i { width: 22px; height: 28px; border-radius: 4px; background: var(--sk); transform: rotate(-4deg); }
+.hb-pr-sk-flip i:nth-child(2) { transform: rotate(3deg); }
+.hb-pr-sk-prog { height: 8px; border-radius: 4px; background: var(--sk); overflow: hidden; }
+.hb-pr-sk-prog i { width: 62%; height: 100%; background: var(--ska); }
+.hb-pr-sk-calc { display: flex; flex-direction: column; gap: 6px; padding: 3px 0; }
+.hb-pr-sk-calc i { height: 4px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-calc i::after { content: ""; position: absolute; left: var(--p); top: -3px; width: 10px; height: 10px;
+  box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--sk2); background: var(--hb-pr-surface); }
+.hb-pr-sk-heat { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.hb-pr-sk-heat i { height: 6px; border-radius: 1px; background: var(--sk); }
+.hb-pr-sk-heat i.on { background: var(--ska); }
+.hb-pr-sk-heat i.hot { background: var(--skb); }
+.hb-pr-sk-streak { display: flex; gap: 3px; }
+.hb-pr-sk-streak i { width: 14px; height: 14px; border-radius: 50%; background: var(--sk); }
+.hb-pr-sk-streak i.on { background: var(--skb); }
+.hb-pr-sk-sec { display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; border: 1px solid var(--sk2);
+  border-radius: 6px; }
+.hb-pr-sk-sec + .hb-pr-sk-sec { margin-top: 3px; }
+.hb-pr-sk-sec u { display: block; width: 40%; height: 6px; border-radius: 2px; background: var(--sk2); }
+.hb-pr-sk-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.hb-pr-sk-tiles i { height: 34px; border-radius: 5px; background: linear-gradient(160deg, var(--sk), var(--sk2)); }
+.hb-pr-sk-chk { display: flex; flex-direction: column; gap: 3px; }
+.hb-pr-sk-chk i { height: 7px; margin-left: 11px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-chk i::before { content: ""; position: absolute; left: -11px; top: 0; width: 7px; height: 7px;
+  box-sizing: border-box; border: 1.5px solid var(--sk2); border-radius: 2px; }

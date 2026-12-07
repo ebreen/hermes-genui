@@ -1,26 +1,28 @@
-// The ✦ list and its button: a pick goes through the boards' fill and closes the list; saved prompts are added,
-// edited and deleted through the backend's whole-list save; the list has no Hide (only Settings turns the button
-// off); a missing route says to restart Hermes; a phone gets a bottom sheet with Save and Cancel at the top.
+// The ✦ list and its button: recipes and saved prompts in two panes on a wide window (hover or ↑↓ selects one row,
+// its preview on the right), one pane with a row's own screen on a phone. Use prompt fills the blanks, puts the text in
+// the message box through the boards' fill and closes the list, never sending. Saved prompts are added, edited and
+// deleted through the backend's whole-list save; a missing route says to restart Hermes.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import shipped from "../../../core/prompts/templates.json";
 import { BlockActions } from "../host/actions";
 import { PromptButton, type Viewport } from "./PromptButton";
 import { LOAD_FAILED, NOT_YET, PromptList, type PromptLists } from "./PromptList";
 
 afterEach(cleanup);
 
-const TEMPLATES = [
-  { text: "Plan a [3]-day trip to [Lisbon] as a timeline", kind: "timeline" },
-  { text: "Turn [these notes] into [5] key-point cards", kind: "cards" },
-];
+const TRIP = shipped[0].text;
+const DIWALI = `Make a genui board of my [Diwali] shopping.
+- A checklist of gifts by person.
+- A progress bar of spend against a [₹40,000] budget.`;
 
-function fakeStore(mine: string[] = [], failSave = false, loadError?: Error) {
+function fakeStore(mine: string[] = [], failSave = false, loadError?: Error, templates: unknown[] = shipped) {
   let saved = [...mine];
   return {
     load: vi.fn(async (): Promise<PromptLists> => {
       if (loadError) throw loadError;
-      return { templates: TEMPLATES, mine: saved };
+      return { templates, mine: saved };
     }),
     save: vi.fn(async (next: string[]) => {
       if (failSave) throw new Error("prompt 1 is empty");
@@ -32,64 +34,181 @@ function fakeStore(mine: string[] = [], failSave = false, loadError?: Error) {
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-async function drawList(opts: { mine?: string[]; narrow?: boolean; failSave?: boolean; loadError?: Error } = {}) {
-  const store = fakeStore(opts.mine, opts.failSave, opts.loadError);
+type DrawOpts = { mine?: string[]; narrow?: boolean; onePane?: boolean; failSave?: boolean; loadError?: Error;
+  templates?: unknown[] };
+
+async function drawList(opts: DrawOpts = {}) {
+  const store = fakeStore(opts.mine, opts.failSave, opts.loadError, opts.templates);
   const fill = vi.fn();
   const send = vi.fn(async () => "sent" as const);
   const onClose = vi.fn();
   const wrap = (node: ReactNode) => <BlockActions.Provider value={{ send, fill }}>{node}</BlockActions.Provider>;
-  render(wrap(<PromptList store={store} onClose={onClose} narrow={opts.narrow} />));
+  render(wrap(<PromptList store={store} onClose={onClose} narrow={opts.narrow} onePane={opts.onePane} />));
   await settle();
   return { store, fill, send, onClose };
 }
 
-describe("the prompt list", () => {
-  it("shows the shipped templates with their blanks marked and the kind of board", async () => {
+const rows = () => screen.getAllByRole("option");
+const lit = () => rows().filter((r) => r.getAttribute("aria-selected") === "true");
+const titles = () => rows().map((r) => r.querySelector(".hb-pr-title")!.textContent);
+const previewTitle = () => document.querySelector(".hb-pr-pane .hb-pr-phead b")?.textContent;
+const fullPrompt = () => document.querySelector(".hb-pr-full")!.textContent;
+const myTab = () => screen.getByRole("tab", { name: /My prompts/ });
+
+describe("the prompt list: two panes", () => {
+  it("lists the eight recipes with their titles and the blocks each one draws", async () => {
     await drawList();
-    const row = screen.getByRole("button", { name: /Plan a \[3\]-day trip/ });
-    expect([...row.querySelectorAll(".hb-pr-blank")].map((b) => b.textContent)).toEqual(["[3]", "[Lisbon]"]);
-    expect(screen.getByText("timeline")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Templates" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Recipes" }).getAttribute("aria-selected")).toBe("true");
+    expect(titles()).toEqual(["Trip planner", "Stock deep-dive", "Compare & pick", "My week", "Learn a topic",
+      "Loan what-if", "Habit tracker", "Research report"]);
+    expect(rows()[0].querySelector(".hb-pr-sub")!.textContent).toBe(
+      "Up next · Calendar · Day tabs + timeline · Table · Line chart · Suggestions");
+    expect(rows()[0].querySelector(".hb-pr-glyph-box")!.textContent).toBe("✈");
+    expect(previewTitle()).toBe("Trip planner");
+    expect(document.querySelector(".hb-pr-pane .hb-pr-phead span")!.textContent).toBe("6 blocks");
   });
 
-  it("puts a picked template in the message box through the boards' fill, never sends, and closes", async () => {
+  it("lights exactly one row: hover and ↑↓ move it, and the preview follows", async () => {
+    await drawList();
+    expect(lit()).toEqual([rows()[0]]);
+    fireEvent.mouseMove(rows()[3]);
+    expect(lit()).toEqual([rows()[3]]);
+    expect(previewTitle()).toBe("My week");
+    const list = screen.getByRole("listbox");
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    expect(lit()).toEqual([rows()[4]]);
+    fireEvent.keyDown(list, { key: "ArrowUp" });
+    fireEvent.keyDown(list, { key: "ArrowUp" });
+    expect(lit()).toEqual([rows()[2]]);
+    expect(previewTitle()).toBe("Compare & pick");
+    fireEvent.click(rows()[5]);
+    expect(lit()).toEqual([rows()[5]]);
+    expect(list.getAttribute("aria-activedescendant")).toBe(rows()[5].id);
+  });
+
+  it("has no row highlight of its own on hover or focus, so a second row never lights", () => {
+    const css = Object.values(import.meta.glob("./prompts.css", { query: "?raw", import: "default", eager: true }))[0] as string;
+    expect(css).not.toMatch(/\.hb-pr-row:(hover|focus-within)/);
+    expect(css).toMatch(/\.hb-pr-row\[aria-selected="true"\] \{ background/);
+  });
+
+  it("lands keyboard focus on the rows", async () => {
+    await drawList();
+    expect(document.activeElement).toBe(screen.getByRole("listbox"));
+  });
+
+  it("shows the blanks as labelled fields in text order, sketches the board and folds the full prompt", async () => {
+    await drawList();
+    const fields = within(document.querySelector(".hb-pr-fields")!).getAllByRole("textbox") as HTMLInputElement[];
+    expect(fields.map((f) => f.getAttribute("aria-label"))).toEqual(["Days", "Place", "Sights", "Calendar day", "Hotels"]);
+    expect(fields.map((f) => f.value)).toEqual(["3", "Mussoorie", "7", "Saturday", "4"]);
+    const shapes = within(screen.getByRole("group", { name: "What the board looks like" })).getAllByRole("img");
+    expect(shapes.map((s) => s.getAttribute("aria-label"))).toEqual(
+      ["Up next", "Calendar", "Day tabs + timeline", "Table", "Line chart", "Suggestions"]);
+    expect(shapes[0].dataset.name).toBe("Up next"); // shown on hover (prompts.css)
+    expect(document.querySelector("details.hb-pr-fold")!.hasAttribute("open")).toBe(false);
+    expect(fullPrompt()).toBe(TRIP.replace(/\[|\]/g, ""));
+  });
+
+  it("changes the full prompt as a field is edited, and Use puts the filled text in the box without sending", async () => {
     const { fill, send, onClose } = await drawList();
-    fireEvent.click(screen.getByRole("button", { name: /Turn \[these notes\]/ }));
-    expect(fill).toHaveBeenCalledWith("Turn [these notes] into [5] key-point cards");
+    fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "Goa" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Days" }), { target: { value: "5" } });
+    expect(fullPrompt()).toMatch(/^Draw a genui board for a 5-day trip to Goa\.\n/);
+    expect([...document.querySelectorAll(".hb-pr-full .hb-pr-blank")].map((b) => b.textContent).slice(0, 2))
+      .toEqual(["5", "Goa"]);
+    fireEvent.click(screen.getByRole("button", { name: "Use prompt" }));
+    expect(fill).toHaveBeenCalledWith(TRIP.replace("[3]", "5").replace("[Mussoorie]", "Goa").replace(/\[|\]/g, ""));
     expect(send).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("an emptied field falls back to its blank's word; values stay per prompt while the list is open", async () => {
+    const { fill } = await drawList();
+    fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "" } });
+    fireEvent.mouseMove(rows()[1]);
+    fireEvent.mouseMove(rows()[0]);
+    expect((screen.getByRole("textbox", { name: "Place" }) as HTMLInputElement).value).toBe("");
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Enter" });
+    expect(fill).toHaveBeenCalledWith(TRIP.replace(/\[|\]/g, ""));
+  });
+
+  it("uses the prompt on ↵ in a field, and ↑↓ there stay the field's", async () => {
+    const { fill } = await drawList();
+    const place = screen.getByRole("textbox", { name: "Place" });
+    fireEvent.change(place, { target: { value: "Goa" } });
+    fireEvent.keyDown(place, { key: "ArrowDown" });
+    expect(lit()).toEqual([rows()[0]]);
+    fireEvent.keyDown(place, { key: "Enter" });
+    expect(fill).toHaveBeenCalledWith(TRIP.replace("[Mussoorie]", "Goa").replace(/\[|\]/g, ""));
+  });
+
+  it("uses a row on a double-click", async () => {
+    const { fill, onClose } = await drawList();
+    fireEvent.doubleClick(rows()[6]);
+    expect(fill).toHaveBeenCalledWith(shipped[6].text.replace(/\[|\]/g, ""));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("keeps the action bar under the preview: Save a copy and Use prompt for a recipe, Edit and Delete for yours", async () => {
+    await drawList({ mine: [DIWALI] });
+    const bar = document.querySelector(".hb-pr-pane > .hb-pr-bar") as HTMLElement;
+    expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Save a copy", "Use prompt↵"]);
+    fireEvent.click(myTab());
+    const mineBar = document.querySelector(".hb-pr-pane > .hb-pr-bar") as HTMLElement;
+    expect(within(mineBar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Edit", "Delete", "Use prompt↵"]);
+  });
+
+  it("titles a saved prompt from its first line, sketches the blocks it mentions and makes fields of its blanks", async () => {
+    await drawList({ mine: [DIWALI, "Just ask something"] });
+    fireEvent.click(myTab());
+    expect(titles()).toEqual(["My Diwali shopping", "Just ask something"]);
+    expect(rows()[0].querySelector(".hb-pr-sub")!.textContent).toBe("Checklist · Progress");
+    expect(rows()[1].querySelector(".hb-pr-sub")!.textContent).toBe("Your prompt");
+    expect(document.querySelector(".hb-pr-pane .hb-pr-phead span")!.textContent).toBe("2 blocks · saved by you");
+    const fields = within(document.querySelector(".hb-pr-fields")!).getAllByRole("textbox");
+    expect(fields.map((f) => f.getAttribute("aria-label"))).toEqual(["Diwali", "₹40,000"]);
+    expect(document.querySelector(".hb-pr-flabel")).toBeNull();
+    fireEvent.mouseMove(rows()[1]);
+    expect(screen.queryByRole("group", { name: "What the board looks like" })).toBeNull(); // no blocks, no sketch
+    expect(document.querySelector(".hb-pr-fields")).toBeNull();
+  });
+
   it("says what My prompts is for while it is empty", async () => {
     await drawList();
-    fireEvent.click(screen.getByRole("tab", { name: /My prompts/ }));
+    fireEvent.click(myTab());
     expect(screen.getByText(/Nothing saved yet/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "+ New prompt" })).toBeTruthy();
+    expect(screen.getByText(/Your saved prompts show here/)).toBeTruthy();
   });
 
   it("counts saved prompts on the tab, but shows no 0", async () => {
     await drawList();
-    expect(screen.getByRole("tab", { name: /My prompts/ }).textContent).toBe("My prompts");
+    expect(myTab().textContent).toBe("My prompts");
     cleanup();
     await drawList({ mine: ["One", "Two"] });
-    expect(screen.getByRole("tab", { name: /My prompts/ }).textContent).toBe("My prompts2");
+    expect(myTab().textContent).toBe("My prompts2");
   });
 
-  it("saves a pasted prompt on top of the others and lands on My prompts", async () => {
+  it("pastes a prompt in the right pane, saves it on top and selects it on My prompts", async () => {
     const { store, fill } = await drawList({ mine: ["Older prompt"] });
     fireEvent.click(screen.getByRole("button", { name: "New prompt" }));
+    expect(myTab().getAttribute("aria-selected")).toBe("true");
+    expect(lit()).toEqual([]); // nothing lit while a new one is pasted
     const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true); // nothing typed yet
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "   " } });
+    const box = screen.getByRole("textbox", { name: "New prompt" });
+    expect(box.closest(".hb-pr-pane")).toBeTruthy();
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: "   " } });
     expect(save.disabled).toBe(true); // only spaces
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "  Plan my [week]  " } });
+    fireEvent.change(box, { target: { value: "  Plan my [week]  " } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(store.save).toHaveBeenCalledWith(["Plan my [week]", "Older prompt"]);
-    expect(screen.getByRole("tab", { name: /My prompts/ }).getAttribute("aria-selected")).toBe("true");
-    const rows = screen.getAllByRole("button", { name: /prompt|Plan/ }).filter((b) => b.className === "hb-pr-pick");
-    expect(rows.map((r) => r.textContent)).toEqual(["Plan my [week]", "Older prompt"]);
-    fireEvent.click(rows[0]);
-    expect(fill).toHaveBeenCalledWith("Plan my [week]");
+    expect(titles()).toEqual(["Plan my week", "Older prompt"]);
+    expect(lit()).toEqual([rows()[0]]);
+    fireEvent.click(screen.getByRole("button", { name: "Use prompt" }));
+    expect(fill).toHaveBeenCalledWith("Plan my week");
   });
 
   it("saves with ⌘↵ and goes back with Esc", async () => {
@@ -107,27 +226,43 @@ describe("the prompt list", () => {
 
   it("edits a saved prompt in place", async () => {
     const { store } = await drawList({ mine: ["First", "Second"] });
-    fireEvent.click(screen.getByRole("tab", { name: /My prompts/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]);
-    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    fireEvent.click(myTab());
+    fireEvent.mouseMove(rows()[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const box = screen.getByRole("textbox", { name: "Edit prompt" }) as HTMLTextAreaElement;
     expect(box.value).toBe("Second");
     fireEvent.change(box, { target: { value: "Second, better" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(store.save).toHaveBeenCalledWith(["First", "Second, better"]);
+    expect(lit()).toEqual([rows()[1]]);
+    expect(previewTitle()).toBe("Second, better");
   });
 
-  it("asks Keep or Delete in the row before deleting", async () => {
+  it("asks Keep or Delete in the bar before deleting", async () => {
     const { store } = await drawList({ mine: ["First", "Second"] });
-    fireEvent.click(screen.getByRole("tab", { name: /My prompts/ }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+    fireEvent.click(myTab());
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByText("Delete this prompt?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep" }));
     expect(store.save).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Keep" })).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
-    const row = screen.getByRole("button", { name: "Keep" }).closest(".hb-pr-row") as HTMLElement;
-    await act(async () => { fireEvent.click(within(row).getByRole("button", { name: "Delete" })); });
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Delete" })); });
     expect(store.save).toHaveBeenCalledWith(["Second"]);
-    expect(screen.queryByText("First")).toBeNull();
+    expect(titles()).toEqual(["Second"]);
+    expect(screen.queryByText("Delete this prompt?")).toBeNull();
+  });
+
+  it("saves a copy of a recipe, with the values typed in, on top of My prompts and selects it", async () => {
+    const { store } = await drawList({ mine: ["Older"] });
+    fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "Goa" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save a copy" })); });
+    const copy = TRIP.replace("[Mussoorie]", "[Goa]");
+    expect(store.save).toHaveBeenCalledWith([copy, "Older"]);
+    expect(myTab().getAttribute("aria-selected")).toBe("true");
+    expect(lit()).toEqual([rows()[0]]);
+    expect(previewTitle()).toBe("A 3-day trip to Goa");
+    expect((screen.getByRole("textbox", { name: "Goa" }) as HTMLInputElement).value).toBe("Goa");
   });
 
   it("keeps the box open and says why when the save is refused", async () => {
@@ -137,6 +272,12 @@ describe("the prompt list", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(screen.getByRole("alert").textContent).toBe("Couldn't save: prompt 1 is empty");
     expect(screen.getByRole("textbox")).toBeTruthy();
+  });
+
+  it("still lists an older backend's one-line templates", async () => {
+    await drawList({ templates: [{ text: "Plan a [3]-day trip to [Lisbon] as a timeline", kind: "timeline" }, {}] });
+    expect(titles()).toEqual(["Plan a 3-day trip to Lisbon as a timeline"]);
+    expect(rows()[0].querySelector(".hb-pr-sub")!.textContent).toBe("Day tabs + timeline");
   });
 
   it("has no Hide and no footer: only the Settings switch turns the button off", async () => {
@@ -158,8 +299,48 @@ describe("the prompt list", () => {
     expect(screen.getByText(LOAD_FAILED)).toBeTruthy();
     expect(LOAD_FAILED).toBe("Couldn't load prompts. Close the list and try again.");
   });
+});
 
-  it("on a phone puts Cancel and Save above the box, where the keyboard cannot cover them", async () => {
+describe("the prompt list: one pane (a phone, or a small window)", () => {
+  const screenOf = () => document.querySelector(".hb-pr-screen") as HTMLElement | null;
+
+  it("goes list → a row's screen → back → Use", async () => {
+    const { fill, send, onClose } = await drawList({ narrow: true });
+    expect(document.querySelector(".hb-pr-pane")).toBeNull();
+    expect(screenOf()).toBeNull();
+    fireEvent.click(rows()[1]);
+    const detail = screen.getByRole("group", { name: "Stock deep-dive" });
+    expect(screen.queryByRole("listbox")).toBeNull(); // the list underneath is hidden while covered
+    expect(within(detail).getByRole("textbox", { name: "Stock" })).toBeTruthy();
+    expect(within(detail).getByRole("group", { name: "What the board looks like" })).toBeTruthy();
+    expect(within(detail).getByText("Full prompt")).toBeTruthy();
+    fireEvent.click(within(detail).getByRole("button", { name: "Back" }));
+    expect(screenOf()).toBeNull();
+    expect(lit()).toEqual([rows()[1]]);
+    fireEvent.click(rows()[0]);
+    fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "Goa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use prompt" }));
+    expect(fill).toHaveBeenCalledWith(TRIP.replace("[Mussoorie]", "Goa").replace(/\[|\]/g, ""));
+    expect(send).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("sticks the actions to the bottom of a row's screen", async () => {
+    await drawList({ narrow: true, mine: ["Mine"] });
+    fireEvent.click(rows()[0]);
+    const bar = screenOf()!.lastElementChild as HTMLElement;
+    expect(bar.className).toBe("hb-pr-bar");
+    expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Save a copy", "Use prompt"]);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(myTab());
+    fireEvent.click(rows()[0]);
+    const mineBar = screenOf()!.lastElementChild as HTMLElement;
+    expect(within(mineBar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Edit", "Delete", "Use prompt"]);
+    fireEvent.click(within(mineBar).getByRole("button", { name: "Delete" }));
+    expect(within(screenOf()!).getByRole("button", { name: "Keep" })).toBeTruthy();
+  });
+
+  it("closes from the ✕, and puts Cancel and Save above the box, where the keyboard cannot cover them", async () => {
     const { onClose } = await drawList({ narrow: true });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
@@ -168,6 +349,26 @@ describe("the prompt list", () => {
     const box = screen.getByRole("textbox");
     expect(save.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel" }).closest(".hb-pr-addhead")).toBeTruthy();
+    expect(box.closest(".hb-pr-screen")).toBeTruthy();
+  });
+
+  it("saves a copy from a row's screen and lands on My prompts with it lit", async () => {
+    const { store } = await drawList({ narrow: true });
+    fireEvent.click(rows()[6]);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save a copy" })); });
+    expect(store.save).toHaveBeenCalledWith([shipped[6].text]);
+    expect(screenOf()).toBeNull();
+    expect(myTab().getAttribute("aria-selected")).toBe("true");
+    expect(lit()).toEqual([rows()[0]]);
+  });
+
+  it("on a small desktop window opens a row's screen with Enter", async () => {
+    await drawList({ onePane: true });
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull(); // the panel closes itself; no ✕
+    const list = screen.getByRole("listbox");
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    fireEvent.keyDown(list, { key: "Enter" });
+    expect(screen.getByRole("group", { name: "Stock deep-dive" })).toBe(document.activeElement);
   });
 });
 
@@ -202,6 +403,37 @@ describe("the ✦ button", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("closes on Esc from the rows and from a field", async () => {
+    const { spark } = await drawButton();
+    fireEvent.click(spark);
+    await settle();
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(spark);
+    await settle();
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Place" }), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(spark);
+  });
+
+  it("is two panes on a wide window, one pane on a small one", async () => {
+    const { spark } = await drawButton();
+    fireEvent.click(spark);
+    await settle();
+    const panel = screen.getByRole("dialog");
+    expect(panel.querySelector(".hb-pr-split")).toBeTruthy();
+    expect(panel.style.width).toBe("640px");
+    const wide = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 500, configurable: true });
+      act(() => { window.dispatchEvent(new Event("resize")); });
+      expect(panel.style.width).toBe("484px");
+      expect(panel.querySelector(".hb-pr-onepane")).toBeTruthy();
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: wide, configurable: true });
+    }
+  });
+
   it("still closes on Esc after focus fell back to the page (a deleted row had it)", async () => {
     const { spark } = await drawButton();
     fireEvent.click(spark);
@@ -228,16 +460,17 @@ describe("the ✦ button", () => {
     const { spark, fill } = await drawButton();
     fireEvent.click(spark);
     await settle();
-    fireEvent.click(screen.getByRole("button", { name: /Plan a \[3\]-day trip/ }));
-    expect(fill).toHaveBeenCalledWith("Plan a [3]-day trip to [Lisbon] as a timeline");
+    fireEvent.click(screen.getByRole("button", { name: "Use prompt" }));
+    expect(fill).toHaveBeenCalledWith(TRIP.replace(/\[|\]/g, ""));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("opens as a bottom sheet over a dimmed page on a phone", async () => {
+  it("opens as a bottom sheet over a dimmed page on a phone, in one pane", async () => {
     const { spark } = await drawButton({ narrow: true });
     fireEvent.click(spark);
     await settle();
     expect(screen.getByRole("dialog").className).toBe("hb-pr-panel hb-pr-sheet");
+    expect(screen.getByRole("dialog").querySelector(".hb-pr-onepane.hb-pr-narrow")).toBeTruthy();
     fireEvent.click(document.querySelector(".hb-pr-scrim")!);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

@@ -109,6 +109,8 @@ describe("the prompt list: two panes", () => {
     const css = Object.values(import.meta.glob("./prompts.css", { query: "?raw", import: "default", eager: true }))[0] as string;
     expect(css).not.toMatch(/\.hb-pr-row:(hover|focus-within)/);
     expect(css).toMatch(/\.hb-pr-row\[aria-selected="true"\] \{ background/);
+    // On a phone (one pane) the row isn't tinted until the keyboard moves through the list.
+    expect(css).toMatch(/\.hb-pr-onepane \.hb-pr-list:not\(:focus-visible\) \.hb-pr-row\[aria-selected="true"\] \{ background: none/);
   });
 
   it("lands keyboard focus on the rows", async () => {

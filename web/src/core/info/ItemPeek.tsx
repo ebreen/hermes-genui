@@ -3,10 +3,11 @@
 //   - a sideways strip (Up next, a short photo strip), a kpis row or a calendar card draws its peeks once, in one place
 //     after the strip (StripPeeks), and each item hands its peek there (the item keeps building it; the board still
 //     opens one at a time, so the strip holds at most one);
-//   - an item in a grid that wraps (a card wall, tiles, a photo grid) draws its peek right after itself (ItemPeek
-//     alone, or StripPeeks with `inline`), and the grid's sheet makes it a full-width row after the item's own row, so
-//     on a phone the details open under the item tapped, not rows further down. (Not kpis: placed and Today rows are
-//     auto-fit grids, whose empty tracks stop collapsing under a full-width row.)
+//   - an item in a grid that wraps (a card wall, tiles, a photo grid, compact Up next) draws its peek right after
+//     itself (ItemPeek alone, or StripPeeks with `inline`), and the grid's sheet makes it a full-width row after the
+//     item's own row, so on a phone the details open under the item tapped, not rows further down. (Not kpis: placed
+//     and Today rows are auto-fit grids, whose empty tracks stop collapsing under a full-width row. Compact Up next is
+//     auto-fit too, and accepts that: with fewer cards than fit in a row, they are narrower while a peek is open.)
 // No portal: Hermes gives plugins no react-dom. The strip draws the handed peek as its own child instead.
 //   tap the 2nd card's ⓘ in Up next → its ItemPeek hands its peek to the strip → the strip draws it after the strip
 //   tap the 3rd card's ⓘ → the 2nd hands nothing (cleared), the 3rd hands its own → a fresh peek in the same place

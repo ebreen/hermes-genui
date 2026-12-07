@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Blocks } from "../Blocks";
 import { readBlocks } from "../readBlocks";
 import { BlockActions, type SendResult } from "../../host/actions";
+import upnextCss from "../../blocks/upnext/upnext.css?raw";
+import { withStyles } from "../testing";
 
 afterEach(() => {
   cleanup();
@@ -381,6 +383,36 @@ describe("an up next card with details", () => {
     draw([{ type: "upnext", compact: true, items: [{ date: "2026-12-10", title: "Flight", info: facts }] }]);
     fireEvent.click(marks()[0]);
     expect(regions()).toHaveLength(1);
+  });
+
+  it("compact: the peek opens in the grid right after the card tapped, not after the whole grid", () => {
+    const items = [10, 11, 12, 13].map((d) => ({ date: `2026-12-${d}`, title: `Day ${d}`, info: facts }));
+    const { container } = draw([{ type: "upnext", compact: true, items }]);
+    fireEvent.click(marks()[0]);
+    const grid = container.querySelector(".hb-up-compact")!;
+    const region = screen.getByRole("region", { name: "Details: Day 10" });
+    expect(grid.contains(region)).toBe(true);
+    const at = region.closest(".hb-info-peek-at")!;
+    expect(at.parentElement).toBe(grid);
+    expect(at.previousElementSibling).toBe(grid.querySelector(".hb-up-cell"));
+    expect(container.querySelector(".hb-info-peeks")).toBeNull();
+  });
+
+  it("compact: an open peek takes a full-width row and hides no card", () => {
+    const unstyle = withStyles(upnextCss);
+    try {
+      const items = Array.from({ length: 9 }, (_, i) => ({ date: `2026-12-${10 + i}`, title: `Day ${10 + i}`, info: facts }));
+      const { container } = draw([{ type: "upnext", compact: true, items }]);
+      const shown = () => [...container.querySelectorAll(".hb-up-cell")].map((c) => getComputedStyle(c).display !== "none");
+      expect(shown()).toEqual([...Array(8).fill(true), false]);
+      fireEvent.click(marks()[0]);
+      expect(shown()).toEqual([...Array(8).fill(true), false]);
+      const grid = container.querySelector<HTMLElement>(".hb-up-compact")!;
+      expect(getComputedStyle(grid).gridAutoFlow).toBe("row dense");
+      expect(getComputedStyle(container.querySelector(".hb-info-peek")!).gridColumn).toBe("1 / -1");
+    } finally {
+      unstyle();
+    }
   });
 });
 

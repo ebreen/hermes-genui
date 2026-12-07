@@ -1,7 +1,8 @@
 // What's coming, after Odie's Today: a row of cards you swipe through, each with its weekday and where it came from,
 // the day as a big number, an illustration for its kind, the title, and the time or amount. A tap asks about it.
 // A card with details (`info`) has an ⓘ in its bottom-right corner; only the ⓘ opens them (a tap on the card still
-// fills the composer), and they open once after the row, with a notch under the card.
+// fills the composer). In the sideways row they open once after the row, with a notch under the card; in the compact
+// grid (which wraps) they open right after the card, as a full-width row under the card's own row.
 import { useContext, type CSSProperties } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
@@ -42,13 +43,16 @@ function Card({ item, compact, id }: { item: UpNextItem; compact?: boolean; id: 
   );
   if (!details.has) return card;
   // The ⓘ is a button of its own, so it sits beside the card's button (never inside it) in a cell that takes the
-  // card's place in the row; the open details go to the strip's one place after the row.
+  // card's place in the row. The open details go to the strip's one place after the row, or (compact) right after
+  // the cell, as a child of the grid. Always a fragment, so opening them never remounts the cell and its ⓘ.
   return (
-    <div className="hb-up-cell">
-      {card}
-      {details.mark}
+    <>
+      <div className="hb-up-cell">
+        {card}
+        {details.mark}
+      </div>
       <ItemPeek peek={details.peek} />
-    </div>
+    </>
   );
 }
 
@@ -56,7 +60,7 @@ export function UpNext({ title, items, compact }: UpNextBlock) {
   return (
     <div className="hb-up">
       {title && <div className="hb-up-heading">{title}</div>}
-      <StripPeeks has={items.some((item) => item.info?.length)}>
+      <StripPeeks has={items.some((item) => item.info?.length)} inline={compact}>
         <div className={compact ? "hb-up-row hb-up-compact" : "hb-up-row"}>
           {items.map((item, i) => <Card key={i} item={item} compact={compact} id={`items.${i}`} />)}
         </div>

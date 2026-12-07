@@ -209,10 +209,10 @@ function composerActions(composer, sessionId) {
 }
 
 // src/host/BlockTag.tsx
-import { useContext as useContext39, useEffect as useEffect15, useLayoutEffect as useLayoutEffect12, useReducer as useReducer3, useRef as useRef26, useState as useState37 } from "react";
+import { useContext as useContext39, useEffect as useEffect15, useLayoutEffect as useLayoutEffect12, useReducer as useReducer3, useRef as useRef27, useState as useState37 } from "react";
 
 // src/core/Blocks.tsx
-import { Component as ReactComponent, Fragment as Fragment32, useContext as useContext36, useEffect as useEffect12, useRef as useRef24 } from "react";
+import { Component as ReactComponent, Fragment as Fragment32, useContext as useContext36, useEffect as useEffect12, useRef as useRef25 } from "react";
 
 // src/host/wheel.ts
 var LINE = 16;
@@ -4928,7 +4928,7 @@ function ItemPeek({ peek }) {
 }
 
 // src/core/info/useInfo.tsx
-import { useContext as useContext18, useLayoutEffect as useLayoutEffect7, useRef as useRef12 } from "react";
+import { useContext as useContext18, useLayoutEffect as useLayoutEffect7, useRef as useRef13 } from "react";
 
 // src/core/info/InfoBoard.tsx
 import {
@@ -4938,6 +4938,7 @@ import {
   useLayoutEffect as useLayoutEffect4,
   useMemo as useMemo8,
   useReducer,
+  useRef as useRef10,
   useState as useState14
 } from "react";
 import { jsx as jsx31 } from "react/jsx-runtime";
@@ -4948,12 +4949,14 @@ function InfoBoard({ boardRef, children }) {
   const width = useBoardWidth(boardRef);
   const wide = width >= INFO_WIDE_MIN;
   const [open, setOpen] = useState14(null);
+  const openings = useRef10(0);
   const toggle = useCallback3((o) => {
-    setOpen((cur) => cur?.id === o.id ? null : { ...o, mode: wide ? "panel" : "peek" });
+    const opening = ++openings.current;
+    setOpen((cur) => cur?.id === o.id ? null : { ...o, mode: wide ? "panel" : "peek", opening });
   }, [wide]);
   const close = useCallback3(() => setOpen(null), []);
-  const update = useCallback3((o) => {
-    setOpen((cur) => cur && isOpenFor(cur, o.id, o.anchor) && !sameItem(cur, o) ? { ...o, mode: cur.mode } : cur);
+  const update = useCallback3((o, prev) => {
+    setOpen((cur) => cur && isOpenFor(cur, o.id, o.anchor, prev) && !sameItem(cur, o) ? { ...o, mode: cur.mode, opening: cur.opening } : cur);
   }, []);
   const showPeek = useCallback3((id) => {
     setOpen((cur) => cur && cur.id === id && cur.mode !== "peek" ? { ...cur, mode: "peek" } : cur);
@@ -4972,8 +4975,9 @@ function InfoBoard({ boardRef, children }) {
   );
   return /* @__PURE__ */ jsx31(InfoBoardContext.Provider, { value, children: /* @__PURE__ */ jsx31(BoardWidth.Provider, { value: width, children }) });
 }
-function isOpenFor(open, id, anchor) {
-  return open.anchor === anchor || open.id === id && !open.anchor.isConnected;
+function isOpenFor(open, id, anchor, prev) {
+  if (open.anchor === anchor) return true;
+  return open.id === id && !open.anchor.isConnected && (prev === void 0 || prev === open.anchor);
 }
 function sameItem(a, b) {
   return a.id === b.id && a.anchor === b.anchor && a.title === b.title && a.meta === b.meta && (a.info === b.info || JSON.stringify(a.info) === JSON.stringify(b.info));
@@ -5040,13 +5044,13 @@ function InfoMark({ title, expanded, onToggle, ref }) {
 }
 
 // src/core/info/InfoPeek.tsx
-import { useContext as useContext17, useEffect as useEffect4, useLayoutEffect as useLayoutEffect6, useRef as useRef11 } from "react";
+import { useContext as useContext17, useEffect as useEffect4, useLayoutEffect as useLayoutEffect6, useRef as useRef12 } from "react";
 
 // src/core/info/InfoContent.tsx
 import { useContext as useContext16, useMemo as useMemo9 } from "react";
 
 // src/core/info/Collage.tsx
-import { useCallback as useCallback4, useLayoutEffect as useLayoutEffect5, useRef as useRef10, useState as useState16 } from "react";
+import { useCallback as useCallback4, useLayoutEffect as useLayoutEffect5, useRef as useRef11, useState as useState16 } from "react";
 
 // src/blocks/images/Images.tsx
 import { useEffect as useEffect3, useState as useState15 } from "react";
@@ -5146,8 +5150,8 @@ function Collage({ photos, compact }) {
   const [failed, setFailed] = useState16(/* @__PURE__ */ new Set());
   const [open, setOpen] = useState16(null);
   const [all, setAll] = useState16(false);
-  const root = useRef10(null);
-  const focusAt = useRef10(null);
+  const root = useRef11(null);
+  const focusAt = useRef11(null);
   const close = useCallback4(() => setOpen(null), []);
   useLayoutEffect5(() => {
     const at2 = focusAt.current;
@@ -5262,9 +5266,9 @@ function Facts({ facts }) {
 import { jsx as jsx37, jsxs as jsxs31 } from "react/jsx-runtime";
 var NOTCH_MARGIN = 14;
 function InfoPeek({ title, meta, info, onClose }) {
-  const root = useRef11(null);
+  const root = useRef12(null);
   const anchor = useContext17(InfoBoardContext)?.open?.anchor;
-  const mark = useRef11(anchor);
+  const mark = useRef12(anchor);
   mark.current = anchor;
   const place2 = () => {
     const peek = root.current;
@@ -5289,7 +5293,7 @@ function InfoPeek({ title, meta, info, onClose }) {
       watcher?.disconnect();
     };
   }, []);
-  const close = useRef11(onClose);
+  const close = useRef12(onClose);
   close.current = onClose;
   useEffect4(() => {
     const layer = pushLayer();
@@ -5325,19 +5329,22 @@ function useInfo({ info, title, meta, id }) {
   const draw = useContext18(DrawBlocks);
   const slot = useContext18(BlockSlot);
   const board = useContext18(InfoBoardContext);
-  const markRef = useRef12(null);
+  const markRef = useRef13(null);
   const key = `${slot ?? ""}#${id}`;
+  const prevMark = useRef13(void 0);
   useLayoutEffect7(() => {
     const anchor = markRef.current;
-    if (inInfo || !board || !draw || !board.open || !isOpenFor(board.open, key, anchor)) return;
+    const prev = prevMark.current;
+    prevMark.current = anchor;
+    if (inInfo || !board || !draw || !board.open || !isOpenFor(board.open, key, anchor, prev)) return;
     if (!info?.length || !anchor) board.close();
-    else board.update({ id: key, info, title, ...meta ? { meta } : {}, anchor });
+    else board.update({ id: key, info, title, ...meta ? { meta } : {}, anchor }, prev);
   });
-  const recheck = useRef12(board?.recheck);
+  const recheck = useRef13(board?.recheck);
   recheck.current = board?.recheck;
   useLayoutEffect7(() => () => recheck.current?.(), []);
   if (!info?.length || inInfo || !board || !draw) return NOTHING;
-  const isOpen = board.open?.id === key;
+  const isOpen = !!board.open && isOpenFor(board.open, key, markRef.current, prevMark.current);
   const open = () => {
     const anchor = markRef.current;
     if (anchor) board.toggle({ id: key, info, title, ...meta ? { meta } : {}, anchor });
@@ -6676,7 +6683,7 @@ function Source({ text, url, title, items }) {
 import { useState as useState19 } from "react";
 
 // src/blocks/table/StructuredTable.tsx
-import { useContext as useContext24, useMemo as useMemo10, useRef as useRef13, useState as useState18 } from "react";
+import { useContext as useContext24, useMemo as useMemo10, useRef as useRef14, useState as useState18 } from "react";
 
 // src/blocks/table/sort.ts
 var GAP2 = "\u2013";
@@ -6836,7 +6843,7 @@ function StructuredTable({ caption: caption2, columns, rows, filterable, page, a
   const [at2, setAt] = useState18(page);
   const [picked, setPicked] = useState18([]);
   const [answer, setAnswer] = useState18(null);
-  const taps = useRef13(0);
+  const taps = useRef14(0);
   const { send } = useContext24(BlockActions);
   const live = livePicks(rows, columns, picked);
   if (live.length !== picked.length) setPicked(live);
@@ -9472,7 +9479,7 @@ function readFlip(raw, here) {
 }
 
 // src/blocks/flow/Flow.tsx
-import { Fragment as Fragment22, useId as useId6, useLayoutEffect as useLayoutEffect8, useMemo as useMemo12, useRef as useRef14, useState as useState22 } from "react";
+import { Fragment as Fragment22, useId as useId6, useLayoutEffect as useLayoutEffect8, useMemo as useMemo12, useRef as useRef15, useState as useState22 } from "react";
 
 // src/lib/motion.ts
 function lessMotion() {
@@ -9560,9 +9567,9 @@ function pieces(count2, groups) {
   return out;
 }
 function Flow({ id, title, direction, nodes, groups = [] }) {
-  const box = useRef14(null);
-  const packet = useRef14(null);
-  const boxes = useRef14([]);
+  const box = useRef15(null);
+  const packet = useRef15(null);
+  const boxes = useRef15([]);
   const width = useWidth(box);
   const [open, setOpen] = useState22(null);
   const walk = useWalk(id);
@@ -10321,7 +10328,7 @@ function readImages(raw, here, depth, readChild) {
 import { isValidElement as isValidElement2, useState as useState24 } from "react";
 
 // src/core/drawSlot.tsx
-import { isValidElement, useLayoutEffect as useLayoutEffect9, useRef as useRef15 } from "react";
+import { isValidElement, useLayoutEffect as useLayoutEffect9, useRef as useRef16 } from "react";
 
 // src/core/slotDraw.ts
 var statuses = /* @__PURE__ */ new WeakMap();
@@ -10343,7 +10350,7 @@ function slotKey(child, i) {
   return `s:${k ?? i}`;
 }
 function DrawSlot({ child }) {
-  const ref = useRef15(null);
+  const ref = useRef16(null);
   useLayoutEffect9(() => {
     const node = ref.current;
     if (!node) return;
@@ -10522,7 +10529,7 @@ function readTabChildren(list, here, depth, readChild) {
 }
 
 // src/blocks/layout/Tabs.tsx
-import { useId as useId7, useRef as useRef16 } from "react";
+import { useId as useId7, useRef as useRef17 } from "react";
 import { jsx as jsx63, jsxs as jsxs55 } from "react/jsx-runtime";
 function tabAfterKey(current, count2, key) {
   if (key === "ArrowRight") return (current + 1) % count2;
@@ -10537,7 +10544,7 @@ function Tabs({ labels: labels2, badges = [], panel }) {
     stored: (value) => value
   });
   const picked = answer < labels2.length ? answer : 0;
-  const buttons = useRef16([]);
+  const buttons = useRef17([]);
   const base = useId7().replace(/[^a-zA-Z0-9]/g, "");
   const onKey = (e) => {
     const next = tabAfterKey(picked, labels2.length, e.key);
@@ -10672,7 +10679,7 @@ function Chevron() {
 }
 
 // src/blocks/layers/Layers.tsx
-import { useEffect as useEffect6, useRef as useRef17, useState as useState27 } from "react";
+import { useEffect as useEffect6, useRef as useRef18, useState as useState27 } from "react";
 
 // src/lib/canvas.ts
 import { useEffect as useEffect5, useState as useState26 } from "react";
@@ -10779,9 +10786,9 @@ var TONE_TOKEN = {
 };
 var rad = (deg3) => deg3 * Math.PI / 180;
 function Layers({ title, caption: caption2, layers }) {
-  const canvas = useRef17(null);
-  const shapes = useRef17([]);
-  const drag = useRef17(null);
+  const canvas = useRef18(null);
+  const shapes = useRef18([]);
+  const drag = useRef18(null);
   const [at2, setAt] = useState27(0);
   const [yaw, setYaw] = useState27(START_YAW);
   const open = useOpening(at2, layers.length);
@@ -10874,7 +10881,7 @@ function Layers({ title, caption: caption2, layers }) {
 }
 function useOpening(at2, n) {
   const [open, setOpen] = useState27(() => Array.from({ length: n }, (_, i) => i === at2 ? 1 : 0));
-  const now = useRef17(open);
+  const now = useRef18(open);
   now.current = open;
   useEffect6(() => {
     const target = Array.from({ length: n }, (_, i) => i === at2 ? 1 : 0);
@@ -11372,10 +11379,10 @@ function readPile(p, names, here) {
 }
 
 // src/blocks/simulate/Simulate.tsx
-import { useEffect as useEffect8, useMemo as useMemo13, useRef as useRef20, useState as useState28 } from "react";
+import { useEffect as useEffect8, useMemo as useMemo13, useRef as useRef21, useState as useState28 } from "react";
 
 // src/blocks/simulate/Piles.tsx
-import { useEffect as useEffect7, useRef as useRef18 } from "react";
+import { useEffect as useEffect7, useRef as useRef19 } from "react";
 
 // src/blocks/simulate/sim.ts
 var MAX_DOTS = 600;
@@ -11440,8 +11447,8 @@ function Piles({ piles, amounts, start, per, most, playing, unit, label: label2 
   ] });
 }
 function Pile({ k, name, amount, counts, startDots, tallest, playing, unit }) {
-  const canvas = useRef18(null);
-  const born = useRef18([]);
+  const canvas = useRef19(null);
+  const born = useRef19([]);
   const width = useWidth(canvas);
   const theme = useTheme();
   const count2 = counts[k];
@@ -11484,12 +11491,12 @@ function Pile({ k, name, amount, counts, startDots, tallest, playing, unit }) {
 }
 
 // src/blocks/simulate/SimChart.tsx
-import { useRef as useRef19 } from "react";
+import { useRef as useRef20 } from "react";
 import { jsx as jsx68, jsxs as jsxs60 } from "react/jsx-runtime";
 var HEIGHT = 220;
 var PAD = { left: 52, right: 12, top: 10, bottom: 22 };
 function SimChart({ piles, lines, times, index, unit }) {
-  const box = useRef19(null);
+  const box = useRef20(null);
   const width = useWidth(box);
   const to = times[times.length - 1];
   const top = Math.max(1e-9, ...lines.flat().map((v) => v ?? 0));
@@ -11533,8 +11540,8 @@ function valueText(v, unit) {
 import { jsx as jsx69, jsxs as jsxs61 } from "react/jsx-runtime";
 function Simulate(block) {
   const { title, t: time, inputs, values: fixed, piles, unit, source } = block;
-  const root = useRef20(null);
-  const clock = useRef20(time.to);
+  const root = useRef21(null);
+  const clock = useRef21(time.to);
   const [answers, write] = useStoredValue({
     door: "identity",
     initial: () => Object.fromEntries(inputs.map((x) => [x.id, x.value])),
@@ -11700,13 +11707,13 @@ function readHolds(raw, here) {
 }
 
 // src/blocks/steps/Steps.tsx
-import { useEffect as useEffect9, useRef as useRef21, useState as useState29 } from "react";
+import { useEffect as useEffect9, useRef as useRef22, useState as useState29 } from "react";
 import { jsx as jsx70, jsxs as jsxs62 } from "react/jsx-runtime";
 function Steps({ title, for: flow, items }) {
   const [at2, setAt] = useState29(0);
   const [failed, setFailed] = useState29(() => /* @__PURE__ */ new Set());
   const setWalk = useSetWalk();
-  const before = useRef21(null);
+  const before = useRef22(null);
   const step = items[at2];
   const go = (to) => setAt(Math.max(0, Math.min(items.length - 1, to)));
   useEffect9(() => {
@@ -12354,13 +12361,13 @@ var REGISTRY = {
 };
 
 // src/core/FollowUps.tsx
-import { useContext as useContext34, useRef as useRef22, useState as useState33 } from "react";
+import { useContext as useContext34, useRef as useRef23, useState as useState33 } from "react";
 import { jsx as jsx78, jsxs as jsxs69 } from "react/jsx-runtime";
 var PENDING_WORD = "Pending\u2026";
 function FollowUps({ items }) {
   const { send } = useContext34(BlockActions);
   const [said, setSaid] = useState33(null);
-  const taps = useRef22(0);
+  const taps = useRef23(0);
   return /* @__PURE__ */ jsxs69("div", { className: "hb-followups", children: [
     items.map((f, i) => /* @__PURE__ */ jsxs69(
       "button",
@@ -12510,7 +12517,7 @@ import {
   useId as useId8,
   useLayoutEffect as useLayoutEffect10,
   useReducer as useReducer2,
-  useRef as useRef23,
+  useRef as useRef24,
   useState as useState34
 } from "react";
 
@@ -12545,7 +12552,7 @@ function BoardInfoPanel() {
   useContext35(BoardWidth);
   const open = board?.open;
   if (!board?.wide || !open || open.mode !== "panel" || !open.anchor.isConnected) return null;
-  return /* @__PURE__ */ jsx79(InfoPanel, { open, onClose: board.close, onNoRoom: board.showPeek }, open.id);
+  return /* @__PURE__ */ jsx79(InfoPanel, { open, onClose: board.close, onNoRoom: board.showPeek }, open.opening);
 }
 var NOTCH_INSET = 18;
 var boxOf = ({ left, top, width, height }) => ({ left, top, width, height });
@@ -12555,11 +12562,11 @@ function slotOf(id) {
 }
 var samePlace = (a, b) => a.side === b.side && a.left === b.left && a.top === b.top && a.notch === b.notch;
 function InfoPanel({ open, onClose, onNoRoom }) {
-  const root = useRef23(null);
-  const title = useRef23(null);
+  const root = useRef24(null);
+  const title = useRef24(null);
   const titleId = useId8();
   const [at2, setAt] = useState34(null);
-  const anchor = useRef23(open.anchor);
+  const anchor = useRef24(open.anchor);
   anchor.current = open.anchor;
   useLayoutEffect10(() => {
     const panel = root.current;
@@ -12582,8 +12589,9 @@ function InfoPanel({ open, onClose, onNoRoom }) {
   const [, again] = useReducer2((n) => n + 1, 0);
   useEffect11(() => {
     const onScroll = (e) => {
-      const board = root.current?.parentElement;
-      if (board && e.target instanceof Node && board.contains(e.target)) again();
+      const panel = root.current;
+      const board = panel?.parentElement;
+      if (board && e.target instanceof Node && board.contains(e.target) && !panel.contains(e.target)) again();
     };
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", again);
@@ -12750,7 +12758,7 @@ function Placed({ block }) {
 }
 function Blocks({ blocks, boardAlign, boardTextAlign, live, boardFollowUps }) {
   const parts2 = showsSourceBlock(blocks) ? [] : provenanceParts(blocks);
-  const root = useRef24(null);
+  const root = useRef25(null);
   useEffect12(() => root.current ? installWheelPassthrough(root.current) : void 0, []);
   return /* @__PURE__ */ jsx80(BoardAlign, { board: boardAlign, text: boardTextAlign, children: /* @__PURE__ */ jsx80(DrawBlocks.Provider, { value: drawAll, children: /* @__PURE__ */ jsx80(InfoBoard, { boardRef: root, children: /* @__PURE__ */ jsxs71("div", { className: "hb-blocks", ref: root, children: [
     /* @__PURE__ */ jsx80(FlowLightBoard, { children: slotList2(drawAll(blocks)) }),
@@ -13009,7 +13017,7 @@ function LivePointer({ id, address }) {
 }
 
 // src/host/ExportChrome.tsx
-import { useContext as useContext38, useEffect as useEffect14, useLayoutEffect as useLayoutEffect11, useRef as useRef25, useState as useState36 } from "react";
+import { useContext as useContext38, useEffect as useEffect14, useLayoutEffect as useLayoutEffect11, useRef as useRef26, useState as useState36 } from "react";
 import { Fragment as Fragment33, jsx as jsx82, jsxs as jsxs73 } from "react/jsx-runtime";
 var CONTAINER = ["row", "section", "grid", "columns", "tabs"];
 var EXPORT_BTN = 26;
@@ -13033,16 +13041,16 @@ function useExportChrome(args) {
   const { blocks, stored: stored3, boardId: boardId2, drawnVersion, getBoard, getHost } = args;
   const actions = useContext38(BlockActions);
   const [found, setFound] = useState36([]);
-  const foundRef = useRef25([]);
+  const foundRef = useRef26([]);
   const [pending, setPending] = useState36(false);
-  const pendingRef = useRef25(false);
+  const pendingRef = useRef26(false);
   const [lit, setLit] = useState36(null);
   const [said, setSaid] = useState36(null);
   const [open, setOpen] = useState36(false);
-  const menuEpoch = useRef25(0);
+  const menuEpoch = useRef26(0);
   const [failed, setFailed] = useState36(null);
-  const menuButtonRef = useRef25(null);
-  const menuRef = useRef25(null);
+  const menuButtonRef = useRef26(null);
+  const menuRef = useRef26(null);
   function scan() {
     const board = getBoard();
     const host2 = getHost();
@@ -13121,7 +13129,7 @@ function useExportChrome(args) {
     setUnresolved(unresolved);
     commit(out);
   }
-  const scanRef = useRef25(scan);
+  const scanRef = useRef26(scan);
   scanRef.current = scan;
   useLayoutEffect11(() => {
     scanRef.current();
@@ -13362,13 +13370,13 @@ function BlockTag({ id, streaming, load }) {
   const [state, setState] = useState37({ kind: "loading" });
   const [viewing, setViewing] = useState37(null);
   const [expanded, setExpanded] = useState37(false);
-  const hostRef = useRef26(null);
-  const expandRef = useRef26(null);
-  const closeRef = useRef26(null);
-  const drawn2 = useRef26(null);
-  const tagRef = useRef26(null);
-  const previousId = useRef26(id);
-  const self = useRef26(null);
+  const hostRef = useRef27(null);
+  const expandRef = useRef27(null);
+  const closeRef = useRef27(null);
+  const drawn2 = useRef27(null);
+  const tagRef = useRef27(null);
+  const previousId = useRef27(id);
+  const self = useRef27(null);
   if (self.current === null) self.current = { token: /* @__PURE__ */ Symbol("hb-tag") };
   const [role, setRole] = useState37("unknown");
   const [refresh, setRefresh] = useState37(0);
@@ -13660,15 +13668,15 @@ function installLinkOpener(doc, open) {
 }
 
 // src/host/spoken.tsx
-import { useCallback as useCallback5, useEffect as useEffect16, useMemo as useMemo14, useRef as useRef27, useState as useState38 } from "react";
+import { useCallback as useCallback5, useEffect as useEffect16, useMemo as useMemo14, useRef as useRef28, useState as useState38 } from "react";
 import { jsx as jsx84, jsxs as jsxs75 } from "react/jsx-runtime";
 var NOTE_MS = 6e3;
 var REPEAT_MS = 1200;
 var SPOKEN = /* @__PURE__ */ new Set(["drafted", "blocked", "failed", "closed"]);
 function SpokenActions({ value, children }) {
   const [said, setSaid] = useState38(null);
-  const timer = useRef27(void 0);
-  const last = useRef27(null);
+  const timer = useRef28(void 0);
+  const last = useRef28(null);
   useEffect16(() => () => clearTimeout(timer.current), []);
   const inner = value.send;
   const send = useCallback5((text, opts) => {
@@ -13694,7 +13702,7 @@ function SpokenActions({ value, children }) {
 }
 
 // src/live/DashboardView.tsx
-import { useCallback as useCallback6, useEffect as useEffect17, useRef as useRef28, useState as useState39 } from "react";
+import { useCallback as useCallback6, useEffect as useEffect17, useRef as useRef29, useState as useState39 } from "react";
 
 // src/live/RefreshBar.tsx
 import { jsx as jsx85, jsxs as jsxs76 } from "react/jsx-runtime";
@@ -13763,8 +13771,8 @@ function signature(ids) {
 function DashboardView({ load, fill, saveTicks, post, refreshNow = 0, refresh, refreshLabel = "Snapshot" }) {
   const [board, setBoard] = useState39(null);
   const [missing, setMissing] = useState39(false);
-  const live = useRef28(false);
-  const lastTicks = useRef28({});
+  const live = useRef29(false);
+  const lastTicks = useRef29({});
   const reload = useCallback6(async () => {
     try {
       const next = await load();

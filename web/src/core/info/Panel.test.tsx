@@ -260,6 +260,27 @@ describe("a live update while the panel is open", () => {
     expect(panel.style.getPropertyValue("--hb-info-notch")).toBe("24px");
   });
 
+  it("stays the same panel when rows are reordered or added: never drawn afresh, focus left where it is", () => {
+    const columns = [{ id: "shop", label: "Shop" }];
+    const table = (rows: object[]) => [{ type: "table", caption: "Shops", columns, rows }];
+    const a = { shop: "A", info: [text("A info")] };
+    const b = { shop: "B" };
+    const c = { shop: "C", info: [text("C info")] };
+    const d = { shop: "D", info: [text("D info")] };
+    const view = draw(table([a, b, c]));
+    fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
+    const panel = screen.getByRole("dialog", { name: "A" });
+    const close = screen.getByRole("button", { name: "Close details" });
+    close.focus();
+    view.rerender(<Blocks blocks={readBlocks(table([c, b, a]))} />);
+    expect(screen.getByRole("dialog", { name: "A" })).toBe(panel);
+    view.rerender(<Blocks blocks={readBlocks(table([d, a, b, c]))} />);
+    expect(screen.getByRole("dialog", { name: "A" })).toBe(panel);
+    expect(dialogs()).toHaveLength(1);
+    expect(document.activeElement).toBe(close);
+    expect(panel.textContent).toContain("A info");
+  });
+
   it("shows the item's new details and title", () => {
     const view = draw([noted("Hello", [text("Open 9–5")])]);
     fireEvent.click(theMark());

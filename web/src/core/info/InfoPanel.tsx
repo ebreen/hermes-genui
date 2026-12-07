@@ -31,7 +31,8 @@ export function BoardInfoPanel() {
   const open = board?.open;
   // Never placed against an ⓘ that has left the page (InfoBoard closes such details after this draw).
   if (!board?.wide || !open || open.mode !== "panel" || !open.anchor.isConnected) return null;
-  return <InfoPanel key={open.id} open={open} onClose={board.close} onNoRoom={board.showPeek} />;
+  // Keyed by the opening, not the id: a reordered row's id changes, and its panel must stay (focus, scroll, place).
+  return <InfoPanel key={open.opening} open={open} onClose={board.close} onNoRoom={board.showPeek} />;
 }
 
 /** The notch stays this far from the panel's corners, clear of the rounding. */

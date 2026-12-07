@@ -227,14 +227,15 @@ function Watch() {
   return null;
 }
 
-function Item({ id, info, onTap = () => {}, onKey = () => {} }: {
-  id: string; info?: Block[]; onTap?: () => void; onKey?: () => void;
+// `wrap` draws the ⓘ inside a span, so switching it draws the ⓘ afresh while the item stays.
+function Item({ id, info, wrap = false, onTap = () => {}, onKey = () => {} }: {
+  id: string; info?: Block[]; wrap?: boolean; onTap?: () => void; onKey?: () => void;
 }) {
   const i = useInfo({ info, title: "Kempty Falls", meta: "10:00 · Kempty Falls Road", id });
   return (
     <>
       <div data-testid={`item-${id}`} data-has={String(i.has)} onClick={onTap} onKeyDown={onKey}>
-        Kempty {i.mark}
+        Kempty {wrap ? <span>{i.mark}</span> : i.mark}
         <button type="button" onClick={i.open}>open {id}</button>
       </div>
       {i.peek}
@@ -294,6 +295,17 @@ describe("useInfo", () => {
     expect(onKey).not.toHaveBeenCalled();
     fireEvent.keyDown(marks()[0], { key: "Tab" });
     expect(onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("open details follow their item's ⓘ when it is drawn afresh", () => {
+    const view = render(<TestBoard><Item id="x" info={INFO} /><Watch /></TestBoard>);
+    fireEvent.click(marks()[0]);
+    const before = marks()[0];
+    view.rerender(<TestBoard><Item id="x" info={INFO} wrap /><Watch /></TestBoard>);
+    expect(marks()[0]).not.toBe(before);
+    expect(seen.open!.anchor).toBe(marks()[0]);
+    expect(regions()).toHaveLength(1);
+    expect(marks()[0].getAttribute("aria-expanded")).toBe("true");
   });
 
   it("outside a board, nothing is shown", () => {

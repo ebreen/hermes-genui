@@ -37,12 +37,17 @@ export function useInfo({ info, title, meta, id }: { info?: Block[]; title: stri
   // While its details are open, the item keeps them current after every draw: a live update that changes its
   // details, title or time, draws its ⓘ afresh, or renames the item (its ⓘ stays, its id changes) reaches the open
   // panel at once (the board skips what is unchanged). Details that went away close. The ⓘ says which item is open
-  // (isOpenFor): rows reordered by an update keep their details, never handing them to what took their place.
+  // (isOpenFor): rows reordered or removed by an update keep their details, never handing them to what took their
+  // place. `prevMark` is the ⓘ as of the last draw (undefined before the first), so an ⓘ drawn afresh is told from
+  // another row's.
+  const prevMark = useRef<HTMLButtonElement | null | undefined>(undefined);
   useLayoutEffect(() => {
     const anchor = markRef.current;
-    if (inInfo || !board || !draw || !board.open || !isOpenFor(board.open, key, anchor)) return;
+    const prev = prevMark.current;
+    prevMark.current = anchor;
+    if (inInfo || !board || !draw || !board.open || !isOpenFor(board.open, key, anchor, prev)) return;
     if (!info?.length || !anchor) board.close();
-    else board.update({ id: key, info, title, ...(meta ? { meta } : {}), anchor });
+    else board.update({ id: key, info, title, ...(meta ? { meta } : {}), anchor }, prev);
   });
   // Leaving the page, the item asks the board to check its open details again: when only a part of the board redraws
   // (a tab switched with the arrow keys), the board's own check would not run, and its panel would stay tied to an ⓘ
@@ -52,7 +57,9 @@ export function useInfo({ info, title, meta, id }: { info?: Block[]; title: stri
   useLayoutEffect(() => () => recheck.current?.(), []);
   if (!info?.length || inInfo || !board || !draw) return NOTHING;
 
-  const isOpen = board.open?.id === key;
+  // Decided by the ⓘ as the effect above decides, so a row that moved into the open row's place (its id) never
+  // draws a peek, not even for the one draw before the open row's update lands.
+  const isOpen = !!board.open && isOpenFor(board.open, key, markRef.current, prevMark.current);
   const open = () => {
     const anchor = markRef.current;
     if (anchor) board.toggle({ id: key, info, title, ...(meta ? { meta } : {}), anchor });

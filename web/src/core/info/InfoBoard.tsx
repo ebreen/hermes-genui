@@ -8,11 +8,12 @@
 //   Kempty open, tap Sahastradhara's ⓘ → open = Sahastradhara (Kempty closes)
 //   a live update changes Kempty's details (or draws its ⓘ afresh) → open follows them (useInfo calls update)
 //   a live update reorders the rows → open stays with Kempty's ⓘ, not with whatever now holds its old place
-//   a live update takes Kempty off the board (its ⓘ leaves the page), or its details away → open = null
+//   a live update takes Kempty off the board (its ⓘ leaves the page), or its details away → open = null, even when
+//   another row moves into Kempty's old place (its id)
 //   a tab switched with the arrow keys takes Kempty's ⓘ away (only the tabs redraw) → Kempty's item asks for a
 //   recheck as it leaves → open = null
 import {
-  createContext, useCallback, useContext, useLayoutEffect, useMemo, useReducer, useState, type ReactNode,
+  createContext, useCallback, useContext, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode,
   type RefObject,
 } from "react";
 import type { Block } from "../../registry";
@@ -21,19 +22,26 @@ import type { Block } from "../../registry";
  *  the item. */
 export const INFO_WIDE_MIN = 560;
 
-/** The details open on a board: whose (`id`), what they hold, the ⓘ they belong to, and how they show. */
-export type OpenInfo = { id: string; info: Block[]; title: string; meta?: string; anchor: HTMLElement; mode: "panel" | "peek" };
+/** The details open on a board: whose (`id`), what they hold, the ⓘ they belong to, and how they show. `opening`
+ *  counts the board's openings (each tap that opens details is one more), so the panel is drawn afresh for new
+ *  details only, never because their item moved (its id changes when its row is reordered). */
+export type OpenInfo = {
+  id: string; info: Block[]; title: string; meta?: string; anchor: HTMLElement; mode: "panel" | "peek"; opening: number;
+};
+
+/** What an item says about its details: the open details without how they show. */
+export type ItemInfo = Omit<OpenInfo, "mode" | "opening">;
 
 export type InfoBoardValue = {
   /** The board is at least INFO_WIDE_MIN wide. A board not measured yet (width 0) counts as narrow. */
   wide: boolean;
   open: OpenInfo | null;
   /** Opens these details, closing any others; closes them when they are the ones open. */
-  toggle(o: Omit<OpenInfo, "mode">): void;
+  toggle(o: ItemInfo): void;
   close(): void;
   /** Brings the open details up to date with their item (new details, title, time, ⓘ, or id) when they are the
-   *  ones open (see isOpenFor); nothing changes when they already match. */
-  update(o: Omit<OpenInfo, "mode">): void;
+   *  ones open (see isOpenFor; `prev` is the ⓘ the item drew last time); nothing changes when they already match. */
+  update(o: ItemInfo, prev: HTMLElement | null | undefined): void;
   /** Shows the open details inline when they are the ones open (a panel that found no room falls back to this). */
   showPeek(id: string): void;
   /** Checks again, after this draw, that the open details' ⓘ is still on the page (closing them when it is not). An
@@ -63,13 +71,16 @@ export function InfoBoard({ boardRef, children }: { boardRef: RefObject<HTMLElem
   const width = useBoardWidth(boardRef);
   const wide = width >= INFO_WIDE_MIN;
   const [open, setOpen] = useState<OpenInfo | null>(null);
+  const openings = useRef(0);
   // A wide board tries the panel first (the panel falls back to showPeek when it finds no room); a narrow one peeks.
-  const toggle = useCallback((o: Omit<OpenInfo, "mode">) => {
-    setOpen((cur) => (cur?.id === o.id ? null : { ...o, mode: wide ? "panel" : "peek" }));
+  const toggle = useCallback((o: ItemInfo) => {
+    const opening = ++openings.current;
+    setOpen((cur) => (cur?.id === o.id ? null : { ...o, mode: wide ? "panel" : "peek", opening }));
   }, [wide]);
   const close = useCallback(() => setOpen(null), []);
-  const update = useCallback((o: Omit<OpenInfo, "mode">) => {
-    setOpen((cur) => (cur && isOpenFor(cur, o.id, o.anchor) && !sameItem(cur, o) ? { ...o, mode: cur.mode } : cur));
+  const update = useCallback((o: ItemInfo, prev: HTMLElement | null | undefined) => {
+    setOpen((cur) => (cur && isOpenFor(cur, o.id, o.anchor, prev) && !sameItem(cur, o)
+      ? { ...o, mode: cur.mode, opening: cur.opening } : cur));
   }, []);
   const showPeek = useCallback((id: string) => {
     setOpen((cur) => (cur && cur.id === id && cur.mode !== "peek" ? { ...cur, mode: "peek" } : cur));
@@ -97,18 +108,24 @@ export function InfoBoard({ boardRef, children }: { boardRef: RefObject<HTMLElem
   );
 }
 
-/** Whether the open details are the item's with this id and ⓘ (`anchor`, null when it draws none). The ⓘ decides
- *  while it is still on the page; the id counts only once that ⓘ is gone (the item drew it afresh). An id is an index
- *  path, so after rows are reordered another row may hold the open one's id, while the ⓘ moved with its own row.
+/** Whether the open details are the item's with this id and ⓘ (`anchor`, null when it draws none; `prev`, the ⓘ it
+ *  drew the time before, undefined on its first draw). The ⓘ decides while it is still on the page. Once it is gone,
+ *  the id counts for an item that drew it last time (its ⓘ drawn afresh) or that is drawn for the first time (its
+ *  block drawn afresh, as when a block is added above it), never for an item that drew another ⓘ: an id is an index
+ *  path, so after rows are reordered or removed another row may hold the open one's id.
  *    open A's ⓘ as "table:0#rows.0", rows reordered [A, B] → [B, A]: B at rows.0 (another ⓘ, or none) → false;
- *    A at rows.1 (the same ⓘ) → true;  A's ⓘ drawn afresh at rows.0 (the old one gone) → true */
-export function isOpenFor(open: OpenInfo, id: string, anchor: HTMLElement | null): boolean {
-  return open.anchor === anchor || (open.id === id && !open.anchor.isConnected);
+ *    A at rows.1 (the same ⓘ) → true;  A's ⓘ drawn afresh at rows.0 (the old one gone) → true;
+ *    A removed, [A, B] → [B]: B at rows.0 (it drew its own ⓘ last time) → false */
+export function isOpenFor(
+  open: OpenInfo, id: string, anchor: HTMLElement | null, prev: HTMLElement | null | undefined,
+): boolean {
+  if (open.anchor === anchor) return true;
+  return open.id === id && !open.anchor.isConnected && (prev === undefined || prev === open.anchor);
 }
 
 /** Whether open details already show what their item says now. Details compare by content, so an item that
  *  builds its details afresh on every draw does not redraw the board each time. */
-function sameItem(a: Omit<OpenInfo, "mode">, b: Omit<OpenInfo, "mode">): boolean {
+function sameItem(a: ItemInfo, b: ItemInfo): boolean {
   return a.id === b.id && a.anchor === b.anchor && a.title === b.title && a.meta === b.meta
     && (a.info === b.info || JSON.stringify(a.info) === JSON.stringify(b.info));
 }

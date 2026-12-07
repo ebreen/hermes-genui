@@ -285,6 +285,55 @@ describe("a structured table row with details", () => {
     expect(openA()).toContain("A info");
   });
 
+  it("an open peek is the same one after rows are reordered or added: never drawn twice, never scrolled again", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const a = { shop: "A", info: [text("A info")] };
+      const b = { shop: "B" };
+      const c = { shop: "C", info: [text("C info")] };
+      const d = { shop: "D", info: [text("D info")] };
+      const redraw = (view: ReturnType<typeof draw>, next: object[]) => view.rerender(
+        <BlockActions.Provider value={{ send, fill }}><Blocks blocks={readBlocks(table(next))} /></BlockActions.Provider>,
+      );
+      const view = draw(table([a, b, c]));
+      fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
+      const peek = screen.getByRole("region", { name: "Details: A" });
+      expect(scroll).toHaveBeenCalledTimes(1);
+      // C takes A's old place (rows.0): it never draws a peek, not even for one draw.
+      redraw(view, [c, b, a]);
+      expect(screen.getByRole("region", { name: "Details: A" })).toBe(peek);
+      // D, new, takes rows.0, and A moves to rows.1.
+      redraw(view, [d, a, b, c]);
+      expect(screen.getByRole("region", { name: "Details: A" })).toBe(peek);
+      expect(regions()).toHaveLength(1);
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
+  it("open details close when their row leaves, and never pass to the row that takes its place", () => {
+    const a = { shop: "A", info: [text("A info")] };
+    const b = { shop: "B" };
+    const c = { shop: "C", info: [text("C info")] };
+    const redraw = (view: ReturnType<typeof draw>, next: object[]) => view.rerender(
+      <BlockActions.Provider value={{ send, fill }}><Blocks blocks={readBlocks(table(next))} /></BlockActions.Provider>,
+    );
+    let view = draw(table([a, c]));
+    fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
+    // A leaves, and C moves up into its place (rows.0).
+    redraw(view, [c]);
+    expect(regions()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Details: C" }).getAttribute("aria-expanded")).toBe("false");
+    cleanup();
+    // A leaves and the rows behind it move up a place: nothing opens.
+    view = draw(table([a, b, c]));
+    fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
+    redraw(view, [c, b]);
+    expect(regions()).toEqual([]);
+  });
+
   it("keeps its mark node when its details open", () => {
     draw(table(rows));
     const mark = marks()[0];

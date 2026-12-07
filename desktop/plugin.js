@@ -44,11 +44,19 @@ function num(v) {
   if (typeof v === "number" && isFinite(v)) return v;
   return null;
 }
+function sliceWhole(text, max) {
+  const cut2 = text.slice(0, max);
+  return /[\ud800-\udbff]$/.test(cut2) ? cut2.slice(0, -1) : cut2;
+}
 function str(v, max = 120) {
   if (typeof v !== "string") return void 0;
   const trimmed = v.trim();
   if (!trimmed) return void 0;
-  return trimmed.slice(0, max);
+  return sliceWhole(trimmed, max);
+}
+var BLANK = /^[\s\u001c-\u001f\u0085]*$/;
+function filledFirst(values) {
+  return [...values.filter((v) => typeof v === "string" && !BLANK.test(v)), ...values];
 }
 function firstText(values, max = 120) {
   for (const v of values) {
@@ -6133,7 +6141,7 @@ function readPerson(raw, here) {
   return clean({
     type: "person",
     name,
-    role: firstText([raw.role, raw.subtitle], ROLE_MAX),
+    role: firstText(filledFirst([raw.role, raw.subtitle]), ROLE_MAX),
     image: httpsNoted(raw.image ?? raw.photo, here, "image"),
     url: httpsNoted(raw.url, here, "url")
   });
@@ -6174,7 +6182,7 @@ var TEXT_MAX = 600;
 var SOURCE_MAX = 120;
 var AUTHOR_MAX = 120;
 function readQuote(raw, here) {
-  const text = firstWords([raw.text, raw.quote], TEXT_MAX);
+  const text = firstWords(filledFirst([raw.text, raw.quote]), TEXT_MAX);
   if (!text) return here.drop("quote needs text");
   const source = firstWords([raw.source], SOURCE_MAX);
   if (!source) return here.drop("quote needs a source: the site or person it came from");
@@ -7258,7 +7266,7 @@ function caption(value, max) {
   if (typeof value !== "string") return void 0;
   const text = value.trim();
   if (!text) return void 0;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}\u2026` : text;
+  return text.length > max ? `${sliceWhole(text, max - 1).trimEnd()}\u2026` : text;
 }
 function readSpec(d) {
   const rawSeries = Array.isArray(d.series) ? d.series : [];

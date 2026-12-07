@@ -14,6 +14,9 @@ import {
 } from "./recipes";
 import { Sketch } from "./Sketch";
 
+/** How long the pointer rests on a row before the preview follows it (ms). */
+export const HOVER_MS = 120;
+
 export type { Recipe } from "./recipes";
 export type PromptLists = { templates: unknown[]; mine: string[]; shown?: boolean };
 
@@ -83,6 +86,8 @@ export function PromptList({ store, onClose, narrow = false, onePane = narrow }:
   const box = useRef<HTMLTextAreaElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const keyed = useRef(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { if (hoverTimer.current) clearTimeout(hoverTimer.current); }, []);
   const uid = useId();
 
   useEffect(() => {
@@ -248,6 +253,13 @@ export function PromptList({ store, onClose, narrow = false, onePane = narrow }:
     </div>
   );
 
+  // Hover selects a row only once the pointer rests on it, so crossing other rows on the way to the preview's
+  // buttons (Save a copy, Use prompt) doesn't swap the preview under the pointer. A click selects at once.
+  const pointAt = (i: number | null) => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = i === null || i === at ? undefined : setTimeout(() => choose(i), HOVER_MS);
+  };
+
   // Only the selected row looks selected (hover selects it); none while a new prompt is being pasted.
   const lit = editing?.index === null ? -1 : at;
   const rows = loadError ? <div className="hb-pr-empty">{loadError}</div>
@@ -260,10 +272,11 @@ export function PromptList({ store, onClose, narrow = false, onePane = narrow }:
     ) : (
       <div ref={listBox} className="hb-pr-list" role="listbox" tabIndex={0}
         aria-label={tab === "recipes" ? "Recipes" : "My prompts"}
-        aria-activedescendant={lit >= 0 ? `${uid}-${lit}` : undefined} onKeyDown={onListKey}>
+        aria-activedescendant={lit >= 0 ? `${uid}-${lit}` : undefined} onKeyDown={onListKey}
+        onMouseLeave={() => pointAt(null)}>
         {items.map((item, i) => (
           <div key={item.key + i} id={`${uid}-${i}`} role="option" aria-selected={i === lit} className="hb-pr-row"
-            onMouseMove={() => { if (!editing) choose(i); }} onClick={() => open(i)}
+            onMouseMove={() => { if (!editing) pointAt(i); }} onClick={() => { pointAt(null); open(i); }}
             onDoubleClick={() => { if (!onePane) use(item); }}>
             <span className="hb-pr-glyph-box" aria-hidden="true">{item.glyph}</span>
             <span className="hb-pr-rowtext">

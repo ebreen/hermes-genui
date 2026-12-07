@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import shipped from "../../../core/prompts/templates.json";
 import { BlockActions } from "../host/actions";
 import { PromptButton, type Viewport } from "./PromptButton";
-import { LOAD_FAILED, NOT_YET, PromptList, type PromptLists } from "./PromptList";
+import { HOVER_MS, LOAD_FAILED, NOT_YET, PromptList, type PromptLists } from "./PromptList";
 
 afterEach(cleanup);
 
@@ -50,6 +50,11 @@ async function drawList(opts: DrawOpts = {}) {
 
 const rows = () => screen.getAllByRole("option");
 const lit = () => rows().filter((r) => r.getAttribute("aria-selected") === "true");
+// The pointer stops on a row for longer than the list's hover pause, so the row takes the preview.
+const rest = (row: HTMLElement) => act(async () => {
+  fireEvent.mouseMove(row);
+  await new Promise((r) => setTimeout(r, HOVER_MS + 20));
+});
 const titles = () => rows().map((r) => r.querySelector(".hb-pr-title")!.textContent);
 const previewTitle = () => document.querySelector(".hb-pr-pane .hb-pr-phead b")?.textContent;
 const fullPrompt = () => document.querySelector(".hb-pr-full")!.textContent;
@@ -71,7 +76,7 @@ describe("the prompt list: two panes", () => {
   it("lights exactly one row: hover and ↑↓ move it, and the preview follows", async () => {
     await drawList();
     expect(lit()).toEqual([rows()[0]]);
-    fireEvent.mouseMove(rows()[3]);
+    await rest(rows()[3]);
     expect(lit()).toEqual([rows()[3]]);
     expect(previewTitle()).toBe("My week");
     const list = screen.getByRole("listbox");
@@ -84,6 +89,20 @@ describe("the prompt list: two panes", () => {
     fireEvent.click(rows()[5]);
     expect(lit()).toEqual([rows()[5]]);
     expect(list.getAttribute("aria-activedescendant")).toBe(rows()[5].id);
+  });
+
+  it("keeps the preview when the pointer only crosses rows on its way to the buttons", async () => {
+    await drawList();
+    await rest(rows()[5]); // Loan what-if
+    await act(async () => {
+      fireEvent.mouseMove(rows()[6]); // crossing Habit tracker towards "Save a copy"
+      fireEvent.mouseLeave(screen.getByRole("listbox"));
+      await new Promise((r) => setTimeout(r, HOVER_MS + 20));
+    });
+    expect(lit()).toEqual([rows()[5]]);
+    expect(previewTitle()).toBe("Loan what-if");
+    fireEvent.click(rows()[2]); // a click takes the row at once
+    expect(previewTitle()).toBe("Compare & pick");
   });
 
   it("has no row highlight of its own on hover or focus, so a second row never lights", () => {
@@ -126,8 +145,8 @@ describe("the prompt list: two panes", () => {
   it("an emptied field falls back to its blank's word; values stay per prompt while the list is open", async () => {
     const { fill } = await drawList();
     fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "" } });
-    fireEvent.mouseMove(rows()[1]);
-    fireEvent.mouseMove(rows()[0]);
+    await rest(rows()[1]);
+    await rest(rows()[0]);
     expect((screen.getByRole("textbox", { name: "Place" }) as HTMLInputElement).value).toBe("");
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "Enter" });
     expect(fill).toHaveBeenCalledWith(TRIP.replace(/\[|\]/g, ""));
@@ -169,7 +188,7 @@ describe("the prompt list: two panes", () => {
     const fields = within(document.querySelector(".hb-pr-fields")!).getAllByRole("textbox");
     expect(fields.map((f) => f.getAttribute("aria-label"))).toEqual(["Diwali", "₹40,000"]);
     expect(document.querySelector(".hb-pr-flabel")).toBeNull();
-    fireEvent.mouseMove(rows()[1]);
+    await rest(rows()[1]);
     expect(screen.queryByRole("group", { name: "What the board looks like" })).toBeNull(); // no blocks, no sketch
     expect(document.querySelector(".hb-pr-fields")).toBeNull();
   });
@@ -227,7 +246,7 @@ describe("the prompt list: two panes", () => {
   it("edits a saved prompt in place", async () => {
     const { store } = await drawList({ mine: ["First", "Second"] });
     fireEvent.click(myTab());
-    fireEvent.mouseMove(rows()[1]);
+    await rest(rows()[1]);
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const box = screen.getByRole("textbox", { name: "Edit prompt" }) as HTMLTextAreaElement;
     expect(box.value).toBe("Second");

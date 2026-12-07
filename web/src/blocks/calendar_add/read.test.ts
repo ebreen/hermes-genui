@@ -21,6 +21,10 @@ describe("calendar_add reader", () => {
       expect(dropped.length).toBe(1);
     }
   });
+  it("keeps whole a title, place and note as long as the Python check allows, even all emoji (two JS units each)", () => {
+    const raw = { type: "calendar_add", title: "😀".repeat(80), start: "2027-03-12", place: "😀".repeat(80), note: "😀".repeat(300) };
+    expect(read(raw).blocks).toEqual([raw]);
+  });
   it("drops an event with no title", () => {
     const { blocks, dropped } = read({ type: "calendar_add", start: "2027-03-12" });
     expect(blocks).toEqual([]);

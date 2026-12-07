@@ -7,6 +7,9 @@ export type CalendarAddBlock = {
 /** The two forms a time is written in, as the Python check's is_when takes them. */
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+// Twice the Python check's limits (title and place 80, note 300): it counts an emoji as one character and JS
+// as two, so text it accepted is never cut here. Only a board edited by hand can be longer.
+const TITLE_MAX = 160, PLACE_MAX = 160, NOTE_MAX = 600;
 
 /**
  * Whether text is a real calendar date, or a real date and time, as the model writes them.
@@ -23,9 +26,9 @@ export function isWhen(v: unknown): v is string {
 }
 
 /**
- * calendar_add: a button that puts one event in the reader's calendar. Title (also `name`, `summary`; up to 80),
- * start (also `starts`, `date`) and optional end (also `ends`), place (also `location`; up to 80) and note (also
- * `description`; up to 300). A start is `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`. An end that isn't a real date or time, or
+ * calendar_add: a button that puts one event in the reader's calendar. Title (also `name`, `summary`; up to 160),
+ * start (also `starts`, `date`) and optional end (also `ends`), place (also `location`; up to 160) and note (also
+ * `description`; up to 600). A start is `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`. An end that isn't a real date or time, or
  * comes before the start, is left out with a note; an end written in the other form than the start is kept (the
  * .ics file ignores it and uses the default length).
  *   {type: "calendar_add", name: "Keynote", starts: "2027-03-12T10:00", location: "Hall A"}
@@ -33,7 +36,7 @@ export function isWhen(v: unknown): v is string {
  * Dropped: no title, or a start that isn't a real date (or date and time).
  */
 export function readCalendarAdd(raw: any, here: Trail): CalendarAddBlock | null {
-  const title = firstWords([raw.title, raw.name, raw.summary], 80);
+  const title = firstWords([raw.title, raw.name, raw.summary], TITLE_MAX);
   if (!title) return here.drop("calendar_add needs a title");
   const start = firstText([raw.start, raw.starts, raw.date], 40);
   if (!isWhen(start)) return here.drop("calendar_add start must be YYYY-MM-DD or YYYY-MM-DDTHH:MM, a real date");
@@ -47,7 +50,7 @@ export function readCalendarAdd(raw: any, here: Trail): CalendarAddBlock | null 
   }
   return clean({
     type: "calendar_add" as const, title, start, end,
-    place: firstWords([raw.place, raw.location], 80), note: firstWords([raw.note, raw.description], 300),
+    place: firstWords([raw.place, raw.location], PLACE_MAX), note: firstWords([raw.note, raw.description], NOTE_MAX),
   });
 }
 

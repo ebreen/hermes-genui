@@ -29,6 +29,10 @@ describe("quote reader", () => {
     expect(blocks).toEqual([{ type: "quote", text: "Lovely view at sunset", author: "Asha", source: "Google Maps" }]);
     expect(dropped.length).toBe(2);
   });
+  it("keeps whole a text, source and author as long as the Python check allows, even all emoji (two JS units each)", () => {
+    const raw = { type: "quote", text: "😀".repeat(300), source: "😀".repeat(60), author: "😀".repeat(60) };
+    expect(readBlocksNoted([raw]).blocks).toEqual([raw]);
+  });
   it("reads a rating of 0 as 0", () => {
     expect((readBlocksNoted([{ ...REVIEW, rating: 0 }]).blocks[0] as any).rating).toBe(0);
   });

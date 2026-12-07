@@ -22,6 +22,14 @@ describe("person reader", () => {
     expect(blocks).toEqual([{ type: "person", name: "Ada Lovelace", role: "Speaker" }]);
     expect(dropped.length).toBe(2);
   });
+  it("keeps whole a name and role as long as the Python check allows, even all emoji (two JS units each)", () => {
+    const raw = { type: "person", name: "😀".repeat(60), role: "😀".repeat(80) };
+    expect(readBlocksNoted([raw]).blocks).toEqual([raw]);
+  });
+  it("reads subtitle as the role and photo as the image, like the Python check", () => {
+    const { blocks } = readBlocksNoted([{ type: "person", name: "Ada", subtitle: "Speaker", photo: "https://x.example/a.jpg" }]);
+    expect(blocks).toEqual([{ type: "person", name: "Ada", role: "Speaker", image: "https://x.example/a.jpg" }]);
+  });
   it("drops a person with no name", () => {
     const { blocks, dropped } = readBlocksNoted([{ type: "person", role: "Speaker" }]);
     expect(blocks).toEqual([]);

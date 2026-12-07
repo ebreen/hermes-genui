@@ -1388,6 +1388,16 @@ function scatterPoints(series) {
   return drawn2.sort((a, b) => a.x - b.x || a.y - b.y || a.series - b.series);
 }
 var numOrNull = (v) => typeof v === "number" && isFinite(v) ? v : null;
+var isNumeric = (x) => typeof x === "number" || typeof x === "string" && x.trim() !== "" && isFinite(Number(x));
+function bubbleNames(spec) {
+  const numericX = spec.x.length > 0 && spec.x.every(isNumeric);
+  return spec.x.map((x, i) => spec.labels?.[i] || (numericX ? void 0 : String(x)) || void 0);
+}
+function pointKeys(spec) {
+  if (spec.type === "scatter") return (spec.series[0]?.points ?? []).flatMap((p) => p.label ? [p.label] : []);
+  if (spec.type === "bubble") return bubbleNames(spec).map((name, i) => name ?? `Point ${i + 1}`);
+  return spec.x.map(String);
+}
 function waterfallBars(points) {
   let balance2 = 0;
   let broken = false;
@@ -3132,7 +3142,6 @@ function controlLayout(spec, W) {
     xLabels: xLabelsShown(n, n > 1 ? (right - left) / (n - 1) : 0, 56)
   };
 }
-var isNumeric = (x) => typeof x === "number" || typeof x === "string" && x.trim() !== "" && isFinite(Number(x));
 function bubbleLayout(spec, W) {
   const ys = spec.series[0]?.data ?? [];
   const sizes = spec.series[1]?.data ?? [];
@@ -3150,8 +3159,9 @@ function bubbleLayout(spec, W) {
   const yAt = (v) => yHi === yLo ? (top + base) / 2 : base - rMax - (v - yLo) / (yHi - yLo) * (base - top - 2 * rMax);
   const r = (s) => typeof s === "number" && s > 0 ? rMin + Math.sqrt(s / sizeMax) * (rMax - rMin) : 6;
   const biggest = new Set(rows.slice().sort((a, b) => (b.s ?? 0) - (a.s ?? 0)).slice(0, 8).map((d) => d.i));
+  const names = bubbleNames(spec);
   const dots = rows.map((d) => {
-    const name = spec.labels?.[d.i] || (numericX ? void 0 : String(spec.x[d.i]));
+    const name = names[d.i];
     return {
       i: d.i,
       x: d.x,
@@ -3378,9 +3388,10 @@ function useStatFrame(spec, build) {
     if (!r || !r.width || !r.height) return null;
     return p.locate((e.clientX - r.left) / r.width * width, (e.clientY - r.top) / r.height * p.H);
   };
+  const keys = useMemo3(() => new Set(pointKeys(spec)), [spec]);
   const tipAt = (i) => {
     const t = p.tip(i);
-    return t && { ...t, key: spec.x.includes(t.title) ? t.title : void 0 };
+    return t && { ...t, key: keys.has(t.title) ? t.title : void 0 };
   };
   const tip = hover === null ? null : tipAt(hover);
   const detailOf = (i) => {
@@ -6046,6 +6057,9 @@ function CalendarAdd(block) {
 // src/blocks/calendar_add/read.ts
 var DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 var DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+var TITLE_MAX2 = 160;
+var PLACE_MAX = 160;
+var NOTE_MAX = 600;
 function isWhen(v) {
   if (typeof v !== "string") return false;
   const m = DATE_ONLY.exec(v) ?? DATE_TIME.exec(v);
@@ -6055,7 +6069,7 @@ function isWhen(v) {
   return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day && hour < 24 && minute < 60;
 }
 function readCalendarAdd(raw, here) {
-  const title = firstWords([raw.title, raw.name, raw.summary], 80);
+  const title = firstWords([raw.title, raw.name, raw.summary], TITLE_MAX2);
   if (!title) return here.drop("calendar_add needs a title");
   const start = firstText([raw.start, raw.starts, raw.date], 40);
   if (!isWhen(start)) return here.drop("calendar_add start must be YYYY-MM-DD or YYYY-MM-DDTHH:MM, a real date");
@@ -6072,8 +6086,8 @@ function readCalendarAdd(raw, here) {
     title,
     start,
     end,
-    place: firstWords([raw.place, raw.location], 80),
-    note: firstWords([raw.note, raw.description], 300)
+    place: firstWords([raw.place, raw.location], PLACE_MAX),
+    note: firstWords([raw.note, raw.description], NOTE_MAX)
   });
 }
 function endsBefore(start, end) {
@@ -6104,13 +6118,15 @@ function Person({ name, role, image, url }) {
 }
 
 // src/blocks/person/read.ts
+var NAME_MAX = 120;
+var ROLE_MAX = 160;
 function readPerson(raw, here) {
-  const name = firstWords([raw.name], 60);
+  const name = firstWords([raw.name], NAME_MAX);
   if (!name) return here.drop("person needs a name");
   return clean({
     type: "person",
     name,
-    role: firstText([raw.role, raw.subtitle], 80),
+    role: firstText([raw.role, raw.subtitle], ROLE_MAX),
     image: httpsNoted(raw.image ?? raw.photo, here, "image"),
     url: httpsNoted(raw.url, here, "url")
   });
@@ -6147,10 +6163,13 @@ function Quote({ text, source, author, rating, url }) {
 }
 
 // src/blocks/quote/read.ts
+var TEXT_MAX = 600;
+var SOURCE_MAX = 120;
+var AUTHOR_MAX = 120;
 function readQuote(raw, here) {
-  const text = firstWords([raw.text, raw.quote], 300);
+  const text = firstWords([raw.text, raw.quote], TEXT_MAX);
   if (!text) return here.drop("quote needs text");
-  const source = firstWords([raw.source], 60);
+  const source = firstWords([raw.source], SOURCE_MAX);
   if (!source) return here.drop("quote needs a source: the site or person it came from");
   let rating = num(raw.rating) ?? void 0;
   if (raw.rating != null && (rating === void 0 || rating < 0 || rating > 5)) {
@@ -6161,7 +6180,7 @@ function readQuote(raw, here) {
     type: "quote",
     text,
     source,
-    author: firstText([raw.author], 60),
+    author: firstText([raw.author], AUTHOR_MAX),
     rating,
     url: httpsNoted(raw.url, here, "url")
   });
@@ -7225,8 +7244,7 @@ function readChart(raw, here, depth = 0, readChild) {
     if (type === "bullet") readScale(raw, spec);
   }
   if (!spec) return null;
-  const keys = type === "scatter" ? (spec.series[0]?.points ?? []).flatMap((p) => p.label ? [p.label] : []) : spec.x;
-  const pointInfo = readChild ? readPointInfo(raw?.point_info, keys, here.at("point_info"), depth, readChild) : void 0;
+  const pointInfo = readChild ? readPointInfo(raw?.point_info, pointKeys(spec), here.at("point_info"), depth, readChild) : void 0;
   return pointInfo ? { type: "chart", spec, pointInfo } : { type: "chart", spec };
 }
 function caption(value, max) {

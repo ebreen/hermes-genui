@@ -1,13 +1,18 @@
 """quote: a short line someone else wrote (a review, a reader's words), always with where it came from."""
 
-from .common import fmt_num, has_text, is_https, is_number, md_link, safe_text, safe_url, short_text
+from .common import first_of, fmt_num, has_text, is_https, is_number, md_link, safe_text, safe_url, short_text
 
 TEXT_MAX, SOURCE_MAX, AUTHOR_MAX = 300, 60, 60
 
 
 def check_quote(block: dict, path: str) -> list[tuple[str, str]]:
-    text = block.get("text")
-    if not has_text(text):
+    """Text (also `quote`, as the web reads it) of at most 300 characters and a source of at most 60; an author of at
+    most 60, a rating 0 to 5 and an https url when given.
+
+    {"quote": "Lovely view", "source": "Google Maps"} → []
+    """
+    text = next((block[k] for k in ("text", "quote") if has_text(block.get(k))), None)
+    if text is None:
         return [(path, "quote needs text")]
     if not has_text(block.get("source")):
         return [(path, "quote needs a source: the site or person it came from")]
@@ -28,8 +33,9 @@ def check_quote(block: dict, path: str) -> list[tuple[str, str]]:
 
 def text_quote(block: dict) -> str:
     """{"text": "Lovely view", "author": "Asha", "source": "Google Maps", "rating": 4} →
-    '> "Lovely view" — Asha, Google Maps · ★ 4/5'. A page links the source."""
-    text, source = safe_text(block.get("text"), TEXT_MAX), safe_text(block.get("source"), SOURCE_MAX)
+    '> "Lovely view" — Asha, Google Maps · ★ 4/5'. `quote` stands for the text, as on the web; a page links the
+    source."""
+    text, source = first_of(block, "text", "quote", limit=TEXT_MAX), safe_text(block.get("source"), SOURCE_MAX)
     if not text or not source:
         return ""
     by = ", ".join(p for p in (safe_text(block.get("author"), AUTHOR_MAX),

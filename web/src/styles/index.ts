@@ -43,12 +43,13 @@ import person from "../blocks/person/person.css";
 import quote from "../blocks/quote/quote.css";
 import info from "../core/info/info.css";
 import dashboard from "../live/dashboard.css";
+import prompts from "../prompts/prompts.css";
 
 export const STYLE_PARTS = [
   tokens, shared, blockTag, atoms, source, callout, kpis, cards, tasks, result, suggestions, timeline, layout, chart,
   images, table, list, heatmap, flip, flow, steps, layers, progress, streak, actions, tiles, checklist, calculator,
   simulate, form, briefing, tracker, prepared, calendar, upnext, weather, widget, calendarAdd, person, quote, info,
-  dashboard,
+  dashboard, prompts,
 ];
 
 export default STYLE_PARTS.join("\n");

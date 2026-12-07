@@ -78,6 +78,15 @@ def test_point_info_inside_details_is_refused():
         "0.info.0: details can't hold their own details"]
 
 
+def test_a_table_with_a_column_named_info_inside_details_is_not_details_in_details():
+    # Only blocks that own details are asked, and only a container's children are walked: a cell is no detail.
+    structured = {"type": "table", "columns": [{"id": "info", "label": "Info"}], "rows": [{"info": "Open late"}]}
+    plain = {"type": "table", "columns": ["Shop", "info"], "rows": [{"Shop": "A", "info": "Open late"}]}
+    series = {"type": "chart", "kind": "line", "x": ["a"], "series": [{"name": "s", "data": [1], "info": "stray"}]}
+    for inner in (structured, plain, series, {"type": "section", "children": [structured]}):
+        assert check_blocks([{"type": "list", "items": [{"title": "A", "info": [inner]}]}]) == [], inner
+
+
 def test_a_section_outside_details_may_hold_items_with_info():
     assert check_blocks([{"type": "section", "children": [list_with_info(2)]}]) == []
 

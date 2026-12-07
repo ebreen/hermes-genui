@@ -238,18 +238,18 @@ def _is_number(value: object) -> bool:
 
 
 def _carries_info(node: object) -> bool:
-    """Whether a block holds `info` or `point_info` at any depth. Walked with a list, not recursion, so a deeply nested
-    block gives an answer, not a crash.
+    """Whether a block, or a block a container holds at any depth, has details: its own `info` or `point_info`, or an
+    item with `info` (info_items, so a table cell under a column named "info" is a cell). Only a container's children
+    are walked, with a list, not recursion, so a deeply nested block gives an answer, not a crash.
 
     {"type": "section", "children": [{"type": "list", "items": [{"title": "a", "info": [b]}]}]} → True
+    {"type": "table", "columns": [{"id": "info"}], "rows": [{"info": "Open late"}]}             → False
     """
     stack = [node]
     while stack:
         here = stack.pop()
         if isinstance(here, dict):
-            if "info" in here or "point_info" in here:
+            if "info" in here or "point_info" in here or info_items(here):
                 return True
-            stack += here.values()
-        elif isinstance(here, list):
-            stack += here
+            stack += here["children"] if isinstance(here.get("children"), list) else []
     return False

@@ -87,6 +87,16 @@ def test_person_takes_subtitle_and_photo_like_the_web():
     assert text_person({**ok, "role": "Host"}) == "**Ada** · Host"
 
 
+def test_text_shows_the_field_the_check_and_the_web_read():
+    # A role or text that isn't text is passed over for its alias, by the check, the web and the text alike.
+    person = {"type": "person", "name": "Ada", "role": 5, "subtitle": "Speaker"}
+    assert check_blocks([person]) == []
+    assert text_person(person) == "**Ada** · Speaker"
+    quote = {"type": "quote", "text": 5, "quote": "Lovely view", "source": "Google Maps"}
+    assert check_blocks([quote]) == []
+    assert text_quote(quote) == '> "Lovely view" — Google Maps'
+
+
 def test_detail_blocks_as_text():
     assert text_quote({"type": "quote", "text": "Lovely view", "author": "Asha", "source": "Google Maps",
                        "rating": 4}) == '> "Lovely view" — Asha, Google Maps · ★ 4/5'

@@ -1,6 +1,6 @@
 """person: one named person (a speaker, a host, a contact) with a role, a photo and a page."""
 
-from .common import first_of, has_text, is_https, md_link, safe_text, safe_url, short_text
+from .common import has_text, is_https, md_link, safe_text, safe_url, short_text
 
 NAME_MAX, ROLE_MAX = 60, 80
 
@@ -43,5 +43,6 @@ def text_person(block: dict) -> str:
     if not name:
         return ""
     line = md_link(f"**{name}**", safe_url(block.get("url"), https_only=True))
-    role = first_of(block, "role", "subtitle", limit=ROLE_MAX)
+    # The field the check and the web read: {"role": 5, "subtitle": "Host"} → "Host", never "5".
+    role = safe_text(_role(block), ROLE_MAX)
     return f"{line} · {role}" if role else line

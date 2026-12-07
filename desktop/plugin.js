@@ -16813,6 +16813,10 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
   cursor: pointer; user-select: none; }
 .hb-pr-row[aria-selected="true"] { background: var(--hb-pr-row-hover); }
 .hb-pr-list:focus-visible .hb-pr-row[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--hb-pr-accent); }
+/* One pane (a phone) has no preview to follow the selection, so the first row would only look pressed: there the tint
+   is for the keyboard, and a tap shows its own. */
+.hb-pr-onepane .hb-pr-list:not(:focus-visible) .hb-pr-row[aria-selected="true"] { background: none; }
+.hb-pr-onepane .hb-pr-row:active { background: var(--hb-pr-row-hover); }
 .hb-pr-glyph-box { width: 26px; height: 26px; flex: none; margin-top: 1px; display: grid; place-items: center;
   border-radius: var(--hb-pr-radius); font-size: 13px; color: var(--hb-pr-accent);
   background: color-mix(in srgb, var(--hb-pr-accent) 10%, transparent); }

@@ -318,7 +318,8 @@ a phone. In the text version they become indented lines under the item.
 
 The model writes `info` on an item. A chart's points are just numbers in a list, so a chart carries `point_info`
 instead: the details for each point, by its label. A chart can drill down to the records behind each bar this way:
-a 7-day chart with a list of jobs behind every day uses 7 of the board's 24, however long each list is.
+a 7-day chart with a list of jobs behind every day uses 7 of the board's 24, however long each list is. A list draws
+up to 12 rows and a table up to 30, so for more records behind one point, use a table.
 
 ```json
 {"type": "chart", "kind": "bar", "title": "Jobs finished", "x": ["Mon", "Tue"],

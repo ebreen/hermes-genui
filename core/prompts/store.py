@@ -1,6 +1,9 @@
-"""The ✦ button's lists. Templates ship beside this file (templates.json: [{"text", "kind"}]); a [word] in a template
-is a blank the user changes. Saved prompts are one list per profile in <plugin store>/../prompts.json:
-{"mine": ["...", ...]}, newest first, replaced whole on every save (last write wins).
+"""The ✦ button's lists. Recipes (whole-board prompts) ship beside this file in templates.json:
+[{"id": "trip", "title": "Trip planner", "glyph": "✈", "blocks": ["upnext", "calendar", ...],
+  "fields": {"Mussoorie": "Place", ...}, "text": "Draw a genui board for a [3]-day trip to [Mussoorie]. ..."}]
+A [word] in a text is a blank the user changes; "fields" labels it. Saved prompts are plain text, one list per
+profile in <plugin store>/../prompts.json: {"mine": ["...", ...]}, newest first, replaced whole on every save (last
+write wins).
 """
 
 import json
@@ -17,7 +20,7 @@ def _file(root: Path) -> Path:
 
 
 def load_templates() -> list[dict]:
-    """The shipped templates: [{"text": "Plan a [3]-day trip to [Lisbon] ...", "kind": "timeline"}, ...]."""
+    """The shipped recipes as written in templates.json, minus any entry without a text; [] when it can't be read."""
     try:
         data = json.loads((Path(__file__).resolve().parent / "templates.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):

@@ -1,4 +1,4 @@
-"""The ✦ button's routes: GET /prompts (templates and saved prompts) and PUT /prompts/mine (the whole saved list)."""
+"""The ✦ button's routes: GET /prompts (recipes and saved prompts) and PUT /prompts/mine (the whole saved list)."""
 
 import importlib.util
 import json
@@ -24,16 +24,58 @@ def client(tmp_path, monkeypatch):
     return http, blocks
 
 
-def test_templates_ship_and_nothing_is_saved_at_first(client):
+# The block kinds the list can name and sketch (web/src/prompts/recipes.ts: BLOCK_NAMES).
+KINDS = {"upnext", "calendar", "tabs", "table", "line", "bar", "buttons", "kpis", "callout", "tiles", "weather",
+         "tasks", "checklist", "flow", "flip", "progress", "calculator", "streak", "heatmap", "sections"}
+
+
+def _recipes() -> list[dict]:
+    return json.loads((ROOT / "core" / "prompts" / "templates.json").read_text(encoding="utf-8"))
+
+
+def test_recipes_ship_and_nothing_is_saved_at_first(client):
     http, _ = client
     body = http.get("/prompts").json()
     assert body["mine"] == []
-    assert len(body["templates"]) == 7
-    assert body["templates"][0] == {
-        "text": "Plan a [3]-day trip to [Lisbon] as a day-by-day timeline with a map and details behind each stop",
-        "kind": "timeline",
-    }
-    assert all(t["text"].count("[") >= 1 and t["kind"] for t in body["templates"])
+    assert body["templates"] == _recipes()
+    assert [r["title"] for r in body["templates"]] == [
+        "Trip planner", "Stock deep-dive", "Compare & pick", "My week", "Learn a topic", "Loan what-if",
+        "Habit tracker", "Research report",
+    ]
+    trip = body["templates"][0]
+    assert trip["text"].startswith("Draw a genui board for a [3]-day trip to [Mussoorie].\n- An Up next strip")
+    assert trip["fields"]["Mussoorie"] == "Place"
+
+
+def test_each_recipe_is_whole_and_its_fields_are_its_blanks():
+    recipes = _recipes()
+    assert len(recipes) == 8
+    assert len({r["id"] for r in recipes}) == 8
+    for r in recipes:
+        assert r["title"].strip() and r["glyph"].strip(), r["id"]
+        assert r["blocks"] and set(r["blocks"]) <= KINDS, r["id"]
+        assert all(f"[{key}]" in r["text"] for key in r["fields"]), r["id"]
+        assert all(isinstance(label, str) and label for label in r["fields"].values()), r["id"]
+        assert len(r["text"]) <= 2000, r["id"]
+
+
+def test_the_list_knows_every_kind_a_recipe_uses():
+    names = (ROOT / "web" / "src" / "prompts" / "recipes.ts").read_text(encoding="utf-8")
+    assert all(f"  {kind}: \"" in names for kind in KINDS)
+
+
+def test_recipes_pass_through_and_an_entry_without_text_is_dropped(tmp_path):
+    (tmp_path / "store.py").write_text((ROOT / "core" / "prompts" / "store.py").read_text(encoding="utf-8"),
+                                       encoding="utf-8")
+    trip = {"id": "trip", "title": "Trip", "glyph": "✈", "blocks": ["table"], "fields": {"3": "Days"},
+            "text": "[3] days"}
+    (tmp_path / "templates.json").write_text(json.dumps([trip, {"id": "x"}, {"text": 3}, "loose"]), encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("hb_prompts_store_copy", tmp_path / "store.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.load_templates() == [trip]
+    (tmp_path / "templates.json").write_text("{broken", encoding="utf-8")
+    assert mod.load_templates() == []
 
 
 def test_saved_prompts_come_back_trimmed_and_sit_beside_the_blocks(client):

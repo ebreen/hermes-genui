@@ -3,7 +3,7 @@ GET /blocks/<id>/markdown, plus what the user did to them (a checklist's ticks):
 and the Today page and kept dashboards: /dashboard, /pages, and the buttons on the assistant's items. Desktop asks
 the active profile for every board, so a board missing from this profile's store is looked up in the other
 profiles' stores (store.find_root), and its ticks are kept beside it there. The ✦ button in the message box reads its
-templates and saved prompts from GET /prompts and saves the list with PUT /prompts/mine.
+recipes and saved prompts from GET /prompts and saves the list with PUT /prompts/mine.
 
 Hermes imports this file on its own (not as part of the plugin package), so core/store.py is loaded by path
 (it imports nothing from the package).
@@ -404,8 +404,9 @@ async def put_state(block_id: str, request: Request):
 
 @router.get("/prompts")
 def get_prompts():
-    """The ✦ button's lists and whether it shows: {"templates": [{"text", "kind"}, ...], "mine": ["...", ...] (saved,
-    newest first), "shown": true} ("shown" is the plugin's "Show ✦ prompt ideas" setting in this Hermes's config)."""
+    """The ✦ button's lists and whether it shows: {"templates": [{"id", "title", "glyph", "blocks", "fields", "text"},
+    ...] (the shipped recipes), "mine": ["...", ...] (saved, newest first), "shown": true} ("shown" is the plugin's
+    "Show ✦ prompt ideas" setting in this Hermes's config)."""
     return {"templates": prompts_store.load_templates(), "mine": prompts_store.load_mine(store.default_root()),
             "shown": prompts_store.shown(_hermes_config())}
 

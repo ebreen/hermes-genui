@@ -435,6 +435,21 @@ describe("point details inside the dialog", () => {
     expect(dialog.querySelectorAll("button").length).toBe(1);  // the close control alone
   });
 
+  it("an open dialog keeps the details it opened with through a live update; the next open shows the new ones", () => {
+    const fill = vi.fn(), send = vi.fn(async () => "sent" as const);
+    const { container, rerender } = withActions(quarters(), fill, send);
+    expect(clickColumn(container, "Q1")!.textContent).toContain("Launch quarter");
+    rerender(<BlockActions.Provider value={{ send, fill }}>
+      <Blocks blocks={quarters({ point_info: { Q1: [{ type: "text", text: "Moved to Q2" }] } })} />
+    </BlockActions.Provider>);
+    const open = container.querySelector<HTMLElement>(".hb-chart-detail")!;
+    expect(open.textContent).toContain("Launch quarter");   // the values it opened with, and their details
+    expect(open.textContent).not.toContain("Moved to Q2");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(container.querySelector(".hb-chart-detail")).toBeNull();
+    expect(clickColumn(container, "Q1")!.textContent).toContain("Moved to Q2");
+  });
+
   it("a pie slice finds its details by its label too", () => {
     const { container } = withActions(chart({ kind: "pie", title: "Budget", x: ["Stay", "Flights"],
       series: [{ name: "Amount", data: [18000, 2000] }], point_info: { Flights: [{ type: "text", text: "Booked early" }] } }));

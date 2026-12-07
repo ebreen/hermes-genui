@@ -14178,6 +14178,7 @@ function Sketch({ blocks }) {
 
 // src/prompts/PromptList.tsx
 import { Fragment as Fragment35, jsx as jsx89, jsxs as jsxs79 } from "react/jsx-runtime";
+var HOVER_MS = 120;
 var MAX_PROMPTS = 50;
 var MAX_CHARS = 2e3;
 var NOT_YET = "Prompts aren't available yet. Restart Hermes after updating the plugin.";
@@ -14209,6 +14210,10 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
   const box = useRef30(null);
   const screenRef = useRef30(null);
   const keyed = useRef30(false);
+  const hoverTimer = useRef30(void 0);
+  useEffect18(() => () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+  }, []);
   const uid = useId9();
   useEffect18(() => {
     let live = true;
@@ -14393,6 +14398,10 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
     ),
     narrow && /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: onClose, children: "\u2715" })
   ] });
+  const pointAt = (i) => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = i === null || i === at2 ? void 0 : setTimeout(() => choose(i), HOVER_MS);
+  };
   const lit = editing?.index === null ? -1 : at2;
   const rows = loadError ? /* @__PURE__ */ jsx89("div", { className: "hb-pr-empty", children: loadError }) : !lists ? /* @__PURE__ */ jsx89("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : items.length === 0 ? /* @__PURE__ */ jsxs79("div", { className: "hb-pr-empty", children: [
     "Nothing saved yet. Paste a prompt you like and it stays here.",
@@ -14407,6 +14416,7 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
       "aria-label": tab === "recipes" ? "Recipes" : "My prompts",
       "aria-activedescendant": lit >= 0 ? `${uid}-${lit}` : void 0,
       onKeyDown: onListKey,
+      onMouseLeave: () => pointAt(null),
       children: items.map((item, i) => /* @__PURE__ */ jsxs79(
         "div",
         {
@@ -14415,9 +14425,12 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
           "aria-selected": i === lit,
           className: "hb-pr-row",
           onMouseMove: () => {
-            if (!editing) choose(i);
+            if (!editing) pointAt(i);
           },
-          onClick: () => open(i),
+          onClick: () => {
+            pointAt(null);
+            open(i);
+          },
           onDoubleClick: () => {
             if (!onePane) use(item);
           },

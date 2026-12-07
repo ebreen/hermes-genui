@@ -5270,7 +5270,7 @@ function InfoPeek({ title, meta, info, onClose }) {
   useEffect4(() => {
     const layer = pushLayer();
     const onKey = (e) => {
-      if (e.key !== "Escape" || e.defaultPrevented || !isTopLayer(layer)) return;
+      if (e.key !== "Escape" || !isTopLayer(layer)) return;
       const at2 = document.activeElement;
       if (at2 && at2 !== document.body && !at2.closest(".hb-blocks")) return;
       e.stopImmediatePropagation();

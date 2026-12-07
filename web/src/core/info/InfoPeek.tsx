@@ -58,7 +58,8 @@ export function InfoPeek({ title, meta, info, onClose }: {
   useEffect(() => {
     const layer = pushLayer();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || !isTopLayer(layer)) return;  // a photo opened over it closes first
+      if (e.key !== "Escape" || !isTopLayer(layer)) return;  // a photo opened over it closes first
+      // Not e.defaultPrevented: the Webapp marks every Esc handled, even one pressed on a board's ⓘ.
       const at = document.activeElement;
       if (at && at !== document.body && !at.closest(".hb-blocks")) return;
       e.stopImmediatePropagation();  // one keypress steps down exactly one layer

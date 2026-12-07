@@ -127,13 +127,13 @@ describe("the corner mark on a block with its own details", () => {
     expect(document.activeElement).toBe(composer);
   });
 
-  it("an Esc the host already handled is not taken again", () => {
+  it("an Esc on the board closes the details even when the host marked it handled (the Webapp does, every time)", () => {
     render(<Blocks blocks={readBlocks([noted("Hello", [text("x")], { info_title: "Hours" })])} />);
     fireEvent.click(marks()[0]);
     const handled = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
     handled.preventDefault();
-    window.dispatchEvent(handled);
-    expect(regions()).toHaveLength(1);
+    act(() => { window.dispatchEvent(handled); });
+    expect(regions()).toEqual([]);
   });
 
   it("one Esc closes one set of details: the board's peek opened last, then the other", () => {

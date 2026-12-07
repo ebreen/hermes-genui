@@ -4,6 +4,12 @@ All notable changes to this plugin. Versions follow [Semantic Versioning](https:
 
 ## Unreleased
 
+### Prompt ideas: the ✦ button
+
+- **✦ in the message box** opens a small list: **Templates** (ready prompts with the parts to change in [brackets]) and
+  **My prompts** (ones you pasted and saved, the same on every device). A tap puts the text in the message box; it
+  never sends. "Hide ✦ button" in the list hides it on this device; Settings → Plugins → Hermes GenUI brings it back.
+
 ### Details behind an ⓘ
 
 - **Tap ⓘ for more.** A list row, timeline stop, table row, card, tile, task, checklist item, up-next item, calendar

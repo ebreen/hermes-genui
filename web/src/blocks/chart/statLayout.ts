@@ -2,7 +2,7 @@
 // treemap (a heatmap). Like the up-and-down charts (layout.ts) each is a pure sum of the spec and the width the card
 // has on screen: one drawing unit is one px, so circles stay round and text keeps its real size. Colours are theme
 // tokens only (--hb-accent, --hb-good, --hb-bad, --hb-surface …): nothing here is a fixed hex or a fixed white.
-import { fmt, type ChartSpec } from "./chartData";
+import { bubbleNames, fmt, isNumeric, type ChartSpec } from "./chartData";
 import { niceTicks, spreadLabels, textWidth, xLabelsShown } from "./geometry";
 import { TICK_GAP } from "./layout";
 
@@ -209,8 +209,6 @@ export type BubbleLayout = {
   dots: BubbleDot[]; xTicks: { text: string; x: number }[]; yTicks: { v: number; y: number; text: string }[];
 };
 
-const isNumeric = (x: string | number) => typeof x === "number" || (typeof x === "string" && x.trim() !== "" && isFinite(Number(x)));
-
 /** A scatter with a third number as the bubble's size. The scale is padded inward by the largest radius, so no bubble
  *  crosses the axes or the card's edge. x is the dot's place when numeric (otherwise dots are spaced evenly and x
  *  names them); the names go beside the bubbles (all of them up to 12, else the biggest eight). */
@@ -232,8 +230,9 @@ export function bubbleLayout(spec: ChartSpec, W: number): BubbleLayout {
   const yAt = (v: number) => (yHi === yLo ? (top + base) / 2 : base - rMax - ((v - yLo) / (yHi - yLo)) * (base - top - 2 * rMax));
   const r = (s: number | null) => (typeof s === "number" && s > 0 ? rMin + Math.sqrt(s / sizeMax) * (rMax - rMin) : 6);
   const biggest = new Set(rows.slice().sort((a, b) => (b.s ?? 0) - (a.s ?? 0)).slice(0, 8).map((d) => d.i));
+  const names = bubbleNames(spec);
   const dots = rows.map((d): BubbleDot => {
-    const name = spec.labels?.[d.i] || (numericX ? undefined : String(spec.x[d.i]));
+    const name = names[d.i];
     return { i: d.i, x: d.x, y: d.y, size: typeof d.s === "number" ? d.s : null, cx: xAt(d.x), cy: yAt(d.y), r: r(d.s ?? null),
       name, showName: !!name && (rows.length <= 12 || biggest.has(d.i)) };
   });

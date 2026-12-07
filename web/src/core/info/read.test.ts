@@ -157,6 +157,16 @@ describe("chart point_info", () => {
     expect(r.dropped).toEqual([{ path: "0.point_info.Other", why: "no such x label: Other" }]);
   });
 
+  it("a bubble keys details by the name it draws: its label, else a word x, else Point N", () => {
+    const bubble = { type: "chart", kind: "bubble", x: [1, 5, 9], labels: ["Alpha", "Beta"],
+      series: [{ name: "Margin", data: [10, 30, 20] }] };
+    const r = one({ ...bubble, point_info: { Alpha: [HI], "Point 3": [HI], "1": [HI] } });
+    expect((r.blocks[0] as any).pointInfo).toEqual({ Alpha: [HI], "Point 3": [HI] });
+    expect(r.dropped).toEqual([{ path: "0.point_info.1", why: "no such x label: 1" }]);
+    const words = one({ ...bubble, x: ["Acme", "Beta", "Cora"], labels: [null, "Bravo"], point_info: { Acme: [HI], Bravo: [HI] } });
+    expect(Object.keys((words.blocks[0] as any).pointInfo)).toEqual(["Acme", "Bravo"]);
+  });
+
   it("keeps details for 12 labels, a tile for each sector of a treemap, and notes the 13th", () => {
     const x = Array.from({ length: 13 }, (_, i) => `S${i + 1}`);
     const tree = { type: "chart", kind: "treemap", x, series: [{ name: "Weight", data: x.map((_, i) => 13 - i) }] };

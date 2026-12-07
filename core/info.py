@@ -11,6 +11,7 @@ the walk), which is why this file never imports core/check.py.
 """
 
 import math
+import re
 from collections.abc import Callable
 
 from ..blocks.chart import chart_kind
@@ -32,6 +33,10 @@ MAX_POINT_INFO = 12       # x labels of one chart that carry details: every tile
 INFO_TITLE_MAX = 60
 SCATTER_POINTS = 200      # points of a scatter series the drawing reads (web/src/blocks/chart/read.ts)
 MAX_BOX_GROUPS = 8        # groups a box plot draws (web/src/blocks/chart/chartData.ts maxSeries)
+BUBBLE_LABEL_MAX = 40     # a bubble's label as drawn (web/src/blocks/chart/read.ts readNames)
+# The text the web's Number() reads as a number: a decimal (with an exponent), or a 0x / 0o / 0b whole number.
+JS_DECIMAL = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+JS_RADIX = re.compile(r"0[xX][0-9a-fA-F]+|0[oO][0-7]+|0[bB][01]+")
 
 # The block types that have items, the only ones walked for items' details (the web reads readItemInfo in these). Any
 # other block keeps a field named "info" as its own data (a widget's data, a simulation's values, a chart series).
@@ -162,7 +167,7 @@ def _check_point_info(block: dict, path: str, check_child: Callable[[object, str
         return [f"{path}.point_info: write an object of x label → list of blocks"]
     if len(point_info) > MAX_POINT_INFO:
         return [f"{path}.point_info: details for at most {MAX_POINT_INFO} points"]
-    labels = {str(x) for x in _x_labels(block)}
+    labels = {_js_text(x) for x in _x_labels(block)}
     problems: list[str] = []
     for label, blocks in point_info.items():
         if label not in labels:
@@ -182,6 +187,8 @@ def _x_labels(chart: dict) -> list:
     waterfall: each point's label, else "Step N" (or "Total N" for a total) by its place
       {"kind": "waterfall", "points": [{"label": "Start", "value": 5}, {"value": -2}]} → ["Start", "Step 2"]
     range without x: each point's label (or x), else "Point N";  box: x, else the series' name, else "Group N"
+    bubble: each bubble's label, else its x when the x labels are words, else "Point N"
+      {"kind": "bubble", "x": [1, 5], "labels": ["Alpha"]} → ["Alpha", "Point 2"]
     gauge: none (it has no points to tap)
     """
     kind = chart_kind(chart.get("kind"))
@@ -196,6 +203,8 @@ def _x_labels(chart: dict) -> list:
                 for i, p in enumerate(points, start=1)]
     if kind == "box":
         return _box_labels(chart)
+    if kind == "bubble":
+        return _bubble_names(chart)
     if isinstance(chart.get("x"), list) and chart["x"]:
         return chart["x"]
     if kind != "range":
@@ -226,6 +235,48 @@ def _box_labels(chart: dict) -> list:
              for k, s in enumerate(groups) if any(_is_number(v) for v in s["data"])][:MAX_BOX_GROUPS]
     return [label if label is not None else name if name is not None else f"Group {k}"
             for k, (label, name) in enumerate(named, start=1)]
+
+
+def _bubble_names(chart: dict) -> list[str]:
+    """A bubble chart's names, as the drawing gives them (web/src/blocks/chart/chartData.ts bubbleNames): the bubble's
+    label (cut at 40 characters with "…", as drawn), else its x when the x labels are not all numbers (numbers place a
+    bubble, they don't name it), else "Point N".
+
+    {"x": [1, 5], "labels": ["Alpha", "Beta"]} → ["Alpha", "Beta"];  {"x": ["Acme", "Beta"], "labels": [None, "B"]}
+      → ["Acme", "B"];  {"x": [1, 5]} → ["Point 1", "Point 2"]
+    """
+    x = [_js_text(v) for v in chart["x"]] if isinstance(chart.get("x"), list) else []
+    labels = chart.get("labels") if isinstance(chart.get("labels"), list) else []
+    words = not all(_numeric_text(v) for v in x)
+    names = []
+    for i, value in enumerate(x):
+        label = _label(labels[i]) if i < len(labels) else None
+        if label and len(label) > BUBBLE_LABEL_MAX:
+            label = label[:BUBBLE_LABEL_MAX - 1].rstrip() + "…"
+        names.append(label or (value if words and value else f"Point {i + 1}"))
+    return names
+
+
+def _js_text(value: object) -> str:
+    """A value as text the way the web's String() writes it, so a key matches the label the drawing shows:
+    1.0 → "1";  2.5 → "2.5";  True → "true";  None → "null";  "Q1" → "Q1"
+    """
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "null"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def _numeric_text(text: str) -> bool:
+    """Whether text reads as a finite number to the web's Number() (chartData.ts isNumeric):
+    "12" → yes;  " 1e3 " → yes;  "0x1F" → yes;  "" → no;  "Q1" → no;  "1e999" → no (Infinity)"""
+    text = text.strip()
+    if JS_RADIX.fullmatch(text):
+        return True
+    return bool(JS_DECIMAL.fullmatch(text)) and math.isfinite(float(text))
 
 
 def _label(value: object) -> str | None:

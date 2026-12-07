@@ -161,6 +161,25 @@ describe("pointer", () => {
   });
 });
 
+describe("bubble details", () => {
+  it("a tapped named bubble opens its own details", () => {
+    const { container } = draw({ ...BOARDS.bubble, point_info: { Beta: [{ type: "text", text: "Biggest deal" }] } });
+    const svg = container.querySelector("svg.hb-chart-svg") as SVGSVGElement;
+    const H = Number(svg.getAttribute("viewBox")!.split(" ")[3]);
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 560, bottom: H, width: 560, height: H, x: 0, y: 0, toJSON: () => ({}) });
+    const tap = (name: string) => {
+      const c = [...container.querySelectorAll("circle.hb-bubble-dot")].find((e) => e.querySelector("title")!.textContent!.startsWith(name))!;
+      const at = { clientX: Number(c.getAttribute("cx")), clientY: Number(c.getAttribute("cy")) };
+      fireEvent.pointerDown(svg, at);
+      fireEvent.click(svg, at);
+      return container.querySelector(".hb-chart-detail")!;
+    };
+    expect(tap("Beta").querySelector(".hb-chart-detail-info")!.textContent).toContain("Biggest deal");
+    fireEvent.keyDown(container.querySelector(".hb-overlay-close")!, { key: "Escape" });
+    expect(tap("Alpha").querySelector(".hb-chart-detail-info")).toBeNull();
+  });
+});
+
 describe("bubble overlap", () => {
   const hoverAt = (raw: object, pick: (c: Element[]) => Element) => {
     const { container } = draw(raw);

@@ -1,5 +1,5 @@
-import { chartKind, isOnRightScale, kindToDraw, maxSeries, pieSlices, scatterPoints, waterfallBars,
-  type ChartKind, type ChartPoint, type ChartSeries, type ChartSpan, type ChartSpec } from "./chartData";
+import { chartKind, isOnRightScale, kindToDraw, maxSeries, pieSlices, pointKeys, scatterPoints,
+  waterfallBars, type ChartKind, type ChartPoint, type ChartSeries, type ChartSpan, type ChartSpec } from "./chartData";
 import { clean, keepFirst, num, str, type Trail } from "../../core/fields";
 import { readPointInfo } from "../../core/info/read";
 import type { ReadChild } from "../../core/types";
@@ -66,11 +66,10 @@ export function readChart(raw: any, here: Trail, depth = 0, readChild?: ReadChil
     if (type === "bullet") readScale(raw, spec);
   }
   if (!spec) return null;
-  // A chart drawn inside a widget has no reader to read details with.
-  // A scatter has no x labels: its details are keyed by the first series' labelled points (core/info.py _x_labels).
-  //   {kind: "scatter", series: [{points: [{x: 1, y: 2, label: "Peak"}, {x: 3, y: 4}]}]} → keys ["Peak"]
-  const keys = type === "scatter" ? (spec.series[0]?.points ?? []).flatMap((p) => (p.label ? [p.label] : [])) : spec.x;
-  const pointInfo = readChild ? readPointInfo(raw?.point_info, keys, here.at("point_info"), depth, readChild) : undefined;
+  // A chart drawn inside a widget has no reader to read details with. Details are keyed by the names the points are
+  // picked by (pointKeys): a scatter's labelled points, a bubble's names, else the x labels.
+  const pointInfo = readChild
+    ? readPointInfo(raw?.point_info, pointKeys(spec), here.at("point_info"), depth, readChild) : undefined;
   return pointInfo ? { type: "chart", spec, pointInfo } : { type: "chart", spec };
 }
 

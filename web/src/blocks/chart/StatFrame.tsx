@@ -6,7 +6,7 @@
 // (title, legend, caveat, source). Everything the export needs is one svg inside one figure.hb-chart.
 import { useContext, useMemo, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { InInfo } from "../../core/info/context";
-import { type ChartSpec } from "./chartData";
+import { pointKeys, type ChartSpec } from "./chartData";
 import { pickKeys } from "./pick";
 import { ChartTip, type Tip } from "./ChartTip";
 import { KIND_WORDS, type Detail } from "./ChartDetail";
@@ -46,11 +46,12 @@ export function useStatFrame<M extends StatPick>(spec: ChartSpec, build: (width:
     if (!r || !r.width || !r.height) return null;
     return p.locate(((e.clientX - r.left) / r.width) * width, ((e.clientY - r.top) / r.height) * p.H);
   };
-  // The tip's title is the x label for every stats kind that has labels; a mark the drawing names itself (a gauge's
-  // target) has no label to look details up by.
+  // The tip's title is the point's name for every stats kind that has names (pointKeys: the x label, a bubble's own
+  // name); a mark the drawing names itself (a gauge's target) has no name to look details up by.
+  const keys = useMemo(() => new Set(pointKeys(spec)), [spec]);
   const tipAt = (i: number): Tip | null => {
     const t = p.tip(i);
-    return t && { ...t, key: spec.x.includes(t.title) ? t.title : undefined };
+    return t && { ...t, key: keys.has(t.title) ? t.title : undefined };
   };
   const tip = hover === null ? null : tipAt(hover);
   const detailOf = (i: number): Detail | null => {

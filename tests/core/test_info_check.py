@@ -160,6 +160,13 @@ def test_point_info_labels_match_numbers_as_text():
     assert check_blocks([chart]) == []
 
 
+def test_point_info_labels_match_x_written_the_way_the_web_writes_it():
+    # The web reads x with String(): 1.0 is "1" and true is "true", so those are the keys it keeps.
+    chart = {"type": "chart", "kind": "line", "x": [1.0, 2.5, True], "series": [{"name": "s", "data": [1, 2, 3]}]}
+    assert point_problems(chart, "1", "2.5", "true") == []
+    assert point_problems(chart, "1.0", "True") == [no_label("1.0"), no_label("True")]
+
+
 def test_point_info_lists_are_checked_like_any_details():
     chart = {"type": "chart", "kind": "line", "x": ["a"], "series": [{"name": "s", "data": [1]}],
              "point_info": {"a": [{"type": "checklist", "items": ["x"]}]}}
@@ -315,6 +322,19 @@ def test_a_range_written_as_points_names_an_unlabelled_one_by_its_place():
         {"label": None, "x": "Wed", "low": 1, "high": 2}, "not a point"]}]}
     assert point_problems(chart, "Mon", "Point 2", "Wed", "Point 4") == []
     assert point_problems(chart, "None") == [no_label("None")]
+
+
+def test_a_bubble_names_its_points_like_the_drawing():
+    # A bubble is named by its label, else its x when the x labels are words, else "Point N" (what its tip shows).
+    named = {"type": "chart", "kind": "bubble", "x": [1, 5], "labels": ["Alpha", "Beta"],
+             "series": [{"name": "Margin", "data": [10, 30]}]}
+    assert point_problems(named, "Alpha", "Beta") == []
+    assert point_problems(named, "1") == [no_label("1")]                      # numbers place a bubble, never name it
+    assert point_problems({**named, "labels": ["Alpha"]}, "Alpha", "Point 2") == []
+    assert point_problems({**named, "labels": [" ", "x" * 50]}, "Point 1", "x" * 39 + "…") == []  # cut like the drawing
+    words = {**named, "x": ["Acme", "Beta"], "labels": [None, "Bravo"]}
+    assert point_problems(words, "Acme", "Bravo") == []
+    assert point_problems(words, "Beta") == [no_label("Beta")]
 
 
 def test_a_box_plot_without_x_names_its_groups_like_the_drawing():

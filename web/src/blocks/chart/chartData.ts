@@ -254,6 +254,27 @@ export function scatterPoints(series: ChartSeries[]): DrawnPoint[] {
 
 const numOrNull = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
 
+/** Whether an x label reads as a number: 12 → true;  "1e3" → true;  "Q1" → false;  "" → false */
+export const isNumeric = (x: string | number) => typeof x === "number" || (typeof x === "string" && x.trim() !== "" && isFinite(Number(x)));
+
+/** Each bubble's name as drawn, parallel to x: its label, else its x when the x labels are words (numbers place a
+ *  bubble, they don't name it); undefined when it has neither (its hover card then reads "Point N").
+ *  x [1, 5], labels ["Alpha"] → ["Alpha", undefined];  x ["Acme", "Beta"] → ["Acme", "Beta"] */
+export function bubbleNames(spec: ChartSpec): (string | undefined)[] {
+  const numericX = spec.x.length > 0 && spec.x.every(isNumeric);
+  return spec.x.map((x, i) => spec.labels?.[i] || (numericX ? undefined : String(x)) || undefined);
+}
+
+/** The names a chart's points are picked by, which its point_info is keyed by (core/info.py _x_labels): a scatter's
+ *  labelled points of its first series, a bubble's names (else "Point N", as its hover card reads), else the x labels.
+ *  scatter [{points: [{x: 1, y: 2, label: "Peak"}, {x: 3, y: 4}]}] → ["Peak"];  bubble x [1, 5], labels ["Alpha"]
+ *  → ["Alpha", "Point 2"];  bar x ["Q1", 2025] → ["Q1", "2025"] */
+export function pointKeys(spec: ChartSpec): string[] {
+  if (spec.type === "scatter") return (spec.series[0]?.points ?? []).flatMap((p) => (p.label ? [p.label] : []));
+  if (spec.type === "bubble") return bubbleNames(spec).map((name, i) => name ?? `Point ${i + 1}`);
+  return spec.x.map(String);
+}
+
 /** One bar of a bridge: the band it covers, its label, whether it is a total, and the balance after it (its `to`). */
 export type WaterfallBar = { label?: string; from: number; to: number; total: boolean };
 

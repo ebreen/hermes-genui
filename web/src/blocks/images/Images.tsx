@@ -20,19 +20,20 @@ export function Images({ block }: { block: ImagesBlock }) {
   if (!shown.length) return null;
   const fail = (url: string) => setFailed((before) => new Set(before).add(url));
   const grid = shown.length >= GRID_FROM;
-  const strip = (
-    <div className="hb-photo-strip">
-      {shown.map(({ photo, i }) => (
-        <PhotoCard key={photo.url} photo={photo} grid={grid} id={`images.${i}`} onOpen={() => setOpen(photo)}
-          onFail={() => fail(photo.url)} />
-      ))}
-    </div>
-  );
 
+  // In the grid each photo's details follow it (inline); a photo that fails to load can turn the grid back into a
+  // strip, and the photos stay mounted through that.
   return (
     <figure className={grid ? "hb-photos hb-photos-grid" : "hb-photos"}>
       {block.title && <figcaption className="hb-chart-title">{block.title}</figcaption>}
-      {grid ? strip : <StripPeeks has={shown.some(({ photo }) => photo.info?.length)}>{strip}</StripPeeks>}
+      <StripPeeks has={shown.some(({ photo }) => photo.info?.length)} inline={grid}>
+        <div className="hb-photo-strip">
+          {shown.map(({ photo, i }) => (
+            <PhotoCard key={photo.url} photo={photo} grid={grid} id={`images.${i}`} onOpen={() => setOpen(photo)}
+              onFail={() => fail(photo.url)} />
+          ))}
+        </div>
+      </StripPeeks>
       {open && <PhotoOverlay photo={open} onClose={() => setOpen(null)} />}
     </figure>
   );

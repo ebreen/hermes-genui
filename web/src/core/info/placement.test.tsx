@@ -693,16 +693,17 @@ describe("a kpi tile with details", () => {
     expect(marks()[0].getAttribute("aria-label")).toBe("Details: How revenue is counted");
   });
 
-  it("a tap on the tile opens the details once right after it, outside any tile, and a second tap closes them", () => {
+  it("a tap on the tile opens the details once after the row, outside any tile, and a second tap closes them", () => {
+    // After the row, not as a row inside it: placed and Today rows are auto-fit grids, whose empty tracks would stop
+    // collapsing under a full-width row and shift the cards.
     boxes({ "hb-info-peek": [20, 420], "hb-info-mark": [270, 292] });
     const { container } = draw(kpis());
     fireEvent.click(screen.getByText("Revenue"));
-    const tile = marks()[0].parentElement!;
+    const row = container.querySelector(".hb-kpis")!;
     const region = screen.getByRole("region", { name: "Details: Revenue" });
-    expect(tile.nextElementSibling!.className).toBe("hb-info-peek-at");
-    expect(tile.nextElementSibling!.contains(region)).toBe(true);
-    expect(tile.contains(region)).toBe(false);
-    expect(tile.nextElementSibling!.parentElement!.className).toBe("hb-kpis");
+    expect(row.nextElementSibling!.className).toBe("hb-info-peeks");
+    expect(row.nextElementSibling!.contains(region)).toBe(true);
+    expect(row.contains(region)).toBe(false);
     expect(notch(container)).toBe("261px");
     fireEvent.click(screen.getByText("Open 9–5"));
     expect(regions()).toHaveLength(1);
@@ -777,6 +778,19 @@ describe("a photo with details", () => {
     expect(card.nextElementSibling!.contains(region)).toBe(true);
     expect(card.nextElementSibling!.parentElement!.className).toBe("hb-photo-strip");
     expect(container.querySelector(".hb-info-peeks")).toBeNull();
+  });
+
+  it("a grid that drops to a strip when a photo fails keeps its photos and the open details", () => {
+    const { container } = draw(images({}, [photo(4)]));
+    fireEvent.click(marks()[0]);
+    const kept = container.querySelector('img[src="https://x.example/2.jpg"]');
+    const mark = marks()[1];
+    fireEvent.error(container.querySelector('img[src="https://x.example/4.jpg"]')!);
+    expect(container.querySelector(".hb-photos-grid")).toBeNull();
+    expect(container.querySelector('img[src="https://x.example/2.jpg"]')).toBe(kept);
+    expect(marks()[1]).toBe(mark);
+    const region = screen.getByRole("region", { name: "Details: Photo 1" });
+    expect(container.querySelector(".hb-photo-strip")!.nextElementSibling!.contains(region)).toBe(true);
   });
 
   it("a tap on the photo still opens it large once, with the details shut", () => {

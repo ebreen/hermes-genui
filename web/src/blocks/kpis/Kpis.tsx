@@ -1,11 +1,10 @@
 // Headline numbers: a kpis row of cards (each at most 200px wide), or one stat card. A card holds its label, the big
 // number, a coloured change line and, when given a trend, a small line of it.
 // A tile of the row with details (`info`) has an ⓘ in its top-right corner and opens them on a tap anywhere on it (a
-// tile does nothing else on a tap; the ⓘ is the keyboard way in). The open details are a row of the grid right after
-// the tile's own row (kpis.css), with a notch under the tile, so on a phone, where the row wraps, they open under the
-// tile tapped. A `stat` is not a tile: its details, if any, are the block's (the corner ⓘ, core/Blocks.tsx).
+// tile does nothing else on a tap; the ⓘ is the keyboard way in). The open details sit once after the row, with a
+// notch under the tile. A `stat` is not a tile: its details, if any, are the block's (the corner ⓘ, core/Blocks.tsx).
 import type { ReactNode } from "react";
-import { ItemPeek } from "../../core/info/ItemPeek";
+import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { fmt, partColour, SHORT_FROM } from "../chart/chartData";
 import { formatAmount, formatChange, formatNumber } from "../../lib/format";
@@ -73,7 +72,7 @@ export function KpiCard({ item, trendColour, mark, onTap }: {
 function Tile({ item, trendColour, id }: { item: KpiItem; trendColour?: string; id: string }) {
   const details = useInfo({ info: item.info, title: item.infoTitle ?? item.label, id });
   if (!details.has) return <KpiCard item={item} trendColour={trendColour} />;
-  // The peek follows the tile in the grid (never inside it, so a tap in the details is not a tap on it).
+  // The peek goes to the row's one place after it (never inside the tile, so a tap in the details is not a tap on it).
   return (
     <>
       <KpiCard item={item} trendColour={trendColour} mark={details.mark} onTap={details.open} />
@@ -88,9 +87,11 @@ function Tile({ item, trendColour, id }: { item: KpiItem; trendColour?: string; 
 export function Kpis({ items }: { items: KpiItem[] }) {
   const several = items.filter((k) => k.trend).length >= 2;
   return (
-    <div className="hb-kpis">
-      {items.map((k, i) => <Tile key={i} item={k} trendColour={several ? partColour(i) : undefined} id={`items.${i}`} />)}
-    </div>
+    <StripPeeks has={items.some((k) => k.info?.length)}>
+      <div className="hb-kpis">
+        {items.map((k, i) => <Tile key={i} item={k} trendColour={several ? partColour(i) : undefined} id={`items.${i}`} />)}
+      </div>
+    </StripPeeks>
   );
 }
 

@@ -147,6 +147,24 @@ def narrow_table() -> list[dict]:
     return [t]
 
 
+def cafe_tiles() -> list[dict]:
+    """Three tiles with details, two to a row on a phone: the shape of a "cafes to try" board."""
+    names = ["Third Wave Coffee", "Koshy's", "Vidyarthi Bhavan"]
+    return [{"type": "tiles", "items": [
+        {"title": n, "subtitle": "Worth the detour", "info": [text(f"{n}: order the filter coffee."), *kempty_info()]}
+        for n in names]}]
+
+
+def day_calendar() -> list[dict]:
+    """A day's calendar whose events carry details, with a week strip: its middle column is narrow on a phone."""
+    return [{"type": "calendar", "date": "2026-12-07", "events": [
+        {"title": "Land at KIA", "start": "09:30", "info": kempty_info()},
+        {"title": "Lunch and desk reset", "start": "13:00", "end": "14:30", "place": "Third Wave, Koramangala",
+         "info": kempty_info()},
+        {"title": "Cubbon Park loop", "start": "18:30", "info": kempty_info()}],
+        "week": [{"date": f"2026-12-{d:02d}", "count": 1} for d in range(7, 14)]}]
+
+
 def chart_board() -> list[dict]:
     """A bar chart whose Q1 point carries far more details than a window can show."""
     long_rows = [[f"Region {n}", f"₹{n * 137:,}"] for n in range(1, 41)]
@@ -183,6 +201,13 @@ SCENARIOS += [
     {"id": "table-320", "width": 320, "blocks": sector_table(), "mark": "Details: Nifty IT"},
     {"id": "table-360", "width": 360, "blocks": sector_table(), "mark": "Details: Nifty IT"},
     {"id": "table-narrow-360", "width": 360, "blocks": narrow_table(), "mark": "Details: Nifty IT"},
+    # A grid that wraps, an item of its first row tapped (measured on 7 Dec in the Webapp: a tile's details opened after
+    # the whole grid, under the next row, behind the composer).
+    {"id": "tiles-360", "width": 360, "blocks": cafe_tiles(), "mark": "Details: Third Wave Coffee",
+     "cells": ".hb-tiles > .hb-tile-cell"},
+    # A calendar on a phone (measured on 7 Dec: the details opened in the 167px middle column, their place chip cut).
+    {"id": "calendar-360", "width": 360, "blocks": day_calendar(), "mark": "Details: Land at KIA",
+     "cells": ".hb-cal > .hb-cal-mid, .hb-cal > .hb-cal-week, .hb-cal"},
     # The chat around a board styles bare elements (Hermes's message prose gives a dt a top margin): measured in the
     # Webapp on 6 Dec, the facts' labels sat a margin below their values. These rules lose to any class rule.
     {"id": "host-prose-900", "width": 900, "blocks": trip_board(), "mark": "Details: Kempty Falls",
@@ -290,6 +315,7 @@ async function run(s: any) {
         out.peek = { ...rel(peek, o), position: cs.position, marginTop: parseFloat(cs.marginTop),
           marginBottom: parseFloat(cs.marginBottom), notch: rel(peek.querySelector(".hb-info-peek-notch")!, o), spill };
       }
+      if (s.cells) out.cells = [...board.querySelectorAll(s.cells)].map((e) => rel(e, o));
       const open = (panel ?? peek) as HTMLElement | null;
       out.facts = open ? [...open.querySelectorAll(".hb-info-fact")].map((f) => {
         const dt = f.querySelector("dt")!.getBoundingClientRect();
@@ -585,6 +611,36 @@ class TestRankedListOnAPhone:
         rows = runs["ranked-900"]["rows"]
         assert {round(r["bar"]) for r in rows} == {64}, rows
         assert {round(r["value"]) for r in rows} == {104}, rows  # 6.5rem: every track starts at the same x
+
+
+class TestGridAndCalendarDetailsOnAPhone:
+    """An item's details in a grid that wraps open as a row right after the item's own row, not after the whole grid;
+    a calendar's take a full-width row of the card, not its narrow middle column."""
+
+    def test_a_tiles_details_follow_its_row(self, runs):
+        r = opened(runs["tiles-360"])
+        first, second, third = r["cells"]
+        p = r["peek"]
+        assert near(first["t"], second["t"]) and second["l"] > first["l"], r["cells"]  # the tapped row stays whole
+        assert p["t"] >= first["t"] + first["h"] and p["t"] - (first["t"] + first["h"]) <= 12.5, (p, first)
+        assert third["t"] >= p["t"] + p["h"], (p, third)  # the next row goes under the details
+        assert near(p["l"], first["l"]) and near(p["l"] + p["w"], second["l"] + second["w"]), (p, r["cells"])
+        assert not p["spill"], p["spill"]
+
+    def test_a_calendars_details_take_the_cards_width(self, runs):
+        r = opened(runs["calendar-360"])
+        card, middle, week = r["cells"]
+        p = r["peek"]
+        assert p["w"] > middle["w"] + 40, (p, middle)
+        assert p["l"] < middle["l"] and p["l"] + p["w"] <= card["l"] + card["w"], (p, card)
+        assert p["t"] >= middle["t"] + middle["h"], (p, middle)
+        assert not p["spill"], p["spill"]
+
+    @pytest.mark.parametrize("sid", ["tiles-360", "calendar-360"])
+    def test_the_notch_sits_under_the_mark(self, runs, sid):
+        r = opened(runs[sid])
+        n, mk = r["peek"]["notch"], r["markAfter"]
+        assert near(n["l"] + n["w"] / 2, mk["l"] + mk["w"] / 2, 2.0), (sid, n, mk)
 
 
 class TestNotches:

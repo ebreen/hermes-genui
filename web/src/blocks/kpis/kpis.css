@@ -35,10 +35,7 @@
   vector-effect: non-scaling-stroke;
 }
 /* A tile with details: a tap anywhere on it opens them, the ⓘ is in its top-right corner (the label keeps clear of it),
-   and the open details are a row of the grid right after the tile's own row: they span every column, and dense
-   packing fills the tile's row first, so on a phone, where the row wraps, they open under the tile tapped. */
+   and the open details take the one place after the row (core/info/ItemPeek.tsx). */
 .hb-kpi-info { position: relative; cursor: pointer; }
 .hb-kpi-info > .hb-kpi-label { padding-inline-end: 22px; }
 .hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; }
-.hb-kpis:has(> .hb-info-peek-at) { grid-auto-flow: row dense; }
-.hb-kpis > .hb-info-peek-at > .hb-info-peek { grid-column: 1 / -1; margin-top: 0; }

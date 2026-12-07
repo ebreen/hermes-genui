@@ -4887,14 +4887,14 @@ import {
 } from "react";
 import { jsx as jsx30, jsxs as jsxs25 } from "react/jsx-runtime";
 var PeekHost = createContext7(null);
-function StripPeeks({ has, children }) {
+function StripPeeks({ has, inline = false, children }) {
   const [shown, setShown] = useState12(null);
   const hand = useCallback2((owner, peek) => {
     setShown((cur) => peek != null ? { owner, peek } : cur?.owner === owner ? null : cur);
   }, []);
-  return /* @__PURE__ */ jsxs25(PeekHost.Provider, { value: hand, children: [
+  return /* @__PURE__ */ jsxs25(PeekHost.Provider, { value: inline ? null : hand, children: [
     children,
-    has && /* @__PURE__ */ jsx30("div", { className: "hb-info-peeks", children: shown && /* @__PURE__ */ jsx30("div", { className: "hb-info-peek-at", children: shown.peek }, shown.owner) })
+    has && !inline && /* @__PURE__ */ jsx30("div", { className: "hb-info-peeks", children: shown && /* @__PURE__ */ jsx30("div", { className: "hb-info-peek-at", children: shown.peek }, shown.owner) })
   ] });
 }
 function ItemPeek({ peek }) {
@@ -5035,20 +5035,19 @@ function Images({ block }) {
   if (!shown.length) return null;
   const fail2 = (url) => setFailed((before) => new Set(before).add(url));
   const grid = shown.length >= GRID_FROM;
-  const strip = /* @__PURE__ */ jsx33("div", { className: "hb-photo-strip", children: shown.map(({ photo, i }) => /* @__PURE__ */ jsx33(
-    PhotoCard,
-    {
-      photo,
-      grid,
-      id: `images.${i}`,
-      onOpen: () => setOpen(photo),
-      onFail: () => fail2(photo.url)
-    },
-    photo.url
-  )) });
   return /* @__PURE__ */ jsxs27("figure", { className: grid ? "hb-photos hb-photos-grid" : "hb-photos", children: [
     block.title && /* @__PURE__ */ jsx33("figcaption", { className: "hb-chart-title", children: block.title }),
-    grid ? strip : /* @__PURE__ */ jsx33(StripPeeks, { has: shown.some(({ photo }) => photo.info?.length), children: strip }),
+    /* @__PURE__ */ jsx33(StripPeeks, { has: shown.some(({ photo }) => photo.info?.length), inline: grid, children: /* @__PURE__ */ jsx33("div", { className: "hb-photo-strip", children: shown.map(({ photo, i }) => /* @__PURE__ */ jsx33(
+      PhotoCard,
+      {
+        photo,
+        grid,
+        id: `images.${i}`,
+        onOpen: () => setOpen(photo),
+        onFail: () => fail2(photo.url)
+      },
+      photo.url
+    )) }) }),
     open && /* @__PURE__ */ jsx33(PhotoOverlay, { photo: open, onClose: () => setOpen(null) })
   ] });
 }
@@ -6572,7 +6571,7 @@ function Tile({ item, trendColour, id }) {
 }
 function Kpis({ items }) {
   const several = items.filter((k) => k.trend).length >= 2;
-  return /* @__PURE__ */ jsx47("div", { className: "hb-kpis", children: items.map((k, i) => /* @__PURE__ */ jsx47(Tile, { item: k, trendColour: several ? partColour(i) : void 0, id: `items.${i}` }, i)) });
+  return /* @__PURE__ */ jsx47(StripPeeks, { has: items.some((k) => k.info?.length), children: /* @__PURE__ */ jsx47("div", { className: "hb-kpis", children: items.map((k, i) => /* @__PURE__ */ jsx47(Tile, { item: k, trendColour: several ? partColour(i) : void 0, id: `items.${i}` }, i)) }) });
 }
 function changeClass(item) {
   const change = item.change ?? 0;
@@ -14400,7 +14399,7 @@ var source_default = ".hb-source { font-size: 11.5px; color: var(--hb-muted); }\
 var callout_default = ".hb-callout strong { color: var(--hb-ink); font-weight: 650; }\n.hb-callout {\n  display: flex;\n  gap: 10px;\n  padding: 11px 14px;\n  border-radius: 14px;\n  font-size: 13.5px;\n  line-height: 19px;\n}\n.hb-callout-icon { flex: none; margin-top: 1px; }\n.hb-callout-body { min-width: 0; color: var(--hb-ink-2); }\n.hb-callout-title { font-weight: 700; color: var(--hb-ink); }\n.hb-callout-info { background: var(--hb-accent-soft); }\n.hb-callout-info .hb-callout-icon { color: var(--hb-accent-ink); }\n.hb-callout-tip { background: color-mix(in srgb, var(--hb-good) 11%, transparent); }\n.hb-callout-tip .hb-callout-icon { color: var(--hb-good); }\n.hb-callout-warn { background: color-mix(in srgb, var(--hb-warn) 10%, transparent); }\n.hb-callout-warn .hb-callout-icon { color: var(--hb-warn); }\n";
 
 // src/blocks/kpis/kpis.css
-var kpis_default = "/* Headline numbers */\n/* Cards keep a readable width (130-200px) instead of stretching across a wide chat. */\n.hb-kpis {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(130px, 200px));\n  gap: 8px;\n}\n.hb-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; }\n.hb-kpi-label { font-size: 12px; font-weight: 500; color: var(--hb-muted); }\n.hb-kpi-value {\n  font-size: 22px;\n  line-height: 1.2;\n  font-weight: 650;\n  letter-spacing: -0.01em;\n  font-variant-numeric: tabular-nums;\n  overflow-wrap: anywhere;\n}\n.hb-kpi-value-text { font-size: 15px; font-weight: 700; }\n/* A value nobody measured: the words in the quiet text colour, so the card doesn't read as a figure. */\n.hb-kpi-value-empty { font-size: 15px; font-weight: 600; color: var(--hb-muted); }\n.hb-kpi-change { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.hb-kpi-up { color: var(--hb-good); }\n.hb-kpi-down { color: var(--hb-warn); }\n.hb-kpi-flat { color: var(--hb-muted); }\n/* A card where a fall is the good news (invert_tone): the two directions keep their class and swap their tone. */\n.hb-kpi-change.hb-kpi-invert.hb-kpi-up { color: var(--hb-warn); }\n.hb-kpi-change.hb-kpi-invert.hb-kpi-down { color: var(--hb-good); }\n.hb-kpi-spark { display: block; width: 100%; height: 28px; margin-top: 6px; overflow: visible; }\n.hb-kpi-spark path {\n  fill: none;\n  stroke: var(--hb-chart-1);\n  stroke-width: 1.75;\n  stroke-linejoin: round;\n  stroke-linecap: round;\n  vector-effect: non-scaling-stroke;\n}\n/* A tile with details: a tap anywhere on it opens them, the \u24D8 is in its top-right corner (the label keeps clear of it),\n   and the open details are a row of the grid right after the tile's own row: they span every column, and dense\n   packing fills the tile's row first, so on a phone, where the row wraps, they open under the tile tapped. */\n.hb-kpi-info { position: relative; cursor: pointer; }\n.hb-kpi-info > .hb-kpi-label { padding-inline-end: 22px; }\n.hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; }\n.hb-kpis:has(> .hb-info-peek-at) { grid-auto-flow: row dense; }\n.hb-kpis > .hb-info-peek-at > .hb-info-peek { grid-column: 1 / -1; margin-top: 0; }\n";
+var kpis_default = "/* Headline numbers */\n/* Cards keep a readable width (130-200px) instead of stretching across a wide chat. */\n.hb-kpis {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(130px, 200px));\n  gap: 8px;\n}\n.hb-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; }\n.hb-kpi-label { font-size: 12px; font-weight: 500; color: var(--hb-muted); }\n.hb-kpi-value {\n  font-size: 22px;\n  line-height: 1.2;\n  font-weight: 650;\n  letter-spacing: -0.01em;\n  font-variant-numeric: tabular-nums;\n  overflow-wrap: anywhere;\n}\n.hb-kpi-value-text { font-size: 15px; font-weight: 700; }\n/* A value nobody measured: the words in the quiet text colour, so the card doesn't read as a figure. */\n.hb-kpi-value-empty { font-size: 15px; font-weight: 600; color: var(--hb-muted); }\n.hb-kpi-change { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.hb-kpi-up { color: var(--hb-good); }\n.hb-kpi-down { color: var(--hb-warn); }\n.hb-kpi-flat { color: var(--hb-muted); }\n/* A card where a fall is the good news (invert_tone): the two directions keep their class and swap their tone. */\n.hb-kpi-change.hb-kpi-invert.hb-kpi-up { color: var(--hb-warn); }\n.hb-kpi-change.hb-kpi-invert.hb-kpi-down { color: var(--hb-good); }\n.hb-kpi-spark { display: block; width: 100%; height: 28px; margin-top: 6px; overflow: visible; }\n.hb-kpi-spark path {\n  fill: none;\n  stroke: var(--hb-chart-1);\n  stroke-width: 1.75;\n  stroke-linejoin: round;\n  stroke-linecap: round;\n  vector-effect: non-scaling-stroke;\n}\n/* A tile with details: a tap anywhere on it opens them, the \u24D8 is in its top-right corner (the label keeps clear of it),\n   and the open details take the one place after the row (core/info/ItemPeek.tsx). */\n.hb-kpi-info { position: relative; cursor: pointer; }\n.hb-kpi-info > .hb-kpi-label { padding-inline-end: 22px; }\n.hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; }\n";
 
 // src/blocks/cards/cards.css
 var cards_default = `/* Cards: a compact wall of project cards. One border, one radius, one padding per card \u2014 no nested panels. A 2-up grid

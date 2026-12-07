@@ -2,8 +2,8 @@
 // with Ask about it and the day's events as a row in the middle, and the week strip on the right, with the day
 // selected and a dot on days that have something on. On a phone the three parts stack.
 // An event with details (`info`) has an ⓘ after its name and opens them on a tap anywhere on it (an event does nothing
-// else on a tap; the ⓘ is the keyboard way in). The open details sit once after the row of events, with a notch under
-// the event.
+// else on a tap; the ⓘ is the keyboard way in). The open details take one full-width row of the card, with a notch
+// under the event: after the whole strip when wide, between the events and the week on a phone (calendar.css).
 import { useContext } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
@@ -49,7 +49,7 @@ function Event({ event: e, id }: { event: CalendarEvent; id: string }) {
       </li>
     );
   }
-  // The peek goes to the row's one place after it (never inside the event, so a tap in the details is not a tap on it).
+  // The peek goes to the card's one place for it (never inside the event, so a tap in the details is not a tap on it).
   return (
     <>
       <li title={e.place} className="hb-cal-event-open" onClick={details.open}>

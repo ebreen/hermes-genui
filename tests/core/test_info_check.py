@@ -167,6 +167,39 @@ def test_point_info_labels_match_x_written_the_way_the_web_writes_it():
     assert point_problems(chart, "1.0", "True") == [no_label("1.0"), no_label("True")]
 
 
+# What String() gives in JS (node -e 'console.log(String(v))'): a number is a double, written in its shortest digits,
+# in fixed notation from 1e-7 up to 1e21 and with an exponent beyond.
+JS_STRINGS = [
+    (1.0, "1"), (2.5, "2.5"), (0.1, "0.1"), (-0.0, "0"), (100, "100"), (1e20, "100000000000000000000"),
+    (1e21, "1e+21"), (-1e21, "-1e+21"), (1.2345678901234567e21, "1.2345678901234568e+21"), (1.5e300, "1.5e+300"),
+    (1.7976931348623157e308, "1.7976931348623157e+308"), (123456789012345680000.0, "123456789012345680000"),
+    (123e18, "123000000000000000000"), (0.000001, "0.000001"), (0.0000012345, "0.0000012345"), (1e-7, "1e-7"),
+    (1.5e-7, "1.5e-7"), (-3.75e-10, "-3.75e-10"), (5e-324, "5e-324"), (float("nan"), "NaN"),
+    (float("inf"), "Infinity"), (float("-inf"), "-Infinity"),
+    # An integer past 2^53 is the double nearest it, as JSON.parse reads it; one past the doubles is Infinity.
+    (9007199254740993, "9007199254740992"), (12345678901234567890, "12345678901234567000"), (10 ** 400, "Infinity"),
+    (True, "true"), (None, "null"), ("Q1", "Q1"),
+]
+
+
+@pytest.mark.parametrize(("value", "js"), JS_STRINGS, ids=[js for _, js in JS_STRINGS])
+def test_x_is_written_as_js_string_writes_it(value: object, js: str):
+    assert info_mod._js_text(value) == js
+
+
+def test_point_info_keys_a_far_x_as_the_web_writes_it():
+    chart = {"type": "chart", "kind": "line", "x": [1e-7, 1e21], "series": [{"name": "s", "data": [1, 2]}]}
+    assert point_problems(chart, "1e-7", "1e+21") == []
+    assert point_problems(chart, "1e-07") == [no_label("1e-07")]
+
+
+def test_only_ascii_digits_read_as_a_number():
+    # JS Number("١٢") is NaN: Arabic-Indic digits are words, so such x labels name a bubble.
+    assert info_mod._numeric_text("12") is True
+    assert info_mod._numeric_text("١٢") is False
+    assert info_mod._numeric_text("1e٣") is False
+
+
 def test_point_info_lists_are_checked_like_any_details():
     chart = {"type": "chart", "kind": "line", "x": ["a"], "series": [{"name": "s", "data": [1]}],
              "point_info": {"a": [{"type": "checklist", "items": ["x"]}]}}
@@ -335,6 +368,14 @@ def test_a_bubble_names_its_points_like_the_drawing():
     words = {**named, "x": ["Acme", "Beta"], "labels": [None, "Bravo"]}
     assert point_problems(words, "Acme", "Bravo") == []
     assert point_problems(words, "Beta") == [no_label("Beta")]
+
+
+def test_a_bubble_label_is_cut_in_utf16_units_like_the_drawing():
+    # JS counts a 😀 as two units and slices between them: 25 of them (50 units) keep 19 and half of the 20th.
+    named = {"type": "chart", "kind": "bubble", "x": [1], "series": [{"name": "Margin", "data": [10]}]}
+    assert point_problems({**named, "labels": ["😀" * 25]}, "😀" * 19 + "\ud83d…") == []
+    assert point_problems({**named, "labels": ["a" + "😀" * 25]}, "a" + "😀" * 19 + "…") == []
+    assert point_problems({**named, "labels": ["😀" * 20]}, "😀" * 20) == []                # 40 units: not cut
 
 
 def test_a_box_plot_without_x_names_its_groups_like_the_drawing():

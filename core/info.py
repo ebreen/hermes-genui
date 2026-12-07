@@ -13,6 +13,7 @@ the walk), which is why this file never imports core/check.py.
 import math
 import re
 from collections.abc import Callable
+from decimal import Decimal
 
 from ..blocks.chart import chart_kind
 from ..blocks.table import info_is_a_column, is_structured
@@ -35,7 +36,7 @@ SCATTER_POINTS = 200      # points of a scatter series the drawing reads (web/sr
 MAX_BOX_GROUPS = 8        # groups a box plot draws (web/src/blocks/chart/chartData.ts maxSeries)
 BUBBLE_LABEL_MAX = 40     # a bubble's label as drawn (web/src/blocks/chart/read.ts readNames)
 # The text the web's Number() reads as a number: a decimal (with an exponent), or a 0x / 0o / 0b whole number.
-JS_DECIMAL = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+JS_DECIMAL = re.compile(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")  # ASCII digits only, as JS
 JS_RADIX = re.compile(r"0[xX][0-9a-fA-F]+|0[oO][0-7]+|0[bB][01]+")
 
 # The block types that have items, the only ones walked for items' details (the web reads readItemInfo in these). Any
@@ -240,7 +241,8 @@ def _box_labels(chart: dict) -> list:
 def _bubble_names(chart: dict) -> list[str]:
     """A bubble chart's names, as the drawing gives them (web/src/blocks/chart/chartData.ts bubbleNames): the bubble's
     label (cut at 40 characters with "…", as drawn), else its x when the x labels are not all numbers (numbers place a
-    bubble, they don't name it), else "Point N".
+    bubble, they don't name it), else "Point N". The label's length and its cut count UTF-16 units, as JS does, so
+    a cut may halve an emoji just as the drawing's does.
 
     {"x": [1, 5], "labels": ["Alpha", "Beta"]} → ["Alpha", "Beta"];  {"x": ["Acme", "Beta"], "labels": [None, "B"]}
       → ["Acme", "B"];  {"x": [1, 5]} → ["Point 1", "Point 2"]
@@ -251,23 +253,54 @@ def _bubble_names(chart: dict) -> list[str]:
     names = []
     for i, value in enumerate(x):
         label = _label(labels[i]) if i < len(labels) else None
-        if label and len(label) > BUBBLE_LABEL_MAX:
-            label = label[:BUBBLE_LABEL_MAX - 1].rstrip() + "…"
+        units = label.encode("utf-16-le", "surrogatepass") if label else b""
+        if len(units) > 2 * BUBBLE_LABEL_MAX:
+            label = units[:2 * (BUBBLE_LABEL_MAX - 1)].decode("utf-16-le", "surrogatepass").rstrip() + "…"
         names.append(label or (value if words and value else f"Point {i + 1}"))
     return names
 
 
 def _js_text(value: object) -> str:
     """A value as text the way the web's String() writes it, so a key matches the label the drawing shows:
-    1.0 → "1";  2.5 → "2.5";  True → "true";  None → "null";  "Q1" → "Q1"
+    1.0 → "1";  2.5 → "2.5";  True → "true";  None → "null";  "Q1" → "Q1";  1e21 → "1e+21";  1e-7 → "1e-7"
     """
     if isinstance(value, bool):
         return "true" if value else "false"
     if value is None:
         return "null"
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
+    if isinstance(value, int | float):
+        return _js_number(value)
     return str(value)
+
+
+def _js_number(value: int | float) -> str:
+    """A number as JS writes it (Number::toString): first made a double, as JSON.parse reads it (an integer past
+    2^53 becomes the nearest one, past the largest Infinity), then written in its shortest digits (Python's repr has
+    the same ones): plain from 1e-7 up to 1e21, else with an exponent ("d.ddde+N", "de-N").
+    9007199254740993 → "9007199254740992";  1e20 → "100000000000000000000";  1.5e-7 → "1.5e-7";  -0.0 → "0"
+    """
+    try:
+        x = float(value)
+    except OverflowError:
+        x = math.inf if value > 0 else -math.inf
+    if math.isnan(x):
+        return "NaN"
+    if math.isinf(x):
+        return "Infinity" if x > 0 else "-Infinity"
+    if x == 0:
+        return "0"
+    sign = "-" if x < 0 else ""
+    _, digits, exponent = Decimal(repr(abs(x))).normalize().as_tuple()
+    d = "".join(map(str, digits))
+    k, n = len(d), len(d) + int(exponent)  # the value is 0.d × 10^n
+    if k <= n <= 21:
+        return sign + d + "0" * (n - k)
+    if 0 < n <= 21:
+        return f"{sign}{d[:n]}.{d[n:]}"
+    if -6 < n <= 0:
+        return f"{sign}0.{'0' * -n}{d}"
+    e = f"e{'+' if n > 0 else '-'}{abs(n - 1)}"
+    return f"{sign}{d}{e}" if k == 1 else f"{sign}{d[0]}.{d[1:]}{e}"
 
 
 def _numeric_text(text: str) -> bool:

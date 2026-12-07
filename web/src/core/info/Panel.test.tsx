@@ -195,6 +195,17 @@ describe("on a wide board", () => {
     expect(screen.getByRole("dialog").style.top).toBe(`${311 - 24}px`);
   });
 
+  it("is left alone when its own details scroll", () => {
+    draw([noted("Hello", [text("x")])]);
+    fireEvent.click(theMark());
+    expect(screen.getByRole("dialog").style.top).toBe(`${111 - 24}px`);
+    const measured = vi.mocked(HTMLElement.prototype.getBoundingClientRect).mock.calls.length;
+    mark = { left: 40, top: 300 };
+    fireEvent.scroll(screen.getByRole("dialog").querySelector(".hb-info-body")!);
+    expect(screen.getByRole("dialog").style.top).toBe(`${111 - 24}px`);
+    expect(vi.mocked(HTMLElement.prototype.getBoundingClientRect).mock.calls.length).toBe(measured);
+  });
+
   it("is placed again when the window's height changes, so it stays inside the window", () => {
     const tall = window.innerHeight;
     try {

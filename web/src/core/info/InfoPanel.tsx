@@ -86,12 +86,14 @@ function InfoPanel({ open, onClose, onNoRoom }: {
 
   // A scroll inside the board, or a window resize, moves the ⓘ or the window without a draw: draw again, so the
   // effect above places the panel afresh. Scroll events do not bubble, so the window listens in the capture phase.
-  //   the Up next row slides the card 40px left → the panel follows;  the chat scrolls → nothing (both move as one)
+  //   the Up next row slides the card 40px left → the panel follows;  the chat scrolls → nothing (both move as one);
+  //   the panel's own details scroll → nothing (the ⓘ stays put)
   const [, again] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const onScroll = (e: Event) => {
-      const board = root.current?.parentElement;
-      if (board && e.target instanceof Node && board.contains(e.target)) again();
+      const panel = root.current;
+      const board = panel?.parentElement;
+      if (board && e.target instanceof Node && board.contains(e.target) && !panel.contains(e.target)) again();
     };
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", again);

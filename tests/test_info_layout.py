@@ -165,6 +165,13 @@ def day_calendar() -> list[dict]:
         "week": [{"date": f"2026-12-{d:02d}", "count": 1} for d in range(7, 14)]}]
 
 
+def card_wall() -> list[dict]:
+    """Cards with a long title, a status chip and tags, details on each: a narrow card's head row wraps (#111)."""
+    return [{"type": "cards", "items": [
+        {"title": f"Catalogue migration for the {n} storefront", "status": "At risk", "tags": ["ops", "q1"],
+         "info": kempty_info()} for n in ("Bengaluru", "Lisbon")]}]
+
+
 def chart_board() -> list[dict]:
     """A bar chart whose Q1 point carries far more details than a window can show."""
     long_rows = [[f"Region {n}", f"₹{n * 137:,}"] for n in range(1, 41)]
@@ -205,6 +212,10 @@ SCENARIOS += [
     # the whole grid, under the next row, behind the composer).
     {"id": "tiles-360", "width": 360, "blocks": cafe_tiles(), "mark": "Details: Third Wave Coffee",
      "cells": ".hb-tiles > .hb-tile-cell"},
+    # A card wall on a phone: the head row may wrap (#111), the ⓘ must stay at its end, beside the title.
+    {"id": "cards-320", "width": 320, "blocks": card_wall(),
+     "mark": "Details: Catalogue migration for the Lisbon storefront",
+     "cells": ".hb-card-head .hb-card-title, .hb-card-head > .hb-info-mark"},
     # A calendar on a phone (measured on 7 Dec: the details opened in the 167px middle column, their place chip cut).
     {"id": "calendar-360", "width": 360, "blocks": day_calendar(), "mark": "Details: Land at KIA",
      "cells": ".hb-cal > .hb-cal-mid, .hb-cal > .hb-cal-week, .hb-cal"},
@@ -636,7 +647,14 @@ class TestGridAndCalendarDetailsOnAPhone:
         assert p["t"] >= middle["t"] + middle["h"], (p, middle)
         assert not p["spill"], p["spill"]
 
-    @pytest.mark.parametrize("sid", ["tiles-360", "calendar-360"])
+    def test_a_narrow_cards_mark_stays_beside_its_title(self, runs):
+        r = opened(runs["cards-320"])
+        title, mark = r["cells"][2], r["cells"][3]  # the second card, whose details are open
+        assert mark["t"] < title["t"] + title["h"] and mark["t"] + mark["h"] > title["t"], (title, mark)
+        assert mark["l"] >= title["l"] + title["w"] - 0.5, (title, mark)
+        assert not r["peek"]["spill"], r["peek"]["spill"]
+
+    @pytest.mark.parametrize("sid", ["tiles-360", "calendar-360", "cards-320"])
     def test_the_notch_sits_under_the_mark(self, runs, sid):
         r = opened(runs[sid])
         n, mk = r["peek"]["notch"], r["markAfter"]

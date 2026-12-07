@@ -60,6 +60,10 @@
   box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.08), 0 16px 32px -24px rgba(0, 0, 0, 0.18));
   font-size: var(--conversation-text-font-size, 0.875rem); text-align: left;
 }
+/* The panel renders inside the composer's actions slot, so the Webapp's rule that centres composer buttons in the
+   message-box row (margin-block on every `button` there, very specific) hits our list buttons too and makes the rows
+   overlap. Nothing inside the panel belongs to that row. */
+.hb-pr-panel button { margin-block: 0 !important; }
 .hb-pr-panel.hb-pr-sheet {
   width: 100vw; max-height: 72vh; border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
   border-width: 1px 0 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));

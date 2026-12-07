@@ -148,7 +148,7 @@ export function PromptList({ store, onClose, narrow = false }: Props) {
           <button type="button" role="tab" aria-selected={tab === "templates"} className="hb-pr-tab"
             onClick={() => setTab("templates")}>Templates</button>
           <button type="button" role="tab" aria-selected={tab === "mine"} className="hb-pr-tab"
-            onClick={() => setTab("mine")}>My prompts{lists ? <span className="hb-pr-count">{mine.length}</span> : null}</button>
+            onClick={() => setTab("mine")}>My prompts{mine.length > 0 ? <span className="hb-pr-count">{mine.length}</span> : null}</button>
         </span>
         <span className="hb-pr-grow" />
         <button type="button" className="hb-pr-icon" aria-label="New prompt" disabled={!lists || full}

@@ -67,6 +67,14 @@ describe("the prompt list", () => {
     expect(screen.getByRole("button", { name: "+ New prompt" })).toBeTruthy();
   });
 
+  it("counts saved prompts on the tab, but shows no 0", async () => {
+    await drawList();
+    expect(screen.getByRole("tab", { name: /My prompts/ }).textContent).toBe("My prompts");
+    cleanup();
+    await drawList({ mine: ["One", "Two"] });
+    expect(screen.getByRole("tab", { name: /My prompts/ }).textContent).toBe("My prompts2");
+  });
+
   it("saves a pasted prompt on top of the others and lands on My prompts", async () => {
     const { store, fill } = await drawList({ mine: ["Older prompt"] });
     fireEvent.click(screen.getByRole("button", { name: "New prompt" }));

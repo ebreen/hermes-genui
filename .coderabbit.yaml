@@ -3,8 +3,8 @@
 reviews:
   auto_review:
     enabled: true
-    # main is always reviewed; also review PRs aimed at the newer-work branches.
-    base_branches: ["^release/.*$", "^next$"]
+    # main is always reviewed; also review PRs aimed at dev (where contributor PRs go) and the newer-work branches.
+    base_branches: ["^dev$", "^release/.*$", "^next$"]
   path_filters:
     - "!desktop/plugin.js"        # generated bundle: maintainers rebuild it from web/src before merging
     - "!**/*.corpus.json"         # large generated test data

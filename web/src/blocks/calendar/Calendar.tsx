@@ -67,53 +67,54 @@ export function Calendar({ date, title, events, week, ask }: CalendarBlock) {
   const now = new Date();
   const day = parts(date);
   const next = nextEvent(events, date, now);
+  // The open details take a row of the card's own (calendar.css), not the middle column, which is narrow on a phone.
   return (
     <div className="hb-card hb-cal">
-      <div className="hb-cal-date">
-        <span className="hb-cal-weekday">{day.toLocaleDateString("en-GB", { weekday: "long" })}</span>
-        <span className="hb-cal-day">{day.getDate()}</span>
-        <span className="hb-cal-month">{day.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</span>
-      </div>
-      <div className="hb-cal-mid">
-        <div className="hb-cal-next-row">
-          {title && <span className="hb-cal-title">{title}</span>}
-          {next && (
-            <span className="hb-cal-next">
-              <span className="hb-cal-next-when">{relativeDay(date, now)}</span>
-              <span className="hb-cal-next-time">{next.end ? `${next.start}–${next.end}` : next.start}</span>
-              <span className="hb-cal-next-title">{next.title}</span>
-            </span>
-          )}
-          {ask && (
-            <button type="button" className="hb-cal-ask" onClick={() => fill(ask)}>
-              <Icon name="spark" size={14} /> Ask about it
-            </button>
-          )}
+      <StripPeeks has={events.some((e) => e.info?.length)}>
+        <div className="hb-cal-date">
+          <span className="hb-cal-weekday">{day.toLocaleDateString("en-GB", { weekday: "long" })}</span>
+          <span className="hb-cal-day">{day.getDate()}</span>
+          <span className="hb-cal-month">{day.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</span>
         </div>
-        {events.length ? (
-          <StripPeeks has={events.some((e) => e.info?.length)}>
+        <div className="hb-cal-mid">
+          <div className="hb-cal-next-row">
+            {title && <span className="hb-cal-title">{title}</span>}
+            {next && (
+              <span className="hb-cal-next">
+                <span className="hb-cal-next-when">{relativeDay(date, now)}</span>
+                <span className="hb-cal-next-time">{next.end ? `${next.start}–${next.end}` : next.start}</span>
+                <span className="hb-cal-next-title">{next.title}</span>
+              </span>
+            )}
+            {ask && (
+              <button type="button" className="hb-cal-ask" onClick={() => fill(ask)}>
+                <Icon name="spark" size={14} /> Ask about it
+              </button>
+            )}
+          </div>
+          {events.length ? (
             <ul className="hb-cal-events">
               {events.map((e, i) => <Event key={i} event={e} id={`events.${i}`} />)}
             </ul>
-          </StripPeeks>
-        ) : <div className="hb-cal-empty">Nothing planned</div>}
-      </div>
-      {week.length > 0 && (
-        <ul className="hb-cal-week" aria-label="This week">
-          {week.map((d) => {
-            const wd = parts(d.date);
-            const cls = [d.date === date ? "is-selected" : "", d.count > 0 ? "has-events" : ""].filter(Boolean).join(" ");
-            return (
-              <li key={d.date} className={cls}
-                aria-label={`${wd.toLocaleDateString("en-GB", { weekday: "long", day: "numeric" })}: ${d.count} events`}>
-                <span>{wd.toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
-                <b>{wd.getDate()}</b>
-                <i aria-hidden="true" />
-              </li>
-            );
-          })}
-        </ul>
-      )}
+          ) : <div className="hb-cal-empty">Nothing planned</div>}
+        </div>
+        {week.length > 0 && (
+          <ul className="hb-cal-week" aria-label="This week">
+            {week.map((d) => {
+              const wd = parts(d.date);
+              const cls = [d.date === date ? "is-selected" : "", d.count > 0 ? "has-events" : ""].filter(Boolean).join(" ");
+              return (
+                <li key={d.date} className={cls}
+                  aria-label={`${wd.toLocaleDateString("en-GB", { weekday: "long", day: "numeric" })}: ${d.count} events`}>
+                  <span>{wd.toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
+                  <b>{wd.getDate()}</b>
+                  <i aria-hidden="true" />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </StripPeeks>
     </div>
   );
 }

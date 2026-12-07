@@ -2,9 +2,10 @@
 // puts its question in the composer for the user to send; one with `run` sends its message at once.
 // A tile with details (`info`) has an ⓘ in its top-right corner. A tile that sends or fills keeps that tap: only the ⓘ
 // opens details (a tile with neither opens them on a tap, a pointer convenience; the ⓘ is the keyboard way in). The
-// open details sit once after the tiles, with a notch under the tile.
+// open details are a row of the grid right after the tile's own row (tiles.css), with a notch under the tile, so on a
+// phone, where the grid wraps, they open under the tile tapped.
 import { useContext, useState } from "react";
-import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
+import { ItemPeek } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
 import { BlockActions } from "../../host/actions";
 import type { TileItem } from "./read";
@@ -15,11 +16,9 @@ const WASHES = [1, 4, 8, 3, 6];
 
 export function Tiles({ items }: { items: TileItem[] }) {
   return (
-    <StripPeeks has={items.some((tile) => tile.info?.length)}>
-      <div className="hb-tiles">
-        {items.map((tile, i) => <Tile key={i} tile={tile} wash={WASHES[i % WASHES.length]} id={`items.${i}`} />)}
-      </div>
-    </StripPeeks>
+    <div className="hb-tiles">
+      {items.map((tile, i) => <Tile key={i} tile={tile} wash={WASHES[i % WASHES.length]} id={`items.${i}`} />)}
+    </div>
   );
 }
 
@@ -59,12 +58,14 @@ function Tile({ tile, wash, id }: { tile: TileItem; wash: number; id: string }) 
     : <div className={open ? "hb-tile hb-tile-static hb-tile-open" : "hb-tile hb-tile-static"} style={style} onClick={open}>{content}</div>;
   if (!details.has) return card;
   // The ⓘ is a button of its own, so it sits beside the tile (never inside a tile that is a button), in a cell that
-  // takes the tile's place in the grid; the open details go to the one place after the grid.
+  // takes the tile's place in the grid; the open details follow the cell, as a grid row of their own.
   return (
-    <div className="hb-tile-cell">
-      {card}
-      {details.mark}
+    <>
+      <div className="hb-tile-cell">
+        {card}
+        {details.mark}
+      </div>
       <ItemPeek peek={details.peek} />
-    </div>
+    </>
   );
 }

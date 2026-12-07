@@ -1,7 +1,9 @@
 // A strip of real photos, each with its caption and credit. A photo that fails to load (a dead link, a hotlink
 // block) hides itself; when none load the strip disappears. Clicking one opens it full size.
 // A photo with details (`info`) has an ⓘ in its top-right corner, a button of its own beside the photo's: a click on
-// the photo still opens it large and only the ⓘ opens details, which sit once after the strip (core/info/ItemPeek.tsx).
+// the photo still opens it large and only the ⓘ opens details. In a sideways strip they sit once after the strip
+// (core/info/ItemPeek.tsx); in the grid they are a row of the grid right after the photo's own row (images.css), so on
+// a phone, where the grid is one column, they open under the photo tapped.
 import { useEffect, useState, type ReactNode } from "react";
 import { ItemPeek, StripPeeks } from "../../core/info/ItemPeek";
 import { useInfo } from "../../core/info/useInfo";
@@ -18,26 +20,28 @@ export function Images({ block }: { block: ImagesBlock }) {
   if (!shown.length) return null;
   const fail = (url: string) => setFailed((before) => new Set(before).add(url));
   const grid = shown.length >= GRID_FROM;
+  const strip = (
+    <div className="hb-photo-strip">
+      {shown.map(({ photo, i }) => (
+        <PhotoCard key={photo.url} photo={photo} grid={grid} id={`images.${i}`} onOpen={() => setOpen(photo)}
+          onFail={() => fail(photo.url)} />
+      ))}
+    </div>
+  );
 
   return (
     <figure className={grid ? "hb-photos hb-photos-grid" : "hb-photos"}>
       {block.title && <figcaption className="hb-chart-title">{block.title}</figcaption>}
-      <StripPeeks has={shown.some(({ photo }) => photo.info?.length)}>
-        <div className="hb-photo-strip">
-          {shown.map(({ photo, i }) => (
-            <PhotoCard key={photo.url} photo={photo} grid={grid} id={`images.${i}`} onOpen={() => setOpen(photo)}
-              onFail={() => fail(photo.url)} />
-          ))}
-        </div>
-      </StripPeeks>
+      {grid ? strip : <StripPeeks has={shown.some(({ photo }) => photo.info?.length)}>{strip}</StripPeeks>}
       {open && <PhotoOverlay photo={open} onClose={() => setOpen(null)} />}
     </figure>
   );
 }
 
 /** One photo: the picture and its words open it large, the download link downloads it, and, with details, the ⓘ in
- *  the photo's corner opens them (its peek goes to the strip's one place after it). `id` is the photo's index path
- *  ("images.2"; useInfo puts the block's slot in front). The same one mark in the strip and in the grid. */
+ *  the photo's corner opens them (its peek goes to the strip's one place after it, or follows it in the grid). `id`
+ *  is the photo's index path ("images.2"; useInfo puts the block's slot in front). The same one mark in the strip and
+ *  in the grid. */
 function PhotoCard({ photo: p, grid, id, onOpen, onFail }: {
   photo: Photo; grid: boolean; id: string; onOpen: () => void; onFail: () => void;
 }) {

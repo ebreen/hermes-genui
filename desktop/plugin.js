@@ -5035,19 +5035,20 @@ function Images({ block }) {
   if (!shown.length) return null;
   const fail2 = (url) => setFailed((before) => new Set(before).add(url));
   const grid = shown.length >= GRID_FROM;
+  const strip = /* @__PURE__ */ jsx33("div", { className: "hb-photo-strip", children: shown.map(({ photo, i }) => /* @__PURE__ */ jsx33(
+    PhotoCard,
+    {
+      photo,
+      grid,
+      id: `images.${i}`,
+      onOpen: () => setOpen(photo),
+      onFail: () => fail2(photo.url)
+    },
+    photo.url
+  )) });
   return /* @__PURE__ */ jsxs27("figure", { className: grid ? "hb-photos hb-photos-grid" : "hb-photos", children: [
     block.title && /* @__PURE__ */ jsx33("figcaption", { className: "hb-chart-title", children: block.title }),
-    /* @__PURE__ */ jsx33(StripPeeks, { has: shown.some(({ photo }) => photo.info?.length), children: /* @__PURE__ */ jsx33("div", { className: "hb-photo-strip", children: shown.map(({ photo, i }) => /* @__PURE__ */ jsx33(
-      PhotoCard,
-      {
-        photo,
-        grid,
-        id: `images.${i}`,
-        onOpen: () => setOpen(photo),
-        onFail: () => fail2(photo.url)
-      },
-      photo.url
-    )) }) }),
+    grid ? strip : /* @__PURE__ */ jsx33(StripPeeks, { has: shown.some(({ photo }) => photo.info?.length), children: strip }),
     open && /* @__PURE__ */ jsx33(PhotoOverlay, { photo: open, onClose: () => setOpen(null) })
   ] });
 }
@@ -5372,7 +5373,7 @@ function Calendar({ date, title, events, week, ask }) {
   const now = /* @__PURE__ */ new Date();
   const day = parts(date);
   const next = nextEvent(events, date, now);
-  return /* @__PURE__ */ jsxs32("div", { className: "hb-card hb-cal", children: [
+  return /* @__PURE__ */ jsx39("div", { className: "hb-card hb-cal", children: /* @__PURE__ */ jsxs32(StripPeeks, { has: events.some((e) => e.info?.length), children: [
     /* @__PURE__ */ jsxs32("div", { className: "hb-cal-date", children: [
       /* @__PURE__ */ jsx39("span", { className: "hb-cal-weekday", children: day.toLocaleDateString("en-GB", { weekday: "long" }) }),
       /* @__PURE__ */ jsx39("span", { className: "hb-cal-day", children: day.getDate() }),
@@ -5391,7 +5392,7 @@ function Calendar({ date, title, events, week, ask }) {
           " Ask about it"
         ] })
       ] }),
-      events.length ? /* @__PURE__ */ jsx39(StripPeeks, { has: events.some((e) => e.info?.length), children: /* @__PURE__ */ jsx39("ul", { className: "hb-cal-events", children: events.map((e, i) => /* @__PURE__ */ jsx39(Event, { event: e, id: `events.${i}` }, i)) }) }) : /* @__PURE__ */ jsx39("div", { className: "hb-cal-empty", children: "Nothing planned" })
+      events.length ? /* @__PURE__ */ jsx39("ul", { className: "hb-cal-events", children: events.map((e, i) => /* @__PURE__ */ jsx39(Event, { event: e, id: `events.${i}` }, i)) }) : /* @__PURE__ */ jsx39("div", { className: "hb-cal-empty", children: "Nothing planned" })
     ] }),
     week.length > 0 && /* @__PURE__ */ jsx39("ul", { className: "hb-cal-week", "aria-label": "This week", children: week.map((d) => {
       const wd = parts(d.date);
@@ -5410,7 +5411,7 @@ function Calendar({ date, title, events, week, ask }) {
         d.date
       );
     }) })
-  ] });
+  ] }) });
 }
 
 // src/core/info/types.ts
@@ -6571,7 +6572,7 @@ function Tile({ item, trendColour, id }) {
 }
 function Kpis({ items }) {
   const several = items.filter((k) => k.trend).length >= 2;
-  return /* @__PURE__ */ jsx47(StripPeeks, { has: items.some((k) => k.info?.length), children: /* @__PURE__ */ jsx47("div", { className: "hb-kpis", children: items.map((k, i) => /* @__PURE__ */ jsx47(Tile, { item: k, trendColour: several ? partColour(i) : void 0, id: `items.${i}` }, i)) }) });
+  return /* @__PURE__ */ jsx47("div", { className: "hb-kpis", children: items.map((k, i) => /* @__PURE__ */ jsx47(Tile, { item: k, trendColour: several ? partColour(i) : void 0, id: `items.${i}` }, i)) });
 }
 function changeClass(item) {
   const change = item.change ?? 0;
@@ -11831,7 +11832,7 @@ import { useContext as useContext31, useState as useState29 } from "react";
 import { Fragment as Fragment27, jsx as jsx72, jsxs as jsxs64 } from "react/jsx-runtime";
 var WASHES = [1, 4, 8, 3, 6];
 function Tiles({ items }) {
-  return /* @__PURE__ */ jsx72(StripPeeks, { has: items.some((tile) => tile.info?.length), children: /* @__PURE__ */ jsx72("div", { className: "hb-tiles", children: items.map((tile, i) => /* @__PURE__ */ jsx72(Tile2, { tile, wash: WASHES[i % WASHES.length], id: `items.${i}` }, i)) }) });
+  return /* @__PURE__ */ jsx72("div", { className: "hb-tiles", children: items.map((tile, i) => /* @__PURE__ */ jsx72(Tile2, { tile, wash: WASHES[i % WASHES.length], id: `items.${i}` }, i)) });
 }
 function tapOf(tile, send, fill) {
   if (tile.run) return () => send(tile.run);
@@ -11856,9 +11857,11 @@ function Tile2({ tile, wash, id }) {
   const open = details2.has && !tap ? details2.open : void 0;
   const card = tap ? /* @__PURE__ */ jsx72("button", { type: "button", className: "hb-tile", onClick: tap, title: tile.run, style, children: content }) : /* @__PURE__ */ jsx72("div", { className: open ? "hb-tile hb-tile-static hb-tile-open" : "hb-tile hb-tile-static", style, onClick: open, children: content });
   if (!details2.has) return card;
-  return /* @__PURE__ */ jsxs64("div", { className: "hb-tile-cell", children: [
-    card,
-    details2.mark,
+  return /* @__PURE__ */ jsxs64(Fragment27, { children: [
+    /* @__PURE__ */ jsxs64("div", { className: "hb-tile-cell", children: [
+      card,
+      details2.mark
+    ] }),
     /* @__PURE__ */ jsx72(ItemPeek, { peek: details2.peek })
   ] });
 }
@@ -14397,7 +14400,7 @@ var source_default = ".hb-source { font-size: 11.5px; color: var(--hb-muted); }\
 var callout_default = ".hb-callout strong { color: var(--hb-ink); font-weight: 650; }\n.hb-callout {\n  display: flex;\n  gap: 10px;\n  padding: 11px 14px;\n  border-radius: 14px;\n  font-size: 13.5px;\n  line-height: 19px;\n}\n.hb-callout-icon { flex: none; margin-top: 1px; }\n.hb-callout-body { min-width: 0; color: var(--hb-ink-2); }\n.hb-callout-title { font-weight: 700; color: var(--hb-ink); }\n.hb-callout-info { background: var(--hb-accent-soft); }\n.hb-callout-info .hb-callout-icon { color: var(--hb-accent-ink); }\n.hb-callout-tip { background: color-mix(in srgb, var(--hb-good) 11%, transparent); }\n.hb-callout-tip .hb-callout-icon { color: var(--hb-good); }\n.hb-callout-warn { background: color-mix(in srgb, var(--hb-warn) 10%, transparent); }\n.hb-callout-warn .hb-callout-icon { color: var(--hb-warn); }\n";
 
 // src/blocks/kpis/kpis.css
-var kpis_default = "/* Headline numbers */\n/* Cards keep a readable width (130-200px) instead of stretching across a wide chat. */\n.hb-kpis {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(130px, 200px));\n  gap: 8px;\n}\n.hb-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; }\n.hb-kpi-label { font-size: 12px; font-weight: 500; color: var(--hb-muted); }\n.hb-kpi-value {\n  font-size: 22px;\n  line-height: 1.2;\n  font-weight: 650;\n  letter-spacing: -0.01em;\n  font-variant-numeric: tabular-nums;\n  overflow-wrap: anywhere;\n}\n.hb-kpi-value-text { font-size: 15px; font-weight: 700; }\n/* A value nobody measured: the words in the quiet text colour, so the card doesn't read as a figure. */\n.hb-kpi-value-empty { font-size: 15px; font-weight: 600; color: var(--hb-muted); }\n.hb-kpi-change { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.hb-kpi-up { color: var(--hb-good); }\n.hb-kpi-down { color: var(--hb-warn); }\n.hb-kpi-flat { color: var(--hb-muted); }\n/* A card where a fall is the good news (invert_tone): the two directions keep their class and swap their tone. */\n.hb-kpi-change.hb-kpi-invert.hb-kpi-up { color: var(--hb-warn); }\n.hb-kpi-change.hb-kpi-invert.hb-kpi-down { color: var(--hb-good); }\n.hb-kpi-spark { display: block; width: 100%; height: 28px; margin-top: 6px; overflow: visible; }\n.hb-kpi-spark path {\n  fill: none;\n  stroke: var(--hb-chart-1);\n  stroke-width: 1.75;\n  stroke-linejoin: round;\n  stroke-linecap: round;\n  vector-effect: non-scaling-stroke;\n}\n/* A tile with details: a tap anywhere on it opens them, the \u24D8 is in its top-right corner (the label keeps clear of it),\n   and the open details take the one place after the row (core/info/ItemPeek.tsx). */\n.hb-kpi-info { position: relative; cursor: pointer; }\n.hb-kpi-info > .hb-kpi-label { padding-inline-end: 22px; }\n.hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; }\n";
+var kpis_default = "/* Headline numbers */\n/* Cards keep a readable width (130-200px) instead of stretching across a wide chat. */\n.hb-kpis {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(130px, 200px));\n  gap: 8px;\n}\n.hb-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; }\n.hb-kpi-label { font-size: 12px; font-weight: 500; color: var(--hb-muted); }\n.hb-kpi-value {\n  font-size: 22px;\n  line-height: 1.2;\n  font-weight: 650;\n  letter-spacing: -0.01em;\n  font-variant-numeric: tabular-nums;\n  overflow-wrap: anywhere;\n}\n.hb-kpi-value-text { font-size: 15px; font-weight: 700; }\n/* A value nobody measured: the words in the quiet text colour, so the card doesn't read as a figure. */\n.hb-kpi-value-empty { font-size: 15px; font-weight: 600; color: var(--hb-muted); }\n.hb-kpi-change { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }\n.hb-kpi-up { color: var(--hb-good); }\n.hb-kpi-down { color: var(--hb-warn); }\n.hb-kpi-flat { color: var(--hb-muted); }\n/* A card where a fall is the good news (invert_tone): the two directions keep their class and swap their tone. */\n.hb-kpi-change.hb-kpi-invert.hb-kpi-up { color: var(--hb-warn); }\n.hb-kpi-change.hb-kpi-invert.hb-kpi-down { color: var(--hb-good); }\n.hb-kpi-spark { display: block; width: 100%; height: 28px; margin-top: 6px; overflow: visible; }\n.hb-kpi-spark path {\n  fill: none;\n  stroke: var(--hb-chart-1);\n  stroke-width: 1.75;\n  stroke-linejoin: round;\n  stroke-linecap: round;\n  vector-effect: non-scaling-stroke;\n}\n/* A tile with details: a tap anywhere on it opens them, the \u24D8 is in its top-right corner (the label keeps clear of it),\n   and the open details are a row of the grid right after the tile's own row: they span every column, and dense\n   packing fills the tile's row first, so on a phone, where the row wraps, they open under the tile tapped. */\n.hb-kpi-info { position: relative; cursor: pointer; }\n.hb-kpi-info > .hb-kpi-label { padding-inline-end: 22px; }\n.hb-kpi-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; }\n.hb-kpis:has(> .hb-info-peek-at) { grid-auto-flow: row dense; }\n.hb-kpis > .hb-info-peek-at > .hb-info-peek { grid-column: 1 / -1; margin-top: 0; }\n";
 
 // src/blocks/cards/cards.css
 var cards_default = `/* Cards: a compact wall of project cards. One border, one radius, one padding per card \u2014 no nested panels. A 2-up grid
@@ -14980,10 +14983,14 @@ var images_default = `/* Photos */
 .hb-photo-overlay-text { max-width: 720px; text-align: center; font-size: 14px; color: rgba(255, 255, 255, 0.92); }
 .hb-photo-overlay-text span { color: rgba(255, 255, 255, 0.6); }
 /* A photo with details: the \u24D8 rides its top-right corner on a frosted dot (it lies over the picture; the download
-   control keeps the bottom-right), and the open details take the strip's one place after it. */
+   control keeps the bottom-right). In a sideways strip the open details take the one place after it; in the grid
+   they are a row right after the photo's own row (spanning every column, the photo's row filled first), so on a
+   phone, where the grid is one column, they open under the photo tapped. */
 .hb-photo-info > .hb-info-mark { position: absolute; top: 8px; right: 8px; z-index: 1; }
 .hb-photo-info > .hb-info-mark:not([aria-expanded="true"]) { color: #fff; background: rgba(12, 8, 24, 0.42); backdrop-filter: blur(6px); }
 .hb-photos .hb-info-peeks > .hb-info-peek-at > .hb-info-peek { margin-top: 0; }
+.hb-photos-grid .hb-photo-strip:has(> .hb-info-peek-at) { grid-auto-flow: row dense; }
+.hb-photos-grid .hb-photo-strip > .hb-info-peek-at > .hb-info-peek { grid-column: 1 / -1; margin-top: 0; }
 `;
 
 // src/blocks/table/table.css
@@ -15225,12 +15232,16 @@ var tiles_default = `/* Tiles: cover cards. Every card keeps the cover shape \u2
 .hb-tile-static:hover,
 .hb-tile-static:active { transform: none; }
 /* A tile with details sits in a cell that takes its place in the grid, the \u24D8 in the cell's top-right corner on a
-   frosted dot (it lies over a photo). A tile with neither run nor ask opens its details on a tap. */
+   frosted dot (it lies over a photo). A tile with neither run nor ask opens its details on a tap. The open details
+   are a row of the grid right after the tile's own row: they span every column, and dense packing fills the tile's
+   row first, so on a phone, where the grid wraps, they open under the tile tapped. */
 .hb-tile-cell { position: relative; min-width: 0; }
 .hb-tile-cell > .hb-tile { width: 100%; }
 .hb-tile-open { cursor: pointer; }
 .hb-tile-cell > .hb-info-mark { position: absolute; top: 8px; right: 8px; z-index: 1; }
 .hb-tile-cell > .hb-info-mark:not([aria-expanded="true"]) { color: #fff; background: rgba(12, 8, 24, 0.42); backdrop-filter: blur(6px); }
+.hb-tiles:has(> .hb-info-peek-at) { grid-auto-flow: row dense; }
+.hb-tiles > .hb-info-peek-at > .hb-info-peek { grid-column: 1 / -1; margin-top: 0; }
 .hb-tile:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }
 .hb-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hb-tile-icon {
@@ -15358,7 +15369,7 @@ var tracker_default = '/* tracker: Needs you | Handled. Small and quiet: an 11px
 var prepared_default = "/* prepared: photo ideas, two by two, captions on a dark scrim; small, quiet buttons. */\n.hb-prep { display: flex; flex-direction: column; gap: 10px; min-width: 0; }\n.hb-prep-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--hb-muted); }\n.hb-prep-group { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--hb-line);\n  border-radius: 12px; background: var(--hb-card); }\n.hb-prep-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }\n.hb-prep-title { font-size: 14px; font-weight: 600; }\n.hb-prep-date { font-size: 12px; color: var(--hb-muted); white-space: nowrap; }\n.hb-prep-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }\n.hb-prep-idea { all: unset; cursor: pointer; position: relative; overflow: hidden; border-radius: 10px; aspect-ratio: 4 / 3;\n  max-width: 100%; background: linear-gradient(140deg, #6b7a99, #a3b0c7); }\n.hb-prep-idea img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }\n.hb-prep-idea:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-prep-cap { position: absolute; inset: auto 0 0 0; padding: 16px 8px 6px; color: #fff; font-size: 12px; font-weight: 600;\n  line-height: 1.25; background: linear-gradient(180deg, transparent, rgba(10, 8, 20, .72)); display: flex; flex-direction: column; }\n.hb-prep-cap small { font-size: 10.5px; font-weight: 500; opacity: .85; }\n.hb-prep-ask { all: unset; cursor: pointer; align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 10px;\n  border-radius: 999px; border: 1px solid var(--hb-accent); color: var(--hb-accent-ink); }\n.hb-prep-ask:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n";
 
 // src/blocks/calendar/calendar.css
-var calendar_default = "/* calendar: one flat, wide strip after Odie's Today. Date | next event and the day's events | the week. It stacks on\n   a phone. */\n.hb-blocks .hb-cal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;\n  padding: 12px 16px; border-radius: 22px;\n  background: linear-gradient(110deg, color-mix(in srgb, #8a63d2 12%, var(--hb-card)),\n    color-mix(in srgb, #e86aa6 9%, var(--hb-card)) 80%); }\n@media (max-width: 760px) { .hb-blocks .hb-cal { grid-template-columns: auto minmax(0, 1fr); }\n  .hb-cal-week { grid-column: 1 / -1; } }\n\n.hb-cal-date { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding-right: 16px;\n  border-right: 1px solid var(--hb-line); }\n.hb-cal-weekday { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--hb-ink-2); }\n.hb-cal-day { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }\n.hb-cal-month { font-size: 11.5px; color: var(--hb-muted); white-space: nowrap; }\n\n.hb-cal-mid { display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.hb-cal-next-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }\n.hb-cal-title { font-size: 13px; font-weight: 700; color: var(--hb-ink-2); }\n.hb-cal-next { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }\n.hb-cal-next-when { font-size: 12px; font-weight: 700; color: var(--hb-accent); }\n.hb-cal-next-time { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }\n.hb-cal-next-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hb-cal-ask { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;\n  border-radius: 99px; background: var(--hb-ink); color: var(--hb-surface, #fff); font-size: 12.5px; font-weight: 600;\n  margin-left: auto; }\n.hb-cal-ask:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-cal-events { list-style: none; margin: 0; padding: 0 28px 2px 0; display: flex; gap: 5px; overflow-x: auto; overflow-y: hidden;\n  scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);\n  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }\n.hb-cal-events li { flex: 0 0 auto; display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px;\n  border-radius: 99px; background: color-mix(in srgb, var(--hb-surface, #fff) 70%, transparent);\n  border: 1px solid var(--hb-line); font-size: 11px; line-height: 1.5; white-space: nowrap; }\n.hb-cal-event-time { font-weight: 700; color: var(--hb-ink-2); font-variant-numeric: tabular-nums; }\n.hb-cal-event-title { font-weight: 500; }\n.hb-cal-empty { font-size: 13px; color: var(--hb-muted); }\n\n.hb-cal-week { list-style: none; margin: 0; padding: 3px; display: grid; grid-template-columns: repeat(7, 30px); gap: 2px;\n  border-radius: 16px; background: color-mix(in srgb, var(--hb-surface, #fff) 70%, transparent); border: 1px solid var(--hb-line); }\n@media (max-width: 760px) { .hb-cal-week { grid-template-columns: repeat(7, minmax(0, 1fr)); } }\n.hb-cal-week li { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0; border-radius: 10px;\n  font-size: 10px; color: var(--hb-muted); }\n.hb-cal-week li b { font-size: 13px; font-weight: 600; color: var(--hb-ink-2); font-variant-numeric: tabular-nums; }\n.hb-cal-week li i { width: 4px; height: 4px; border-radius: 50%; }\n.hb-cal-week li.has-events i { background: var(--hb-accent); }\n.hb-cal-week li.is-selected { background: var(--hb-ink); color: var(--hb-surface, #fff); }\n.hb-cal-week li.is-selected b { color: var(--hb-surface, #fff); }\n.hb-cal-week li.is-selected.has-events i { background: var(--hb-surface, #fff); }\n/* An event with details: a tap anywhere on it opens them, the \u24D8 follows its name (smaller than elsewhere, with no\n   height of its own, so the pill keeps its size; its centre stays within 2px of where the peek's notch aims), and the\n   open details take the one place after the row (core/info/ItemPeek.tsx). */\n.hb-cal-event-open { cursor: pointer; }\n.hb-cal-event-open > .hb-info-mark { width: 18px; height: 18px; margin: -4px 0; }\n.hb-cal-event-open > .hb-info-mark svg { width: 14px; height: 14px; }\n.hb-cal-mid > .hb-info-peeks > .hb-info-peek-at > .hb-info-peek { margin-top: 0; }\n";
+var calendar_default = "/* calendar: one flat, wide strip after Odie's Today. Date | next event and the day's events | the week. It stacks on\n   a phone. */\n.hb-blocks .hb-cal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;\n  padding: 12px 16px; border-radius: 22px;\n  background: linear-gradient(110deg, color-mix(in srgb, #8a63d2 12%, var(--hb-card)),\n    color-mix(in srgb, #e86aa6 9%, var(--hb-card)) 80%); }\n@media (max-width: 760px) { .hb-blocks .hb-cal { grid-template-columns: auto minmax(0, 1fr); }\n  .hb-cal-week { grid-column: 1 / -1; } }\n\n.hb-cal-date { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding-right: 16px;\n  border-right: 1px solid var(--hb-line); }\n.hb-cal-weekday { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--hb-ink-2); }\n.hb-cal-day { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }\n.hb-cal-month { font-size: 11.5px; color: var(--hb-muted); white-space: nowrap; }\n\n.hb-cal-mid { display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.hb-cal-next-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }\n.hb-cal-title { font-size: 13px; font-weight: 700; color: var(--hb-ink-2); }\n.hb-cal-next { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }\n.hb-cal-next-when { font-size: 12px; font-weight: 700; color: var(--hb-accent); }\n.hb-cal-next-time { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }\n.hb-cal-next-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hb-cal-ask { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;\n  border-radius: 99px; background: var(--hb-ink); color: var(--hb-surface, #fff); font-size: 12.5px; font-weight: 600;\n  margin-left: auto; }\n.hb-cal-ask:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-cal-events { list-style: none; margin: 0; padding: 0 28px 2px 0; display: flex; gap: 5px; overflow-x: auto; overflow-y: hidden;\n  scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);\n  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }\n.hb-cal-events li { flex: 0 0 auto; display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px;\n  border-radius: 99px; background: color-mix(in srgb, var(--hb-surface, #fff) 70%, transparent);\n  border: 1px solid var(--hb-line); font-size: 11px; line-height: 1.5; white-space: nowrap; }\n.hb-cal-event-time { font-weight: 700; color: var(--hb-ink-2); font-variant-numeric: tabular-nums; }\n.hb-cal-event-title { font-weight: 500; }\n.hb-cal-empty { font-size: 13px; color: var(--hb-muted); }\n\n.hb-cal-week { list-style: none; margin: 0; padding: 3px; display: grid; grid-template-columns: repeat(7, 30px); gap: 2px;\n  border-radius: 16px; background: color-mix(in srgb, var(--hb-surface, #fff) 70%, transparent); border: 1px solid var(--hb-line); }\n@media (max-width: 760px) { .hb-cal-week { grid-template-columns: repeat(7, minmax(0, 1fr)); } }\n.hb-cal-week li { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0; border-radius: 10px;\n  font-size: 10px; color: var(--hb-muted); }\n.hb-cal-week li b { font-size: 13px; font-weight: 600; color: var(--hb-ink-2); font-variant-numeric: tabular-nums; }\n.hb-cal-week li i { width: 4px; height: 4px; border-radius: 50%; }\n.hb-cal-week li.has-events i { background: var(--hb-accent); }\n.hb-cal-week li.is-selected { background: var(--hb-ink); color: var(--hb-surface, #fff); }\n.hb-cal-week li.is-selected b { color: var(--hb-surface, #fff); }\n.hb-cal-week li.is-selected.has-events i { background: var(--hb-surface, #fff); }\n/* An event with details: a tap anywhere on it opens them, the \u24D8 follows its name (smaller than elsewhere, with no\n   height of its own, so the pill keeps its size; its centre stays within 2px of where the peek's notch aims), and the\n   open details take one full-width row of the card (core/info/ItemPeek.tsx): after the strip when wide, between the\n   events and the week when stacked on a phone. Shut, the row draws nothing (info.css), so it adds no grid gap. */\n.hb-cal-event-open { cursor: pointer; }\n.hb-cal-event-open > .hb-info-mark { width: 18px; height: 18px; margin: -4px 0; }\n.hb-cal-event-open > .hb-info-mark svg { width: 14px; height: 14px; }\n.hb-cal > .hb-info-peeks { grid-column: 1 / -1; }\n.hb-cal > .hb-info-peeks > .hb-info-peek-at > .hb-info-peek { margin-top: 0; }\n@media (max-width: 760px) { .hb-cal > .hb-info-peeks { order: 1; } .hb-cal > .hb-cal-week { order: 2; } }\n";
 
 // src/blocks/upnext/upnext.css
 var upnext_default = `/* upnext: Odie's Up Next cards. Each card takes its kind's two pastel colours (--ka, --kb from EventArt's kindVars),
@@ -15522,9 +15533,11 @@ var info_default = `/* Details (core/info): the \u24D8 mark an item or a block w
 
 /* The inline peek: part of the board's own flow, under its item, with a notch pointing up at it. The notch sits at
    --hb-info-notch-x across the peek: InfoPeek.tsx moves it under the \u24D8 the details belong to (22px is only where it
-   stands until then). */
+   stands until then). When it opens it scrolls into view (InfoPeek.tsx), stopping this far short of the chat's
+   edges: the chat's composer floats over the bottom of the chat (about 55px on a phone), so its foot stays clear. */
 .hb-info-peek {
   --hb-info-notch-x: 22px;
+  scroll-margin: 12px 0 80px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -15539,8 +15552,8 @@ var info_default = `/* Details (core/info): the \u24D8 mark an item or a block w
   cursor: auto;
   animation: hb-info-appear 0.22s var(--hb-ease-out);
 }
-/* An item in a strip or a wall (ItemPeek.tsx) sends its peek through a wrapper that draws no box. A strip's open
-   details sit once, after the strip, in this place of their own. */
+/* An item in a strip or a grid (ItemPeek.tsx) sends its peek through a wrapper that draws no box. A sideways strip's
+   open details sit once, after the strip, in this place of their own; a grid's follow their item as a row. */
 .hb-info-peek-at { display: contents; }
 .hb-info-peeks:empty { display: none; }
 .hb-info-peek-notch {

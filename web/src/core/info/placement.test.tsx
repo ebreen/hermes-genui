@@ -408,15 +408,18 @@ describe("a tile with details", () => {
     expect(regions()).toEqual([]);
   });
 
-  it("shows its peek once, after the tiles and outside any tile, one at a time, with a notch under the tile", () => {
+  it("shows its peek right after its own cell, as a row of the grid, outside any tile, one at a time, with a notch", () => {
+    // A row of its own straight after the tile (tiles.css spans it and fills the tile's row first), so on a phone,
+    // where the grid wraps, the details open under the tile tapped and not rows further down.
     boxes({ "hb-info-peek": [0, 400], "hb-info-mark": [360, 382] });
     const { container } = draw(tiles());
     fireEvent.click(marks()[1]);
-    const grid = container.querySelector(".hb-tiles")!;
+    const cell = marks()[1].parentElement!;
     const region = screen.getByRole("region");
-    expect(grid.nextElementSibling!.className).toBe("hb-info-peeks");
-    expect(grid.nextElementSibling!.contains(region)).toBe(true);
-    expect(grid.contains(region)).toBe(false);
+    expect(cell.nextElementSibling!.className).toBe("hb-info-peek-at");
+    expect(cell.nextElementSibling!.contains(region)).toBe(true);
+    expect(cell.nextElementSibling!.parentElement!.className).toBe("hb-tiles");
+    expect(container.querySelector(".hb-info-peeks")).toBeNull();
     expect(notch(container)).toBe("371px");
     fireEvent.click(marks()[2]);
     expect(screen.getByRole("region", { name: "Details: Static" })).toBeTruthy();
@@ -441,7 +444,7 @@ describe("a tile with details", () => {
     delete (gone[0].items[2] as { info?: unknown[] }).info;
     rerender(at(gone));
     expect(regions()).toEqual([]);
-    expect(container.querySelector(".hb-info-peeks")!.childElementCount).toBe(0);
+    expect(container.querySelector(".hb-info-peek-at")).toBeNull();
   });
 });
 
@@ -690,15 +693,16 @@ describe("a kpi tile with details", () => {
     expect(marks()[0].getAttribute("aria-label")).toBe("Details: How revenue is counted");
   });
 
-  it("a tap on the tile opens the details once after the row, outside any tile, and a second tap closes them", () => {
+  it("a tap on the tile opens the details once right after it, outside any tile, and a second tap closes them", () => {
     boxes({ "hb-info-peek": [20, 420], "hb-info-mark": [270, 292] });
     const { container } = draw(kpis());
     fireEvent.click(screen.getByText("Revenue"));
-    const row = container.querySelector(".hb-kpis")!;
+    const tile = marks()[0].parentElement!;
     const region = screen.getByRole("region", { name: "Details: Revenue" });
-    expect(row.nextElementSibling!.className).toBe("hb-info-peeks");
-    expect(row.nextElementSibling!.contains(region)).toBe(true);
-    expect(row.contains(region)).toBe(false);
+    expect(tile.nextElementSibling!.className).toBe("hb-info-peek-at");
+    expect(tile.nextElementSibling!.contains(region)).toBe(true);
+    expect(tile.contains(region)).toBe(false);
+    expect(tile.nextElementSibling!.parentElement!.className).toBe("hb-kpis");
     expect(notch(container)).toBe("261px");
     fireEvent.click(screen.getByText("Open 9–5"));
     expect(regions()).toHaveLength(1);
@@ -764,6 +768,17 @@ describe("a photo with details", () => {
     expect(container.querySelectorAll(".hb-info-mark")).toHaveLength(2);
   });
 
+  it("in the grid layout the details open right after the photo, as a row of the grid (stacked on a phone)", () => {
+    const { container } = draw(images({}, [photo(4)]));
+    fireEvent.click(marks()[1]);
+    const card = marks()[1].parentElement!;
+    const region = screen.getByRole("region", { name: "Details: Photo" });
+    expect(card.nextElementSibling!.className).toBe("hb-info-peek-at");
+    expect(card.nextElementSibling!.contains(region)).toBe(true);
+    expect(card.nextElementSibling!.parentElement!.className).toBe("hb-photo-strip");
+    expect(container.querySelector(".hb-info-peeks")).toBeNull();
+  });
+
   it("a tap on the photo still opens it large once, with the details shut", () => {
     draw(images());
     fireEvent.click(screen.getByRole("button", { name: "Photo 1" }));
@@ -822,10 +837,11 @@ describe("a calendar event with details", () => {
     fireEvent.click(container.querySelector(".hb-cal-event-title")!);
     const region = screen.getByRole("region", { name: "Details: Farmers market" });
     expect(region.textContent).toContain("09:00–10:00 · Ballard Ave NW");
-    const row = container.querySelector(".hb-cal-events")!;
-    expect(row.nextElementSibling!.className).toBe("hb-info-peeks");
-    expect(row.nextElementSibling!.contains(region)).toBe(true);
-    expect(row.contains(region)).toBe(false);
+    // A row of the card's own, not the narrow middle column: on a phone the CSS puts it under the events, full width.
+    const peeks = container.querySelector(".hb-cal > .hb-info-peeks")!;
+    expect(peeks.contains(region)).toBe(true);
+    expect(container.querySelector(".hb-cal-mid")!.contains(region)).toBe(false);
+    expect(container.querySelector(".hb-cal-events")!.contains(region)).toBe(false);
     expect(notch(container)).toBe("261px");
     fireEvent.click(screen.getByText("Open 9–5"));
     expect(regions()).toHaveLength(1);

@@ -209,10 +209,10 @@ function composerActions(composer, sessionId) {
 }
 
 // src/host/BlockTag.tsx
-import { useContext as useContext39, useEffect as useEffect15, useLayoutEffect as useLayoutEffect12, useReducer, useRef as useRef26, useState as useState36 } from "react";
+import { useContext as useContext39, useEffect as useEffect15, useLayoutEffect as useLayoutEffect12, useReducer as useReducer3, useRef as useRef26, useState as useState37 } from "react";
 
 // src/core/Blocks.tsx
-import { Component as ReactComponent, Fragment as Fragment31, useContext as useContext36, useEffect as useEffect12, useRef as useRef24 } from "react";
+import { Component as ReactComponent, Fragment as Fragment32, useContext as useContext36, useEffect as useEffect12, useRef as useRef24 } from "react";
 
 // src/host/wheel.ts
 var LINE = 16;
@@ -1868,7 +1868,7 @@ function tryParse(formula) {
 }
 
 // src/blocks/chart/Chart.tsx
-import { useContext as useContext13, useId, useMemo as useMemo6, useRef as useRef9, useState as useState11 } from "react";
+import { useContext as useContext13, useId, useMemo as useMemo6, useRef as useRef9, useState as useState12 } from "react";
 
 // src/core/info/context.ts
 import { createContext as createContext4 } from "react";
@@ -2296,10 +2296,10 @@ function pickKeys(n, at2, pick, rows = false, activate) {
 }
 
 // src/blocks/chart/ChartTip.tsx
-import { useContext as useContext7, useLayoutEffect as useLayoutEffect2, useRef as useRef3, useState as useState5 } from "react";
+import { useContext as useContext7, useLayoutEffect as useLayoutEffect2, useRef as useRef3, useState as useState6 } from "react";
 
 // src/blocks/chart/PointDetail.tsx
-import { createContext as createContext6, useContext as useContext6 } from "react";
+import { createContext as createContext6, useContext as useContext6, useState as useState5 } from "react";
 
 // src/blocks/chart/ChartDetail.tsx
 import { useContext as useContext5, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2 } from "react";
@@ -2355,6 +2355,13 @@ function allowed(blocks, caps, captions) {
   const dropPhoto = !caps.remoteImages, dropLink = !caps.openOutside;
   for (const b of blocks) {
     if (!caps.openOutside && OUTSIDE.has(b.type)) continue;
+    if (dropLink && b.type === "button" && b.url) {
+      if (b.run) {
+        const { url: _url, ...rest } = b;
+        out.push(rest);
+      }
+      continue;
+    }
     if (!caps.remoteImages && b.type === "images") {
       for (const p of b.images) if (p.caption) captions.push(p.caption);
       continue;
@@ -2520,7 +2527,8 @@ import { jsx as jsx8 } from "react/jsx-runtime";
 var PointInfo = createContext6(void 0);
 var askAbout = (datum, chartTitle) => `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
 function PointDetail({ detail, onClose }) {
-  const pointInfo = useContext6(PointInfo);
+  const live = useContext6(PointInfo);
+  const [pointInfo] = useState5(live);
   const key = detail.x;
   const info = pointInfo && key !== void 0 && Object.hasOwn(pointInfo, key) ? pointInfo[key] : void 0;
   const ask = pointInfo && key !== void 0 && !info ? askAbout(detail.datum, detail.chartTitle) : void 0;
@@ -2539,7 +2547,7 @@ function tipPlace(x, y, tipWidth, tipHeight, boxWidth) {
 }
 function ChartTip({ tip }) {
   const card = useRef3(null);
-  const [kept, setKept] = useState5(tip);
+  const [kept, setKept] = useState6(tip);
   if (tip && tip !== kept) setKept(tip);
   const shown = tip ?? kept;
   const pointInfo = useContext7(PointInfo);
@@ -2808,7 +2816,7 @@ function Area({ bands, layout, colour }) {
 }
 
 // src/blocks/chart/HBarChart.tsx
-import { Fragment as Fragment3, useContext as useContext8, useRef as useRef4, useState as useState6 } from "react";
+import { Fragment as Fragment3, useContext as useContext8, useRef as useRef4, useState as useState7 } from "react";
 
 // src/blocks/chart/hbarLayout.ts
 function hbarSpan(spec) {
@@ -2826,9 +2834,9 @@ function hbarBarOf(v, span, zeroAt) {
 // src/blocks/chart/HBarChart.tsx
 import { Fragment as Fragment4, jsx as jsx14, jsxs as jsxs9 } from "react/jsx-runtime";
 function HBarChart({ spec }) {
-  const [tip, setTip] = useState6(null);
-  const [picked, setPicked] = useState6(null);
-  const [drill, setDrill] = useState6(null);
+  const [tip, setTip] = useState7(null);
+  const [picked, setPicked] = useState7(null);
+  const [drill, setDrill] = useState7(null);
   const inInfo = useContext8(InInfo);
   const box = useRef4(null);
   const grid = useRef4(null);
@@ -3354,14 +3362,14 @@ function treemapLayout(spec, W) {
 }
 
 // src/blocks/chart/StatFrame.tsx
-import { useContext as useContext9, useMemo as useMemo3, useRef as useRef5, useState as useState7 } from "react";
+import { useContext as useContext9, useMemo as useMemo3, useRef as useRef5, useState as useState8 } from "react";
 import { Fragment as Fragment5, jsx as jsx15, jsxs as jsxs10 } from "react/jsx-runtime";
 function useStatFrame(spec, build) {
   const plot = useRef5(null);
   const svg = useRef5(null);
   const width = useWidth(plot);
-  const [hover, setHover] = useState7(null);
-  const [drill, setDrill] = useState7(null);
+  const [hover, setHover] = useState8(null);
+  const [drill, setDrill] = useState8(null);
   const inInfo = useContext9(InInfo);
   const down = useRef5(null);
   const p = useMemo3(() => build(width), [spec, width]);
@@ -4125,7 +4133,7 @@ function Treemap({ spec }) {
 }
 
 // src/blocks/chart/PieChart.tsx
-import { useContext as useContext10, useRef as useRef6, useState as useState8 } from "react";
+import { useContext as useContext10, useRef as useRef6, useState as useState9 } from "react";
 import { Fragment as Fragment6, jsx as jsx25, jsxs as jsxs20 } from "react/jsx-runtime";
 var BOX = 168;
 var C = BOX / 2;
@@ -4154,9 +4162,9 @@ function sliceColour(label2, i) {
   return partColour(i);
 }
 function PieChart({ spec }) {
-  const [picked, setPicked] = useState8(null);
-  const [tip, setTip] = useState8(null);
-  const [drill, setDrill] = useState8(null);
+  const [picked, setPicked] = useState9(null);
+  const [tip, setTip] = useState9(null);
+  const [drill, setDrill] = useState9(null);
   const inInfo = useContext10(InInfo);
   const svg = useRef6(null);
   const box = spec.height ?? BOX;
@@ -4278,15 +4286,15 @@ function PieChart({ spec }) {
 }
 
 // src/blocks/chart/ScatterChart.tsx
-import { useContext as useContext11, useMemo as useMemo4, useRef as useRef7, useState as useState9 } from "react";
+import { useContext as useContext11, useMemo as useMemo4, useRef as useRef7, useState as useState10 } from "react";
 import { Fragment as Fragment7, jsx as jsx26, jsxs as jsxs21 } from "react/jsx-runtime";
 var PICK_RADIUS = 28;
 function ScatterChart({ spec }) {
   const plot = useRef7(null);
   const svg = useRef7(null);
   const width = useWidth(plot);
-  const [hover, setHover] = useState9(null);
-  const [drill, setDrill] = useState9(null);
+  const [hover, setHover] = useState10(null);
+  const [drill, setDrill] = useState10(null);
   const inInfo = useContext11(InInfo);
   const down = useRef7(null);
   const scales = useMemo4(() => chartScales(spec, null), [spec]);
@@ -4408,14 +4416,14 @@ function nameOf(spec, layout) {
 }
 
 // src/blocks/chart/WaterfallChart.tsx
-import { useContext as useContext12, useMemo as useMemo5, useRef as useRef8, useState as useState10 } from "react";
+import { useContext as useContext12, useMemo as useMemo5, useRef as useRef8, useState as useState11 } from "react";
 import { Fragment as Fragment8, jsx as jsx27, jsxs as jsxs22 } from "react/jsx-runtime";
 function WaterfallChart({ spec }) {
   const plot = useRef8(null);
   const svg = useRef8(null);
   const width = useWidth(plot);
-  const [hover, setHover] = useState10(null);
-  const [drill, setDrill] = useState10(null);
+  const [hover, setHover] = useState11(null);
+  const [drill, setDrill] = useState11(null);
   const inInfo = useContext12(InInfo);
   const down = useRef8(null);
   const layout = useMemo5(() => waterfallLayout(spec, width), [spec, width]);
@@ -4585,8 +4593,8 @@ function XYChart({ spec }) {
   const plot = useRef9(null);
   const svg = useRef9(null);
   const width = useWidth(plot);
-  const [hover, setHover] = useState11(null);
-  const [drill, setDrill] = useState11(null);
+  const [hover, setHover] = useState12(null);
+  const [drill, setDrill] = useState12(null);
   const down = useRef9(null);
   const inInfo = useContext13(InInfo);
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -4883,12 +4891,12 @@ import {
   useContext as useContext14,
   useId as useId2,
   useLayoutEffect as useLayoutEffect3,
-  useState as useState12
+  useState as useState13
 } from "react";
 import { jsx as jsx30, jsxs as jsxs25 } from "react/jsx-runtime";
 var PeekHost = createContext7(null);
 function StripPeeks({ has, inline = false, children }) {
-  const [shown, setShown] = useState12(null);
+  const [shown, setShown] = useState13(null);
   const hand = useCallback2((owner, peek) => {
     setShown((cur) => peek != null ? { owner, peek } : cur?.owner === owner ? null : cur);
   }, []);
@@ -4918,7 +4926,8 @@ import {
   useContext as useContext15,
   useLayoutEffect as useLayoutEffect4,
   useMemo as useMemo8,
-  useState as useState13
+  useReducer,
+  useState as useState14
 } from "react";
 import { jsx as jsx31 } from "react/jsx-runtime";
 var INFO_WIDE_MIN = 560;
@@ -4927,13 +4936,13 @@ var BoardWidth = createContext8(0);
 function InfoBoard({ boardRef, children }) {
   const width = useBoardWidth(boardRef);
   const wide = width >= INFO_WIDE_MIN;
-  const [open, setOpen] = useState13(null);
+  const [open, setOpen] = useState14(null);
   const toggle = useCallback3((o) => {
     setOpen((cur) => cur?.id === o.id ? null : { ...o, mode: wide ? "panel" : "peek" });
   }, [wide]);
   const close = useCallback3(() => setOpen(null), []);
   const update = useCallback3((o) => {
-    setOpen((cur) => cur && (cur.id === o.id || cur.anchor === o.anchor) && !sameItem(cur, o) ? { ...o, mode: cur.mode } : cur);
+    setOpen((cur) => cur && isOpenFor(cur, o.id, o.anchor) && !sameItem(cur, o) ? { ...o, mode: cur.mode } : cur);
   }, []);
   const showPeek = useCallback3((id) => {
     setOpen((cur) => cur && cur.id === id && cur.mode !== "peek" ? { ...cur, mode: "peek" } : cur);
@@ -4942,20 +4951,24 @@ function InfoBoard({ boardRef, children }) {
     const mode = wide ? "panel" : "peek";
     setOpen((cur) => cur && cur.mode !== mode ? { ...cur, mode } : cur);
   }, [wide]);
+  const [, recheck] = useReducer((n) => n + 1, 0);
   useLayoutEffect4(() => {
     setOpen((cur) => cur && !cur.anchor.isConnected ? null : cur);
   });
   const value = useMemo8(
-    () => ({ wide, open, toggle, close, update, showPeek }),
+    () => ({ wide, open, toggle, close, update, showPeek, recheck }),
     [wide, open, toggle, close, update, showPeek]
   );
   return /* @__PURE__ */ jsx31(InfoBoardContext.Provider, { value, children: /* @__PURE__ */ jsx31(BoardWidth.Provider, { value: width, children }) });
+}
+function isOpenFor(open, id, anchor) {
+  return open.anchor === anchor || open.id === id && !open.anchor.isConnected;
 }
 function sameItem(a, b) {
   return a.id === b.id && a.anchor === b.anchor && a.title === b.title && a.meta === b.meta && (a.info === b.info || JSON.stringify(a.info) === JSON.stringify(b.info));
 }
 function useBoardWidth(ref) {
-  const [width, setWidth] = useState13(0);
+  const [width, setWidth] = useState14(0);
   useLayoutEffect4(() => {
     const el = ref.current;
     if (!el) return;
@@ -5022,15 +5035,15 @@ import { useContext as useContext17, useEffect as useEffect4, useLayoutEffect as
 import { useContext as useContext16, useMemo as useMemo9 } from "react";
 
 // src/core/info/Collage.tsx
-import { useCallback as useCallback4, useLayoutEffect as useLayoutEffect5, useRef as useRef10, useState as useState15 } from "react";
+import { useCallback as useCallback4, useLayoutEffect as useLayoutEffect5, useRef as useRef10, useState as useState16 } from "react";
 
 // src/blocks/images/Images.tsx
-import { useEffect as useEffect3, useState as useState14 } from "react";
+import { useEffect as useEffect3, useState as useState15 } from "react";
 import { Fragment as Fragment10, jsx as jsx33, jsxs as jsxs27 } from "react/jsx-runtime";
 var GRID_FROM = 4;
 function Images({ block }) {
-  const [failed, setFailed] = useState14(/* @__PURE__ */ new Set());
-  const [open, setOpen] = useState14(null);
+  const [failed, setFailed] = useState15(/* @__PURE__ */ new Set());
+  const [open, setOpen] = useState15(null);
   const shown = block.images.map((photo, i) => ({ photo, i })).filter(({ photo }) => !failed.has(photo.url));
   if (!shown.length) return null;
   const fail2 = (url) => setFailed((before) => new Set(before).add(url));
@@ -5119,9 +5132,9 @@ function PhotoOverlay({ photo, onClose }) {
 // src/core/info/Collage.tsx
 import { jsx as jsx34, jsxs as jsxs28 } from "react/jsx-runtime";
 function Collage({ photos, compact }) {
-  const [failed, setFailed] = useState15(/* @__PURE__ */ new Set());
-  const [open, setOpen] = useState15(null);
-  const [all, setAll] = useState15(false);
+  const [failed, setFailed] = useState16(/* @__PURE__ */ new Set());
+  const [open, setOpen] = useState16(null);
+  const [all, setAll] = useState16(false);
   const root = useRef10(null);
   const focusAt = useRef10(null);
   const close = useCallback4(() => setOpen(null), []);
@@ -5305,10 +5318,13 @@ function useInfo({ info, title, meta, id }) {
   const key = `${slot ?? ""}#${id}`;
   useLayoutEffect7(() => {
     const anchor = markRef.current;
-    if (inInfo || !board || !draw || !board.open || board.open.id !== key && board.open.anchor !== anchor) return;
+    if (inInfo || !board || !draw || !board.open || !isOpenFor(board.open, key, anchor)) return;
     if (!info?.length || !anchor) board.close();
     else board.update({ id: key, info, title, ...meta ? { meta } : {}, anchor });
   });
+  const recheck = useRef12(board?.recheck);
+  recheck.current = board?.recheck;
+  useLayoutEffect7(() => () => recheck.current?.(), []);
   if (!info?.length || inInfo || !board || !draw) return NOTHING;
   const isOpen = board.open?.id === key;
   const open = () => {
@@ -6066,7 +6082,7 @@ function endsBefore(start, end) {
 }
 
 // src/blocks/person/Person.tsx
-import { useContext as useContext21, useState as useState16 } from "react";
+import { useContext as useContext21, useState as useState17 } from "react";
 import { jsx as jsx41, jsxs as jsxs34 } from "react/jsx-runtime";
 function initialsOf(name) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -6076,7 +6092,7 @@ function initialsOf(name) {
 }
 function Person({ name, role, image, url }) {
   const { remoteImages, openOutside } = useContext21(HostCapsContext);
-  const [failed, setFailed] = useState16(false);
+  const [failed, setFailed] = useState17(false);
   const photo = image && remoteImages && !failed;
   return /* @__PURE__ */ jsxs34("div", { className: "hb-person", children: [
     /* @__PURE__ */ jsx41("div", { className: "hb-person-photo", "aria-hidden": "true", children: photo ? /* @__PURE__ */ jsx41("img", { src: image, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onError: () => setFailed(true) }) : initialsOf(name) }),
@@ -6381,7 +6397,7 @@ function art(kind, g) {
 }
 
 // src/blocks/upnext/UpNext.tsx
-import { jsx as jsx45, jsxs as jsxs38 } from "react/jsx-runtime";
+import { Fragment as Fragment14, jsx as jsx45, jsxs as jsxs38 } from "react/jsx-runtime";
 var dayOf2 = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
@@ -6415,16 +6431,18 @@ function Card({ item, compact, id }) {
     }
   );
   if (!details2.has) return card;
-  return /* @__PURE__ */ jsxs38("div", { className: "hb-up-cell", children: [
-    card,
-    details2.mark,
+  return /* @__PURE__ */ jsxs38(Fragment14, { children: [
+    /* @__PURE__ */ jsxs38("div", { className: "hb-up-cell", children: [
+      card,
+      details2.mark
+    ] }),
     /* @__PURE__ */ jsx45(ItemPeek, { peek: details2.peek })
   ] });
 }
 function UpNext({ title, items, compact }) {
   return /* @__PURE__ */ jsxs38("div", { className: "hb-up", children: [
     title && /* @__PURE__ */ jsx45("div", { className: "hb-up-heading", children: title }),
-    /* @__PURE__ */ jsx45(StripPeeks, { has: items.some((item) => item.info?.length), children: /* @__PURE__ */ jsx45("div", { className: compact ? "hb-up-row hb-up-compact" : "hb-up-row", children: items.map((item, i) => /* @__PURE__ */ jsx45(Card, { item, compact, id: `items.${i}` }, i)) }) })
+    /* @__PURE__ */ jsx45(StripPeeks, { has: items.some((item) => item.info?.length), inline: compact, children: /* @__PURE__ */ jsx45("div", { className: compact ? "hb-up-row hb-up-compact" : "hb-up-row", children: items.map((item, i) => /* @__PURE__ */ jsx45(Card, { item, compact, id: `items.${i}` }, i)) }) })
   ] });
 }
 
@@ -6526,10 +6544,10 @@ function readWeather(raw, here) {
 }
 
 // src/blocks/widget/Widget.tsx
-import { Fragment as Fragment16, useContext as useContext25, useId as useId4, useMemo as useMemo11, useState as useState19 } from "react";
+import { Fragment as Fragment17, useContext as useContext25, useId as useId4, useMemo as useMemo11, useState as useState20 } from "react";
 
 // src/blocks/kpis/Kpis.tsx
-import { Fragment as Fragment14, jsx as jsx47, jsxs as jsxs40 } from "react/jsx-runtime";
+import { Fragment as Fragment15, jsx as jsx47, jsxs as jsxs40 } from "react/jsx-runtime";
 function isYear(k) {
   return typeof k.value === "number" && !k.unit && Number.isInteger(k.value) && k.value >= 1800 && k.value <= 2100;
 }
@@ -6564,7 +6582,7 @@ function KpiCard({ item, trendColour, mark, onTap }) {
 function Tile({ item, trendColour, id }) {
   const details2 = useInfo({ info: item.info, title: item.infoTitle ?? item.label, id });
   if (!details2.has) return /* @__PURE__ */ jsx47(KpiCard, { item, trendColour });
-  return /* @__PURE__ */ jsxs40(Fragment14, { children: [
+  return /* @__PURE__ */ jsxs40(Fragment15, { children: [
     /* @__PURE__ */ jsx47(KpiCard, { item, trendColour, mark: details2.mark, onTap: details2.open }),
     /* @__PURE__ */ jsx47(ItemPeek, { peek: details2.peek })
   ] });
@@ -6636,10 +6654,10 @@ function Source({ text, url, title, items }) {
 }
 
 // src/blocks/table/Table.tsx
-import { useState as useState18 } from "react";
+import { useState as useState19 } from "react";
 
 // src/blocks/table/StructuredTable.tsx
-import { useContext as useContext24, useMemo as useMemo10, useRef as useRef13, useState as useState17 } from "react";
+import { useContext as useContext24, useMemo as useMemo10, useRef as useRef13, useState as useState18 } from "react";
 
 // src/blocks/table/sort.ts
 var GAP2 = "\u2013";
@@ -6777,7 +6795,7 @@ function pickedMessage(caption2, columns, rows, picked) {
 }
 
 // src/blocks/table/StructuredTable.tsx
-import { Fragment as Fragment15, jsx as jsx49, jsxs as jsxs42 } from "react/jsx-runtime";
+import { Fragment as Fragment16, jsx as jsx49, jsxs as jsxs42 } from "react/jsx-runtime";
 var PAGE2 = 10;
 function aggregateValue(rows, a) {
   const values = rows.map((r) => r.cells[a.column]?.value).filter((v) => v !== void 0);
@@ -6795,10 +6813,10 @@ function sendLabel(chosen) {
   return chosen ? "Send" : "Select";
 }
 function StructuredTable({ caption: caption2, columns, rows, filterable, page, aggregates, interactive }) {
-  const [query, setQuery] = useState17("");
-  const [at2, setAt] = useState17(page);
-  const [picked, setPicked] = useState17([]);
-  const [answer, setAnswer] = useState17(null);
+  const [query, setQuery] = useState18("");
+  const [at2, setAt] = useState18(page);
+  const [picked, setPicked] = useState18([]);
+  const [answer, setAnswer] = useState18(null);
   const taps = useRef13(0);
   const { send } = useContext24(BlockActions);
   const live = livePicks(rows, columns, picked);
@@ -6929,7 +6947,7 @@ function TableRow({ row, rows, columns, id, first, span, sticky, pick }) {
     if (e.target.closest("a, button, input, .hb-pick")) return;
     details2.open();
   };
-  return /* @__PURE__ */ jsxs42(Fragment15, { children: [
+  return /* @__PURE__ */ jsxs42(Fragment16, { children: [
     /* @__PURE__ */ jsxs42("tr", { className: details2.has ? "hb-table-row-open" : void 0, onClick: details2.has ? tap : void 0, children: [
       pick && /* @__PURE__ */ jsx49("td", { className: "hb-pick", children: /* @__PURE__ */ jsx49("input", { type: "checkbox", checked: pick.checked, onChange: pick.onChange, "aria-label": pick.label }) }),
       columns.map((column, ci) => /* @__PURE__ */ jsxs42("td", { className: cellClass(column.align, sticky && ci === 0), children: [
@@ -6959,7 +6977,7 @@ var MINI_BARS_FROM = 3;
 function Table(props) {
   if ("structured" in props && props.structured) return /* @__PURE__ */ jsx50(StructuredTable, { ...props });
   const { columns, rows, highlight, caption: caption2 } = props;
-  const [sort, setSort] = useState18(null);
+  const [sort, setSort] = useState19(null);
   const order = sortedOrder(rows, sort);
   const bestRow = highlight && "row" in highlight ? highlight.row : -1;
   const bestColumn = highlight && "column" in highlight ? highlight.column : -1;
@@ -8365,14 +8383,14 @@ function initialState(state) {
 }
 
 // src/blocks/widget/Widget.tsx
-import { Fragment as Fragment17, jsx as jsx51, jsxs as jsxs44 } from "react/jsx-runtime";
+import { Fragment as Fragment18, jsx as jsx51, jsxs as jsxs44 } from "react/jsx-runtime";
 function Widget({ block }) {
   return /* @__PURE__ */ jsx51(WidgetState, { block }, block.id);
 }
 function WidgetState({ block }) {
   const { fill } = useContext25(BlockActions);
   const uid = `hb-widget-${useId4().replace(/[^A-Za-z0-9_-]/g, "")}`;
-  const [values, setValues] = useState19(() => initialState(block.state));
+  const [values, setValues] = useState20(() => initialState(block.state));
   const computed = useMemo11(() => evaluateComputed(block.computed, { data: block.data, state: values }), [block, values]);
   const resolve = (name) => Object.hasOwn(block.computed, name) ? { value: computed.values[name], error: computed.errors[name] ?? null } : void 0;
   const context = {
@@ -8388,7 +8406,7 @@ function WidgetState({ block }) {
   return /* @__PURE__ */ jsx51("div", { className: "hb-widget", role: "group", "aria-label": block.title, children: drawNodes(block.view, context, null, []) });
 }
 function drawNodes(nodes, context, item, path) {
-  return nodes.map((node) => /* @__PURE__ */ jsx51(Fragment16, { children: drawNode(node, context, item, path) }, `${path.join("/")}/${node.id}`));
+  return nodes.map((node) => /* @__PURE__ */ jsx51(Fragment17, { children: drawNode(node, context, item, path) }, `${path.join("/")}/${node.id}`));
 }
 function drawNode(node, context, item, path) {
   const scope = { data: context.block.data, state: context.values, computed: context.computed, item };
@@ -8442,18 +8460,18 @@ function drawNode(node, context, item, path) {
     case "when": {
       const result = evalHere(node.test);
       const branch = result.value === true ? node.then : result.value === false ? node.else : [];
-      return /* @__PURE__ */ jsxs44(Fragment17, { children: [
+      return /* @__PURE__ */ jsxs44(Fragment18, { children: [
         drawNodes(branch, context, item, here),
         result.error && /* @__PURE__ */ jsx51("div", { className: "hb-widget-note", role: "note", children: result.error })
       ] });
     }
     case "repeat": {
       const items = repeatItems(context.block, node);
-      if (!items.length) return /* @__PURE__ */ jsx51(Fragment17, { children: drawNodes(node.empty, context, item, here) });
+      if (!items.length) return /* @__PURE__ */ jsx51(Fragment18, { children: drawNodes(node.empty, context, item, here) });
       return /* @__PURE__ */ jsx51("div", { className: "hb-widget-repeat", children: items.map((entry2, i) => {
         const key = itemKey(node, entry2) ?? String(i);
         const next = entry2 !== null && typeof entry2 === "object" && !Array.isArray(entry2) ? entry2 : null;
-        return /* @__PURE__ */ jsx51(Fragment16, { children: drawNodes(node.template, context, next, [...here, key]) }, key);
+        return /* @__PURE__ */ jsx51(Fragment17, { children: drawNodes(node.template, context, next, [...here, key]) }, key);
       }) });
     }
     case "block":
@@ -8569,7 +8587,7 @@ function chipClass(tone4) {
 function Embedded({ spec, bindings, scope, resolve }) {
   const { spec: bound2, errors } = applyBindings(spec, bindings, scope, resolve);
   const block = readEmbed(spec.type, bound2);
-  return /* @__PURE__ */ jsxs44(Fragment17, { children: [
+  return /* @__PURE__ */ jsxs44(Fragment18, { children: [
     block && drawn(block),
     errors.map((why) => /* @__PURE__ */ jsx51("div", { className: "hb-widget-note", role: "note", children: why }, why))
   ] });
@@ -8620,7 +8638,7 @@ function readCallout(raw, here) {
 
 // src/blocks/cards/Cards.tsx
 import { useContext as useContext26 } from "react";
-import { Fragment as Fragment18, jsx as jsx52, jsxs as jsxs45 } from "react/jsx-runtime";
+import { Fragment as Fragment19, jsx as jsx52, jsxs as jsxs45 } from "react/jsx-runtime";
 var STATUS_TONE = { active: "good", done: "good", parked: "warn", archived: "neutral" };
 var RING_STROKE = {
   good: "var(--hb-good)",
@@ -8689,7 +8707,7 @@ function Card2({ card, layout, id }) {
     ] })
   ] });
   if (!details2.has) return drawn2;
-  return /* @__PURE__ */ jsxs45(Fragment18, { children: [
+  return /* @__PURE__ */ jsxs45(Fragment19, { children: [
     drawn2,
     /* @__PURE__ */ jsx52(ItemPeek, { peek: details2.peek })
   ] });
@@ -8957,7 +8975,7 @@ function readAction2(v) {
 
 // src/blocks/tasks/Tasks.tsx
 import { useContext as useContext27 } from "react";
-import { Fragment as Fragment19, jsx as jsx53, jsxs as jsxs46 } from "react/jsx-runtime";
+import { Fragment as Fragment20, jsx as jsx53, jsxs as jsxs46 } from "react/jsx-runtime";
 var GLYPH = { todo: "\u25CB", doing: "\u25D0", blocked: "\u2715", done: "\u25CF" };
 var STATUS_TONE2 = { todo: "neutral", doing: "good", blocked: "bad", done: "good" };
 var PRIORITY_TONE = { low: "neutral", med: "warn", high: "bad" };
@@ -8976,7 +8994,7 @@ function Task({ task, id, onRun }) {
     id
   });
   const status3 = task.status ?? "todo";
-  const body = /* @__PURE__ */ jsxs46(Fragment19, { children: [
+  const body = /* @__PURE__ */ jsxs46(Fragment20, { children: [
     /* @__PURE__ */ jsx53("span", { className: `hb-task-box hb-tone-${STATUS_TONE2[status3]}`, "aria-hidden": "true", children: GLYPH[status3] }),
     /* @__PURE__ */ jsxs46("span", { className: "hb-task-text", children: [
       /* @__PURE__ */ jsx53("span", { className: `hb-task-title${status3 === "done" ? " hb-task-done" : ""}`, children: task.title }),
@@ -9118,7 +9136,7 @@ function readSuggestions(raw, here) {
 
 // src/blocks/checklist/Checklist.tsx
 import { useId as useId5 } from "react";
-import { Fragment as Fragment20, jsx as jsx56, jsxs as jsxs49 } from "react/jsx-runtime";
+import { Fragment as Fragment21, jsx as jsx56, jsxs as jsxs49 } from "react/jsx-runtime";
 var STATE_WORDS = {
   pending: void 0,
   active: "In progress",
@@ -9139,6 +9157,7 @@ function Checklist({ title, numbered, items, ticked, path, density }) {
   const blocked = open.filter((item) => item.state === "blocked").length;
   const skipped = open.filter((item) => item.state === "skipped").length;
   const pointer = items.some((item) => item.state) ? pointerAt(items, ticks) : -1;
+  const compact = density === "compact" && !items.some((item) => item.info?.length);
   function row(item, index) {
     const on = ticks.includes(index);
     const state = on ? void 0 : item.state;
@@ -9185,7 +9204,7 @@ function Checklist({ title, numbered, items, ticked, path, density }) {
       /* @__PURE__ */ jsx56("span", { className: allDone ? "hb-checklist-count hb-checklist-count-done" : "hb-checklist-count", "aria-live": "polite", children: countText(done, items.length, blocked, skipped) })
     ] }),
     /* @__PURE__ */ jsx56("div", { className: "hb-checklist-track", "aria-hidden": "true", children: /* @__PURE__ */ jsx56("span", { className: "hb-checklist-fill", style: { transform: `scaleX(${done / (items.length || 1)})` } }) }),
-    density === "compact" && /* @__PURE__ */ jsx56("div", { className: "hb-checklist-compact", role: "group", "aria-label": title ?? "Phases", children: items.map((item, index) => {
+    compact && /* @__PURE__ */ jsx56("div", { className: "hb-checklist-compact", role: "group", "aria-label": title ?? "Phases", children: items.map((item, index) => {
       const on = ticks.includes(index);
       const state = on ? void 0 : item.state;
       const classes = [
@@ -9209,7 +9228,7 @@ function Checklist({ title, numbered, items, ticked, path, density }) {
         index
       );
     }) }),
-    density !== "compact" && segmentsOf(items).map(
+    !compact && segmentsOf(items).map(
       (segment, si) => segment.label ? /* @__PURE__ */ jsxs49("div", { className: "hb-checklist-group", role: "group", "aria-labelledby": `${uid}-group-${si}`, children: [
         /* @__PURE__ */ jsx56("div", { className: "hb-checklist-group-label", id: `${uid}-group-${si}`, children: /* @__PURE__ */ jsx56(InlineText, { text: segment.label }) }),
         segment.rows.map(({ item, index }) => row(item, index))
@@ -9219,7 +9238,7 @@ function Checklist({ title, numbered, items, ticked, path, density }) {
 }
 function ItemRow({ item, id, children }) {
   const details2 = useInfo({ info: item.info, title: item.infoTitle ?? item.text, id });
-  return /* @__PURE__ */ jsxs49(Fragment20, { children: [
+  return /* @__PURE__ */ jsxs49(Fragment21, { children: [
     /* @__PURE__ */ jsxs49("div", { className: details2.has ? "hb-checklist-row hb-checklist-row-info" : "hb-checklist-row", children: [
       children,
       details2.mark
@@ -9367,7 +9386,7 @@ function readState2(raw, here) {
 }
 
 // src/blocks/flip/Flip.tsx
-import { useState as useState20 } from "react";
+import { useState as useState21 } from "react";
 
 // src/blocks/flip/columns.ts
 function flipColumns(cards) {
@@ -9379,7 +9398,7 @@ function flipColumns(cards) {
 // src/blocks/flip/Flip.tsx
 import { jsx as jsx57, jsxs as jsxs50 } from "react/jsx-runtime";
 function Flip({ title, cards }) {
-  const [turned, setTurned] = useState20(() => cards.map(() => false));
+  const [turned, setTurned] = useState21(() => cards.map(() => false));
   const toggle = (i) => setTurned((was) => was.map((t, k) => k === i ? !t : t));
   const tall = cards.some((c) => c.image);
   return /* @__PURE__ */ jsxs50("div", { className: "hb-flip", children: [
@@ -9395,7 +9414,7 @@ function Flip({ title, cards }) {
   ] });
 }
 function Card3({ card, place: place2, turned, onTurn }) {
-  const [photoFailed, setPhotoFailed] = useState20(false);
+  const [photoFailed, setPhotoFailed] = useState21(false);
   const photo = card.image && !photoFailed ? card.image : void 0;
   const label2 = turned ? `${card.front}: ${card.back}` : `${card.front}, tap to see the answer`;
   return /* @__PURE__ */ jsx57("button", { type: "button", className: "hb-flip-card", onClick: onTurn, "aria-pressed": turned, "aria-label": label2, children: /* @__PURE__ */ jsxs50("span", { className: turned ? "hb-flip-inner hb-flip-turned" : "hb-flip-inner", children: [
@@ -9435,7 +9454,7 @@ function readFlip(raw, here) {
 }
 
 // src/blocks/flow/Flow.tsx
-import { Fragment as Fragment21, useId as useId6, useLayoutEffect as useLayoutEffect8, useMemo as useMemo12, useRef as useRef14, useState as useState21 } from "react";
+import { Fragment as Fragment22, useId as useId6, useLayoutEffect as useLayoutEffect8, useMemo as useMemo12, useRef as useRef14, useState as useState22 } from "react";
 
 // src/lib/motion.ts
 function lessMotion() {
@@ -9499,7 +9518,7 @@ function isMoving(nodes, steps) {
 }
 
 // src/blocks/flow/Flow.tsx
-import { Fragment as Fragment22, jsx as jsx58, jsxs as jsxs51 } from "react/jsx-runtime";
+import { Fragment as Fragment23, jsx as jsx58, jsxs as jsxs51 } from "react/jsx-runtime";
 var NODE_MIN = 88;
 var ARROW = 24;
 var FRAME = 16;
@@ -9527,7 +9546,7 @@ function Flow({ id, title, direction, nodes, groups = [] }) {
   const packet = useRef14(null);
   const boxes = useRef14([]);
   const width = useWidth(box);
-  const [open, setOpen] = useState21(null);
+  const [open, setOpen] = useState22(null);
   const walk = useWalk(id);
   const steps = walk?.steps ?? NO_STEPS;
   const target = useMemo12(() => flowState(nodes, groups, steps, walk?.at ?? 0), [nodes, groups, steps, walk?.at]);
@@ -9571,7 +9590,7 @@ function Flow({ id, title, direction, nodes, groups = [] }) {
           ] }),
           /* @__PURE__ */ jsx58("ol", { className: "hb-flow-chain", children: nodes.slice(start, end + 1).map((n, k) => node(n, start + k, k > 0)) })
         ] })
-      ] }, start) : /* @__PURE__ */ jsx58(Fragment21, { children: node(nodes[start], start, start > 0) }, start)) }),
+      ] }, start) : /* @__PURE__ */ jsx58(Fragment22, { children: node(nodes[start], start, start > 0) }, start)) }),
       moving && walk && /* @__PURE__ */ jsx58("div", { ref: packet, className: "hb-flow-packet", "aria-hidden": "true" })
     ] }),
     shown?.note && /* @__PURE__ */ jsxs51("div", { id: panelId, className: "hb-flow-panel", role: "region", "aria-label": shown.label, children: [
@@ -9584,7 +9603,7 @@ function Counter({ layer, count: count2 }) {
   return /* @__PURE__ */ jsx58("span", { className: "hb-chip hb-chip-soft hb-flow-count", children: layer ? `layer ${layer} of ${count2}` : `\xD7 ${count2}` });
 }
 function useTravel(walk, nodes, groups, target, packet, boxes, frame) {
-  const [travelling, setTravelling] = useState21(null);
+  const [travelling, setTravelling] = useState22(null);
   useLayoutEffect8(() => {
     const step = walk && walk.from !== null && walk.at === walk.from + 1 ? walk.steps[walk.at] : void 0;
     const dot = packet.current;
@@ -9645,7 +9664,7 @@ function useTravel(walk, nodes, groups, target, packet, boxes, frame) {
 function NodeBox({ node, chips, lit, idle, open, panelId, boxRef, onTap }) {
   const className = `hb-flow-node${lit ? " hb-flow-lit" : ""}${open ? " hb-flow-open" : ""}${idle ? " hb-flow-idle" : ""}`;
   const holds = chips.length > 0 && /* @__PURE__ */ jsx58(Chips, { chips }, JSON.stringify(chips));
-  const inside2 = /* @__PURE__ */ jsxs51(Fragment22, { children: [
+  const inside2 = /* @__PURE__ */ jsxs51(Fragment23, { children: [
     node.icon && /* @__PURE__ */ jsx58("span", { className: "hb-flow-icon", children: /* @__PURE__ */ jsx58(Icon, { name: node.icon, size: 14 }) }),
     /* @__PURE__ */ jsx58("span", { className: "hb-flow-label", children: node.label })
   ] });
@@ -10116,7 +10135,7 @@ function Pills({ field, value, onChange }) {
 }
 
 // src/blocks/heatmap/Heatmap.tsx
-import { Fragment as Fragment23, useState as useState22 } from "react";
+import { Fragment as Fragment24, useState as useState23 } from "react";
 
 // src/blocks/heatmap/heatmapColour.ts
 var FAINT = 10;
@@ -10162,7 +10181,7 @@ function cellText2(value, unit) {
 import { jsx as jsx60, jsxs as jsxs53 } from "react/jsx-runtime";
 var SHOW_NUMBERS_UP_TO = 6;
 function Heatmap({ title, rows, cols, values, unit, scale }) {
-  const [picked, setPicked] = useState22(null);
+  const [picked, setPicked] = useState23(null);
   const range = rangeOf(values);
   const numbersInCells = cols.length <= SHOW_NUMBERS_UP_TO;
   return /* @__PURE__ */ jsxs53("div", { className: "hb-card hb-heatmap", children: [
@@ -10177,7 +10196,7 @@ function Heatmap({ title, rows, cols, values, unit, scale }) {
         children: [
           /* @__PURE__ */ jsx60("span", {}),
           cols.map((c, j) => /* @__PURE__ */ jsx60("span", { className: "hb-heat-col", role: "columnheader", children: c }, j)),
-          rows.map((r, i) => /* @__PURE__ */ jsxs53(Fragment23, { children: [
+          rows.map((r, i) => /* @__PURE__ */ jsxs53(Fragment24, { children: [
             /* @__PURE__ */ jsx60("span", { className: "hb-heat-row", role: "rowheader", children: r }),
             cols.map((c, j) => {
               const v = values[i][j];
@@ -10281,7 +10300,7 @@ function readImages(raw, here, depth, readChild) {
 }
 
 // src/blocks/layout/Containers.tsx
-import { isValidElement as isValidElement2, useState as useState23 } from "react";
+import { isValidElement as isValidElement2, useState as useState24 } from "react";
 
 // src/core/drawSlot.tsx
 import { isValidElement, useLayoutEffect as useLayoutEffect9, useRef as useRef15 } from "react";
@@ -10340,7 +10359,7 @@ function Columns({ children }) {
   return /* @__PURE__ */ jsx62("div", { className: "hb-columns", children: children.map((child, i) => /* @__PURE__ */ jsx62("div", { className: "hb-column", children: child }, cellKey(child, i))) });
 }
 function Section({ title, collapsed, children }) {
-  const [open, setOpen] = useState23(!collapsed);
+  const [open, setOpen] = useState24(!collapsed);
   if (!collapsed) {
     return /* @__PURE__ */ jsxs54("div", { className: "hb-card hb-section", children: [
       title && /* @__PURE__ */ jsx62("div", { className: "hb-card-title", children: /* @__PURE__ */ jsx62(InlineText, { text: title }) }),
@@ -10537,7 +10556,7 @@ function Tabs({ labels: labels2, badges = [], panel }) {
 }
 
 // src/blocks/list/List.tsx
-import { useContext as useContext30, useState as useState24 } from "react";
+import { useContext as useContext30, useState as useState25 } from "react";
 
 // src/blocks/list/rowAvatar.ts
 var AVATAR_COLOURS = [1, 3, 8, 4, 6];
@@ -10563,7 +10582,7 @@ function avatarColour(title) {
 }
 
 // src/blocks/list/List.tsx
-import { Fragment as Fragment24, jsx as jsx64, jsxs as jsxs56 } from "react/jsx-runtime";
+import { Fragment as Fragment25, jsx as jsx64, jsxs as jsxs56 } from "react/jsx-runtime";
 function List({ title, ranked, items, max }) {
   const hasBars = items.some((item) => item.bar !== void 0);
   const ceiling = max ?? Math.max(0, ...items.map((item) => item.bar ?? 0));
@@ -10575,10 +10594,10 @@ function List({ title, ranked, items, max }) {
 function ListRow({ item, rank, ceiling, id }) {
   const { send } = useContext30(BlockActions);
   const details2 = useInfo({ info: item.info, title: item.infoTitle ?? item.title, id });
-  const [photoFailed, setPhotoFailed] = useState24(false);
+  const [photoFailed, setPhotoFailed] = useState25(false);
   const lead = rowLead(item, rank !== null, photoFailed);
   const width = ceiling > 0 ? Math.max(0, Math.min(1, (item.bar ?? 0) / ceiling)) * 100 : 0;
-  const body = /* @__PURE__ */ jsxs56(Fragment24, { children: [
+  const body = /* @__PURE__ */ jsxs56(Fragment25, { children: [
     rank !== null && /* @__PURE__ */ jsx64("span", { className: "hb-list-rank", children: rank }),
     lead === "image" && /* @__PURE__ */ jsx64("img", { className: "hb-list-photo", src: item.image, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onError: () => setPhotoFailed(true) }),
     lead === "icon" && item.icon && /* @__PURE__ */ jsx64("span", { className: "hb-list-icon", children: /* @__PURE__ */ jsx64(Icon, { name: item.icon, size: 17, stroke: 2.2 }) }),
@@ -10596,18 +10615,18 @@ function ListRow({ item, rank, ceiling, id }) {
   if (item.run || item.url) {
     const run = item.run;
     const link = run ? /* @__PURE__ */ jsx64("button", { type: "button", className: "hb-list-row hb-list-link hb-list-button", title: run, onClick: () => send(run), children: body }) : /* @__PURE__ */ jsx64("a", { className: "hb-list-row hb-list-link", href: item.url, target: "_blank", rel: "noreferrer", children: body });
-    return details2.has ? /* @__PURE__ */ jsxs56(Fragment24, { children: [
+    return details2.has ? /* @__PURE__ */ jsxs56(Fragment25, { children: [
       /* @__PURE__ */ jsxs56("div", { className: "hb-list-split", children: [
         link,
         details2.mark
       ] }),
       details2.peek
-    ] }) : /* @__PURE__ */ jsxs56(Fragment24, { children: [
+    ] }) : /* @__PURE__ */ jsxs56(Fragment25, { children: [
       link,
       details2.peek
     ] });
   }
-  return /* @__PURE__ */ jsxs56(Fragment24, { children: [
+  return /* @__PURE__ */ jsxs56(Fragment25, { children: [
     /* @__PURE__ */ jsxs56("div", { className: details2.has ? "hb-list-row hb-list-open" : "hb-list-row", onClick: details2.has ? details2.open : void 0, children: [
       body,
       details2.mark
@@ -10635,10 +10654,10 @@ function Chevron() {
 }
 
 // src/blocks/layers/Layers.tsx
-import { useEffect as useEffect6, useRef as useRef17, useState as useState26 } from "react";
+import { useEffect as useEffect6, useRef as useRef17, useState as useState27 } from "react";
 
 // src/lib/canvas.ts
-import { useEffect as useEffect5, useState as useState25 } from "react";
+import { useEffect as useEffect5, useState as useState26 } from "react";
 function fitCanvas(canvas, height) {
   const ctx = canvas.getContext?.("2d");
   if (!ctx) return null;
@@ -10658,7 +10677,7 @@ function colourOf2(el, token) {
   return colour;
 }
 function useTheme() {
-  const [version2, setVersion] = useState25(0);
+  const [version2, setVersion] = useState26(0);
   useEffect5(() => {
     const bump = () => setVersion((v) => v + 1);
     const watcher = typeof MutationObserver === "undefined" ? null : new MutationObserver(bump);
@@ -10745,8 +10764,8 @@ function Layers({ title, caption: caption2, layers }) {
   const canvas = useRef17(null);
   const shapes = useRef17([]);
   const drag = useRef17(null);
-  const [at2, setAt] = useState26(0);
-  const [yaw, setYaw] = useState26(START_YAW);
+  const [at2, setAt] = useState27(0);
+  const [yaw, setYaw] = useState27(START_YAW);
   const open = useOpening(at2, layers.length);
   const width = useWidth(canvas);
   const theme = useTheme();
@@ -10836,7 +10855,7 @@ function Layers({ title, caption: caption2, layers }) {
   ] });
 }
 function useOpening(at2, n) {
-  const [open, setOpen] = useState26(() => Array.from({ length: n }, (_, i) => i === at2 ? 1 : 0));
+  const [open, setOpen] = useState27(() => Array.from({ length: n }, (_, i) => i === at2 ? 1 : 0));
   const now = useRef17(open);
   now.current = open;
   useEffect6(() => {
@@ -10972,7 +10991,7 @@ function valueOf2(item, bar) {
 }
 
 // src/blocks/progress/Progress.tsx
-import { Fragment as Fragment25, jsx as jsx66, jsxs as jsxs58 } from "react/jsx-runtime";
+import { Fragment as Fragment26, jsx as jsx66, jsxs as jsxs58 } from "react/jsx-runtime";
 function trackShare(value, goal, steps) {
   if (value === null || goal === null) return 0;
   if (!steps.length) return Math.max(0, Math.min(1, value / goal));
@@ -11048,7 +11067,7 @@ function Progress({ title, value, goal, unit, steps, shape = "line", show_percen
 function Bar2({ share, marks, goal, unit }) {
   const bands = bandsOf(marks, goal);
   const track = `hb-progress-track${marks.length ? " hb-progress-track-zoned" : ""}`;
-  const body = /* @__PURE__ */ jsxs58(Fragment25, { children: [
+  const body = /* @__PURE__ */ jsxs58(Fragment26, { children: [
     /* @__PURE__ */ jsxs58("div", { className: track, children: [
       bands.map((b, k) => /* @__PURE__ */ jsx66(
         "span",
@@ -11077,7 +11096,7 @@ function Segments({ segments, goal, unit }) {
     at2 = Math.min(1, at2 + (goal === null ? 0 : Math.max(0, s.value / goal)));
     return { key: k, left: from, width: at2 - from, label: s.label, value: s.value, tone: s.tone ?? "good" };
   });
-  return /* @__PURE__ */ jsxs58(Fragment25, { children: [
+  return /* @__PURE__ */ jsxs58(Fragment26, { children: [
     /* @__PURE__ */ jsx66("div", { className: "hb-progress-track hb-progress-track-zoned hb-progress-track-parts", children: parts2.filter((p) => p.width > 0).map((p) => /* @__PURE__ */ jsx66(
       "span",
       {
@@ -11097,7 +11116,7 @@ function Checkpoints({ steps, value, share, unit }) {
   const n = steps.length;
   const edge = `${50 / n}%`;
   const span = (n - 1) / n * 100;
-  return /* @__PURE__ */ jsxs58(Fragment25, { children: [
+  return /* @__PURE__ */ jsxs58(Fragment26, { children: [
     /* @__PURE__ */ jsxs58("div", { className: "hb-progress-nodes", children: [
       /* @__PURE__ */ jsx66("span", { className: "hb-progress-track hb-progress-track-steps", style: { left: edge, right: edge } }),
       /* @__PURE__ */ jsx66("span", { className: "hb-progress-fill hb-progress-fill-steps", style: { left: edge, width: `${span * share}%` } }),
@@ -11335,7 +11354,7 @@ function readPile(p, names, here) {
 }
 
 // src/blocks/simulate/Simulate.tsx
-import { useEffect as useEffect8, useMemo as useMemo13, useRef as useRef20, useState as useState27 } from "react";
+import { useEffect as useEffect8, useMemo as useMemo13, useRef as useRef20, useState as useState28 } from "react";
 
 // src/blocks/simulate/Piles.tsx
 import { useEffect as useEffect7, useRef as useRef18 } from "react";
@@ -11368,14 +11387,14 @@ function dotColour(n, start, counts, k) {
 }
 
 // src/blocks/simulate/Piles.tsx
-import { Fragment as Fragment26, jsx as jsx67, jsxs as jsxs59 } from "react/jsx-runtime";
+import { Fragment as Fragment27, jsx as jsx67, jsxs as jsxs59 } from "react/jsx-runtime";
 var GROW_MS = 280;
 var DOT = 14;
 function Piles({ piles, amounts, start, per, most, playing, unit, label: label2 }) {
   const counts = amounts.map((a) => Math.max(0, Math.round((a ?? 0) / per)));
   const startDots = Math.max(0, Math.round(start / per));
   const tallest = Math.max(1, ...most.map((m) => Math.round(m / per)));
-  return /* @__PURE__ */ jsxs59(Fragment26, { children: [
+  return /* @__PURE__ */ jsxs59(Fragment27, { children: [
     /* @__PURE__ */ jsx67("div", { className: "hb-sim-piles", children: piles.map((pile, k) => /* @__PURE__ */ jsx67(
       Pile,
       {
@@ -11520,8 +11539,8 @@ function Simulate(block) {
     revive: (saved) => saved === "dots" || saved === "chart" ? saved : null,
     stored: (value) => value
   });
-  const [at2, setAt] = useState27(time.to);
-  const [playing, setPlaying] = useState27(false);
+  const [at2, setAt] = useState28(time.to);
+  const [playing, setPlaying] = useState28(false);
   const trees = useMemo13(() => piles.map((p) => parseFormula(p.formula)), [piles]);
   const names = useMemo13(() => new Map([...fixed, ...sliders]), [fixed, sliders]);
   const times = useMemo13(() => timesOf(time.to, time.step), [time]);
@@ -11663,11 +11682,11 @@ function readHolds(raw, here) {
 }
 
 // src/blocks/steps/Steps.tsx
-import { useEffect as useEffect9, useRef as useRef21, useState as useState28 } from "react";
+import { useEffect as useEffect9, useRef as useRef21, useState as useState29 } from "react";
 import { jsx as jsx70, jsxs as jsxs62 } from "react/jsx-runtime";
 function Steps({ title, for: flow, items }) {
-  const [at2, setAt] = useState28(0);
-  const [failed, setFailed] = useState28(() => /* @__PURE__ */ new Set());
+  const [at2, setAt] = useState29(0);
+  const [failed, setFailed] = useState29(() => /* @__PURE__ */ new Set());
   const setWalk = useSetWalk();
   const before = useRef21(null);
   const step = items[at2];
@@ -11827,8 +11846,8 @@ function readTile(item) {
 }
 
 // src/blocks/tiles/Tiles.tsx
-import { useContext as useContext31, useState as useState29 } from "react";
-import { Fragment as Fragment27, jsx as jsx72, jsxs as jsxs64 } from "react/jsx-runtime";
+import { useContext as useContext31, useState as useState30 } from "react";
+import { Fragment as Fragment28, jsx as jsx72, jsxs as jsxs64 } from "react/jsx-runtime";
 var WASHES = [1, 4, 8, 3, 6];
 function Tiles({ items }) {
   return /* @__PURE__ */ jsx72("div", { className: "hb-tiles", children: items.map((tile, i) => /* @__PURE__ */ jsx72(Tile2, { tile, wash: WASHES[i % WASHES.length], id: `items.${i}` }, i)) });
@@ -11841,10 +11860,10 @@ function tapOf(tile, send, fill) {
 function Tile2({ tile, wash, id }) {
   const { send, fill } = useContext31(BlockActions);
   const details2 = useInfo({ info: tile.info, title: tile.infoTitle ?? tile.title, id });
-  const [photoFailed, setPhotoFailed] = useState29(false);
+  const [photoFailed, setPhotoFailed] = useState30(false);
   const tap = tapOf(tile, send, fill);
   const colour = `var(--hb-chart-${wash})`;
-  const content = /* @__PURE__ */ jsxs64(Fragment27, { children: [
+  const content = /* @__PURE__ */ jsxs64(Fragment28, { children: [
     tile.image && !photoFailed && /* @__PURE__ */ jsx72("img", { src: tile.image, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onError: () => setPhotoFailed(true) }),
     tile.icon && /* @__PURE__ */ jsx72("span", { className: "hb-tile-icon", children: /* @__PURE__ */ jsx72(Icon, { name: tile.icon, size: 18, stroke: 2.2 }) }),
     /* @__PURE__ */ jsxs64("span", { className: "hb-tile-text", children: [
@@ -11856,7 +11875,7 @@ function Tile2({ tile, wash, id }) {
   const open = details2.has && !tap ? details2.open : void 0;
   const card = tap ? /* @__PURE__ */ jsx72("button", { type: "button", className: "hb-tile", onClick: tap, title: tile.run, style, children: content }) : /* @__PURE__ */ jsx72("div", { className: open ? "hb-tile hb-tile-static hb-tile-open" : "hb-tile hb-tile-static", style, onClick: open, children: content });
   if (!details2.has) return card;
-  return /* @__PURE__ */ jsxs64(Fragment27, { children: [
+  return /* @__PURE__ */ jsxs64(Fragment28, { children: [
     /* @__PURE__ */ jsxs64("div", { className: "hb-tile-cell", children: [
       card,
       details2.mark
@@ -11917,7 +11936,7 @@ function readStop(it) {
 }
 
 // src/blocks/briefing/Briefing.tsx
-import { Fragment as Fragment28, jsx as jsx73, jsxs as jsxs65 } from "react/jsx-runtime";
+import { Fragment as Fragment29, jsx as jsx73, jsxs as jsxs65 } from "react/jsx-runtime";
 var deg2 = (v) => `${Math.round(v)}\xB0`;
 function Line({ counts }) {
   const parts2 = [];
@@ -11941,7 +11960,7 @@ function Line({ counts }) {
   const joined = parts2.flatMap((p, i) => i ? [", ", p] : [p]);
   return /* @__PURE__ */ jsxs65("p", { className: "hb-brief-line", children: [
     joined,
-    handled && /* @__PURE__ */ jsxs65(Fragment28, { children: [
+    handled && /* @__PURE__ */ jsxs65(Fragment29, { children: [
       ", and ",
       handled
     ] }),
@@ -11990,11 +12009,11 @@ function readBriefing(raw, here) {
 }
 
 // src/blocks/prepared/Prepared.tsx
-import { useContext as useContext32, useState as useState30 } from "react";
+import { useContext as useContext32, useState as useState31 } from "react";
 import { jsx as jsx74, jsxs as jsxs66 } from "react/jsx-runtime";
 function IdeaCard({ idea, group }) {
   const { fill } = useContext32(BlockActions);
-  const [broken, setBroken] = useState30(false);
+  const [broken, setBroken] = useState31(false);
   return /* @__PURE__ */ jsxs66("button", { type: "button", className: "hb-prep-idea", onClick: () => fill(`Tell me more about ${idea.title} for ${group}`), children: [
     !broken && /* @__PURE__ */ jsx74("img", { src: idea.photo, alt: "", loading: "lazy", onError: () => setBroken(true) }),
     /* @__PURE__ */ jsxs66("span", { className: "hb-prep-cap", children: [
@@ -12109,8 +12128,8 @@ function readTracker(raw, here) {
 }
 
 // src/blocks/tracker/Tracker.tsx
-import { useContext as useContext33, useEffect as useEffect10, useState as useState31 } from "react";
-import { Fragment as Fragment29, jsx as jsx75, jsxs as jsxs67 } from "react/jsx-runtime";
+import { useContext as useContext33, useEffect as useEffect10, useState as useState32 } from "react";
+import { Fragment as Fragment30, jsx as jsx75, jsxs as jsxs67 } from "react/jsx-runtime";
 var VIEW_KEY = "hermes-genui.tracker.view";
 var SEEN_KEY = "hermes-genui.tracker.handled";
 function stored2(key) {
@@ -12131,19 +12150,19 @@ function More({ d }) {
   return /* @__PURE__ */ jsxs67("details", { className: "hb-tr-details", children: [
     /* @__PURE__ */ jsx75("summary", { children: "Details" }),
     /* @__PURE__ */ jsxs67("dl", { children: [
-      d.from && /* @__PURE__ */ jsxs67(Fragment29, { children: [
+      d.from && /* @__PURE__ */ jsxs67(Fragment30, { children: [
         /* @__PURE__ */ jsx75("dt", { children: "From" }),
         /* @__PURE__ */ jsx75("dd", { children: d.from })
       ] }),
-      d.received && /* @__PURE__ */ jsxs67(Fragment29, { children: [
+      d.received && /* @__PURE__ */ jsxs67(Fragment30, { children: [
         /* @__PURE__ */ jsx75("dt", { children: "Received" }),
         /* @__PURE__ */ jsx75("dd", { children: d.received })
       ] }),
-      d.about.length > 0 && /* @__PURE__ */ jsxs67(Fragment29, { children: [
+      d.about.length > 0 && /* @__PURE__ */ jsxs67(Fragment30, { children: [
         /* @__PURE__ */ jsx75("dt", { children: "About" }),
         /* @__PURE__ */ jsx75("dd", { children: d.about.join(" \xB7 ") })
       ] }),
-      d.trail.length > 0 && /* @__PURE__ */ jsxs67(Fragment29, { children: [
+      d.trail.length > 0 && /* @__PURE__ */ jsxs67(Fragment30, { children: [
         /* @__PURE__ */ jsx75("dt", { children: "So far" }),
         /* @__PURE__ */ jsx75("dd", { children: d.trail.join(" \u2192 ") })
       ] })
@@ -12184,9 +12203,9 @@ function RowView({ row, onReopen }) {
 }
 function Tracker({ need, handled }) {
   const { rest } = useContext33(BlockActions);
-  const [view, setView] = useState31(() => stored2(VIEW_KEY) === "done" ? "done" : "need");
-  const [reopened, setReopened] = useState31([]);
-  const [pulse, setPulse] = useState31(false);
+  const [view, setView] = useState32(() => stored2(VIEW_KEY) === "done" ? "done" : "need");
+  const [reopened, setReopened] = useState32([]);
+  const [pulse, setPulse] = useState32(false);
   const rows = handled.filter((r) => !reopened.includes(r.id));
   useEffect10(() => {
     const before = Number(stored2(SEEN_KEY));
@@ -12221,7 +12240,7 @@ function Tracker({ need, handled }) {
 }
 
 // src/blocks/timeline/Timeline.tsx
-import { Fragment as Fragment30, jsx as jsx76, jsxs as jsxs68 } from "react/jsx-runtime";
+import { Fragment as Fragment31, jsx as jsx76, jsxs as jsxs68 } from "react/jsx-runtime";
 function Timeline({ title, groups }) {
   return /* @__PURE__ */ jsxs68("div", { className: "hb-card hb-timeline", children: [
     title && /* @__PURE__ */ jsx76("div", { className: "hb-card-title", children: title }),
@@ -12256,7 +12275,7 @@ function TimelineStop({ stop: s, last, id }) {
       s.note && /* @__PURE__ */ jsx76("div", { className: "hb-stop-note", children: s.note })
     ] })
   ] });
-  return /* @__PURE__ */ jsxs68(Fragment30, { children: [
+  return /* @__PURE__ */ jsxs68(Fragment31, { children: [
     stop,
     details2.peek
   ] });
@@ -12317,12 +12336,12 @@ var REGISTRY = {
 };
 
 // src/core/FollowUps.tsx
-import { useContext as useContext34, useRef as useRef22, useState as useState32 } from "react";
+import { useContext as useContext34, useRef as useRef22, useState as useState33 } from "react";
 import { jsx as jsx78, jsxs as jsxs69 } from "react/jsx-runtime";
 var PENDING_WORD = "Pending\u2026";
 function FollowUps({ items }) {
   const { send } = useContext34(BlockActions);
-  const [said, setSaid] = useState32(null);
+  const [said, setSaid] = useState33(null);
   const taps = useRef22(0);
   return /* @__PURE__ */ jsxs69("div", { className: "hb-followups", children: [
     items.map((f, i) => /* @__PURE__ */ jsxs69(
@@ -12467,7 +12486,15 @@ function readOne(raw, here, depth) {
 }
 
 // src/core/info/InfoPanel.tsx
-import { useContext as useContext35, useEffect as useEffect11, useId as useId8, useLayoutEffect as useLayoutEffect10, useRef as useRef23, useState as useState33 } from "react";
+import {
+  useContext as useContext35,
+  useEffect as useEffect11,
+  useId as useId8,
+  useLayoutEffect as useLayoutEffect10,
+  useReducer as useReducer2,
+  useRef as useRef23,
+  useState as useState34
+} from "react";
 
 // src/core/info/place.ts
 var TITLE_Y = 24;
@@ -12513,7 +12540,7 @@ function InfoPanel({ open, onClose, onNoRoom }) {
   const root = useRef23(null);
   const title = useRef23(null);
   const titleId = useId8();
-  const [at2, setAt] = useState33(null);
+  const [at2, setAt] = useState34(null);
   const anchor = useRef23(open.anchor);
   anchor.current = open.anchor;
   useLayoutEffect10(() => {
@@ -12534,6 +12561,19 @@ function InfoPanel({ open, onClose, onNoRoom }) {
     const next = { ...spot2, notch: clamp2(notch, NOTCH_INSET, (sideways ? p.height : p.width) - NOTCH_INSET) };
     setAt((cur) => cur && samePlace(cur, next) ? cur : next);
   });
+  const [, again] = useReducer2((n) => n + 1, 0);
+  useEffect11(() => {
+    const onScroll = (e) => {
+      const board = root.current?.parentElement;
+      if (board && e.target instanceof Node && board.contains(e.target)) again();
+    };
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", again);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", again);
+    };
+  }, []);
   const shown = at2 !== null;
   useLayoutEffect10(() => {
     if (shown) title.current?.focus({ preventScroll: true });
@@ -12734,7 +12774,7 @@ function ProvenanceFooter({ parts: parts2, live }) {
     if (nodes.length) {
       nodes.push(/* @__PURE__ */ jsx80("span", { className: "hb-provenance-dot", "aria-hidden": "true", children: "\xB7" }, `${key}-dot`));
     }
-    nodes.push(/* @__PURE__ */ jsx80(Fragment31, { children: node }, key));
+    nodes.push(/* @__PURE__ */ jsx80(Fragment32, { children: node }, key));
   };
   for (const [i, word] of parts2.entries()) {
     if (i >= PROVENANCE_PARTS) {
@@ -12833,7 +12873,7 @@ function subscribe(id, cb) {
 }
 
 // src/core/LivingBoards.tsx
-import { useContext as useContext37, useEffect as useEffect13, useState as useState34 } from "react";
+import { useContext as useContext37, useEffect as useEffect13, useState as useState35 } from "react";
 import { jsx as jsx81, jsxs as jsxs72 } from "react/jsx-runtime";
 var HISTORY_SHOWN = 4;
 function LiveRow({ id, version: version2, updatedAt, links, viewing, onShow, canReach }) {
@@ -12871,7 +12911,7 @@ function LiveRow({ id, version: version2, updatedAt, links, viewing, onShow, can
   ] });
 }
 function LinkChip({ link }) {
-  const [open, setOpen] = useState34(false);
+  const [open, setOpen] = useState35(false);
   return /* @__PURE__ */ jsxs72("div", { className: "hb-link", children: [
     /* @__PURE__ */ jsx81(
       "button",
@@ -12890,7 +12930,7 @@ function LinkChip({ link }) {
 function LinkedBoard({ link }) {
   const actions = useContext37(BlockActions);
   const rest = actions.rest;
-  const [board, setBoard] = useState34("loading");
+  const [board, setBoard] = useState35("loading");
   useEffect13(() => {
     if (!rest) {
       setBoard(null);
@@ -12951,8 +12991,8 @@ function LivePointer({ id, address }) {
 }
 
 // src/host/ExportChrome.tsx
-import { useContext as useContext38, useEffect as useEffect14, useLayoutEffect as useLayoutEffect11, useRef as useRef25, useState as useState35 } from "react";
-import { Fragment as Fragment32, jsx as jsx82, jsxs as jsxs73 } from "react/jsx-runtime";
+import { useContext as useContext38, useEffect as useEffect14, useLayoutEffect as useLayoutEffect11, useRef as useRef25, useState as useState36 } from "react";
+import { Fragment as Fragment33, jsx as jsx82, jsxs as jsxs73 } from "react/jsx-runtime";
 var CONTAINER = ["row", "section", "grid", "columns", "tabs"];
 var EXPORT_BTN = 26;
 var EXPORT_INSET = 8;
@@ -12974,15 +13014,15 @@ function cornerOf(block, tag) {
 function useExportChrome(args) {
   const { blocks, stored: stored3, boardId: boardId2, drawnVersion, getBoard, getHost } = args;
   const actions = useContext38(BlockActions);
-  const [found, setFound] = useState35([]);
+  const [found, setFound] = useState36([]);
   const foundRef = useRef25([]);
-  const [pending, setPending] = useState35(false);
+  const [pending, setPending] = useState36(false);
   const pendingRef = useRef25(false);
-  const [lit, setLit] = useState35(null);
-  const [said, setSaid] = useState35(null);
-  const [open, setOpen] = useState35(false);
+  const [lit, setLit] = useState36(null);
+  const [said, setSaid] = useState36(null);
+  const [open, setOpen] = useState36(false);
   const menuEpoch = useRef25(0);
-  const [failed, setFailed] = useState35(null);
+  const [failed, setFailed] = useState36(null);
   const menuButtonRef = useRef25(null);
   const menuRef = useRef25(null);
   function scan() {
@@ -13260,7 +13300,7 @@ function useExportChrome(args) {
       }
     )
   ] });
-  const whole2 = /* @__PURE__ */ jsxs73(Fragment32, { children: [
+  const whole2 = /* @__PURE__ */ jsxs73(Fragment33, { children: [
     menu,
     popover
   ] });
@@ -13301,9 +13341,9 @@ function BlockTag({ id, streaming, load }) {
   const validId = typeof id === "string" && ID_PATTERN.test(id);
   const actions = useContext39(BlockActions);
   const address = validId ? `${actions.sessionScope ?? ""}|${id}` : "";
-  const [state, setState] = useState36({ kind: "loading" });
-  const [viewing, setViewing] = useState36(null);
-  const [expanded, setExpanded] = useState36(false);
+  const [state, setState] = useState37({ kind: "loading" });
+  const [viewing, setViewing] = useState37(null);
+  const [expanded, setExpanded] = useState37(false);
   const hostRef = useRef26(null);
   const expandRef = useRef26(null);
   const closeRef = useRef26(null);
@@ -13312,10 +13352,10 @@ function BlockTag({ id, streaming, load }) {
   const previousId = useRef26(id);
   const self = useRef26(null);
   if (self.current === null) self.current = { token: /* @__PURE__ */ Symbol("hb-tag") };
-  const [role, setRole] = useState36("unknown");
-  const [refresh, setRefresh] = useState36(0);
-  const [, force] = useReducer((x) => x + 1, 0);
-  const [live, setLive] = useState36({});
+  const [role, setRole] = useState37("unknown");
+  const [refresh, setRefresh] = useState37(0);
+  const [, force] = useReducer3((x) => x + 1, 0);
+  const [live, setLive] = useState37({});
   if (previousId.current !== id) {
     previousId.current = id;
     setState({ kind: "loading" });
@@ -13602,13 +13642,13 @@ function installLinkOpener(doc, open) {
 }
 
 // src/host/spoken.tsx
-import { useCallback as useCallback5, useEffect as useEffect16, useMemo as useMemo14, useRef as useRef27, useState as useState37 } from "react";
+import { useCallback as useCallback5, useEffect as useEffect16, useMemo as useMemo14, useRef as useRef27, useState as useState38 } from "react";
 import { jsx as jsx84, jsxs as jsxs75 } from "react/jsx-runtime";
 var NOTE_MS = 6e3;
 var REPEAT_MS = 1200;
 var SPOKEN = /* @__PURE__ */ new Set(["drafted", "blocked", "failed", "closed"]);
 function SpokenActions({ value, children }) {
-  const [said, setSaid] = useState37(null);
+  const [said, setSaid] = useState38(null);
   const timer = useRef27(void 0);
   const last = useRef27(null);
   useEffect16(() => () => clearTimeout(timer.current), []);
@@ -13636,7 +13676,7 @@ function SpokenActions({ value, children }) {
 }
 
 // src/live/DashboardView.tsx
-import { useCallback as useCallback6, useEffect as useEffect17, useRef as useRef28, useState as useState38 } from "react";
+import { useCallback as useCallback6, useEffect as useEffect17, useRef as useRef28, useState as useState39 } from "react";
 
 // src/live/RefreshBar.tsx
 import { jsx as jsx85, jsxs as jsxs76 } from "react/jsx-runtime";
@@ -13703,8 +13743,8 @@ function signature(ids) {
   return (h >>> 0).toString(36);
 }
 function DashboardView({ load, fill, saveTicks, post, refreshNow = 0, refresh, refreshLabel = "Snapshot" }) {
-  const [board, setBoard] = useState38(null);
-  const [missing, setMissing] = useState38(false);
+  const [board, setBoard] = useState39(null);
+  const [missing, setMissing] = useState39(false);
   const live = useRef28(false);
   const lastTicks = useRef28({});
   const reload = useCallback6(async () => {
@@ -15405,7 +15445,8 @@ var upnext_default = `/* upnext: Odie's Up Next cards. Each card takes its kind'
 .hb-up-card:active { transform: scale(.98); }
 .hb-up-card:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }
 /* A card with details sits in a cell that takes its place in the row; the \u24D8 is in the cell's bottom-right corner,
-   where nothing else of the card is (the art is top-right). The open details sit once after the row. */
+   where nothing else of the card is (the art is top-right). The open details sit once after the row (in the compact
+   grid, right after the card: see there). */
 .hb-up-cell { position: relative; display: flex; flex: 0 0 calc((100% - (var(--up-n) - 1) * 12px) / var(--up-n)); min-width: 0;
   scroll-snap-align: start; }
 .hb-up-cell > .hb-up-card { flex: 1 1 auto; }
@@ -15442,8 +15483,18 @@ var upnext_default = `/* upnext: Odie's Up Next cards. Each card takes its kind'
 .hb-up-compact .hb-up-day { font-size: 22px; }
 .hb-up-compact .hb-up-title { margin-top: 6px; font-size: 13px; min-height: 0; }
 .hb-up-compact .hb-up-meta { font-size: 11.5px; }
-.hb-up-compact > :nth-child(n+9) { display: none; }
-@container (max-width: 480px) { .hb-up-compact { grid-template-columns: 1fr 1fr; } .hb-up-compact > :nth-child(n+5) { display: none; } }
+/* At most 8 cards (4 at 480px or less). Only cards count: an open peek's wrapper is a child of the grid too, and
+   would otherwise push the last card shown out. */
+.hb-up-compact > :nth-child(n+9 of .hb-up-card, .hb-up-cell) { display: none; }
+@container (max-width: 480px) {
+  .hb-up-compact { grid-template-columns: 1fr 1fr; }
+  .hb-up-compact > :nth-child(n+5 of .hb-up-card, .hb-up-cell) { display: none; }
+}
+/* The compact grid wraps, so a card's open details sit right after it, as a full-width row under the card's own row;
+   dense lets the cards after it fill the rest of that row. (The grid is auto-fit: while the peek is open, a grid with
+   fewer cards than fit in a row keeps its empty tracks, so those cards are narrower until it closes.) */
+.hb-up-compact:has(> .hb-info-peek-at) { grid-auto-flow: row dense; }
+.hb-up-compact > .hb-info-peek-at > .hb-info-peek { grid-column: 1 / -1; margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .hb-up-card { transition: none; } .hb-up-card:hover { transform: none; } }
 `;
 

@@ -122,7 +122,9 @@
 .hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }
 .hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }
 .hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }
-/* The open details span the row but are as wide as the part of the table in view (--hb-table-view, the scroll box's
-   width), and stay put at its left edge while the table scrolls sideways. */
+/* While a row's details are open, the card fills the board (a narrow table's details get the board's width, not the
+   table's) and is their size container: the details are as wide as the part of the table in view (100cqw) and stay put
+   at its left edge while a wide table scrolls sideways. */
+.hb-table-structured:has(.hb-info-peek-row) { width: 100%; container-type: inline-size; }
 .hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; position: sticky; left: 8px;
-  box-sizing: border-box; width: calc(var(--hb-table-view, 100%) - 16px); }
+  box-sizing: border-box; width: calc(100cqw - 16px); }

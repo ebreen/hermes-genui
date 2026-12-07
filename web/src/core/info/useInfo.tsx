@@ -52,7 +52,7 @@ export function useInfo({ info, title, meta, id }: { info?: Block[]; title: stri
   };
   const close = () => {
     board.close();
-    markRef.current?.focus();
+    markRef.current?.focus({ preventScroll: true });  // the ⓘ sits just above the details: no jump
   };
   return {
     has: true,

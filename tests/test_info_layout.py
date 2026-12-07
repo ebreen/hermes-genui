@@ -140,6 +140,13 @@ def sector_table() -> list[dict]:
                  for n, c, d, y in rows]}]
 
 
+def narrow_table() -> list[dict]:
+    """A 2-column structured table far narrower than a phone, its rows' details a chart: the details get the board."""
+    t = sector_table()[0]
+    t["columns"] = t["columns"][:1] + t["columns"][3:]
+    return [t]
+
+
 def chart_board() -> list[dict]:
     """A bar chart whose Q1 point carries far more details than a window can show."""
     long_rows = [[f"Region {n}", f"₹{n * 137:,}"] for n in range(1, 41)]
@@ -175,6 +182,7 @@ SCENARIOS += [
     # 324px card lost its last column, and the details were cut on the right).
     {"id": "table-320", "width": 320, "blocks": sector_table(), "mark": "Details: Nifty IT"},
     {"id": "table-360", "width": 360, "blocks": sector_table(), "mark": "Details: Nifty IT"},
+    {"id": "table-narrow-360", "width": 360, "blocks": narrow_table(), "mark": "Details: Nifty IT"},
     # The chat around a board styles bare elements (Hermes's message prose gives a dt a top margin): measured in the
     # Webapp on 6 Dec, the facts' labels sat a margin below their values. These rules lose to any class rule.
     {"id": "host-prose-900", "width": 900, "blocks": trip_board(), "mark": "Details: Kempty Falls",
@@ -543,7 +551,13 @@ class TestStructuredTableOnAPhone:
         assert near(v["firstL"], 0.0, 0.5), (at, v)  # the first column (with the ⓘ) stays at the left edge
         assert runs[sid]["peek"]["spill"] == [], runs[sid]["peek"]["spill"]
 
-    @pytest.mark.parametrize("sid", ["table-320", "table-360"])
+    def test_a_narrow_tables_details_take_the_boards_width(self, runs):
+        r = runs["table-narrow-360"]
+        t = r["table"]
+        assert t["scroll"] <= t["client"], t  # it fits: no sideways scroll
+        assert r["peek"]["w"] >= r["after"]["board"]["w"] - 2 * 8 - 2 * 8 - 1, (r["peek"], r["after"]["board"])
+
+    @pytest.mark.parametrize("sid", ["table-320", "table-360", "table-narrow-360"])
     def test_nothing_spills_out_of_the_board(self, runs, sid):
         o = runs[sid]["overflow"]
         assert o["boardScroll"] <= o["boardClient"] + 0.5, o

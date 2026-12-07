@@ -5270,7 +5270,9 @@ function InfoPeek({ title, meta, info, onClose }) {
   useEffect4(() => {
     const layer = pushLayer();
     const onKey = (e) => {
-      if (e.key !== "Escape" || !isTopLayer(layer)) return;
+      if (e.key !== "Escape" || e.defaultPrevented || !isTopLayer(layer)) return;
+      const at2 = document.activeElement;
+      if (at2 && at2 !== document.body && !at2.closest(".hb-blocks")) return;
       e.stopImmediatePropagation();
       close.current();
     };
@@ -5315,7 +5317,7 @@ function useInfo({ info, title, meta, id }) {
   };
   const close = () => {
     board.close();
-    markRef.current?.focus();
+    markRef.current?.focus({ preventScroll: true });
   };
   return {
     has: true,
@@ -6824,61 +6826,51 @@ function StructuredTable({ caption: caption2, columns, rows, filterable, page, a
   const message = pickedMessage(caption2, columns, rows, picked);
   const span = columns.length + (interactive ? 1 : 0);
   const anyInfo = rows.some((r) => r.info?.length);
-  const scroller = useRef13(null);
-  const view = useWidth(scroller);
   return /* @__PURE__ */ jsxs42("div", { className: `hb-card hb-table-card hb-table hb-table-structured${interactive ? " hb-table-interactive" : ""}`, children: [
-    /* @__PURE__ */ jsx49(
-      "div",
-      {
-        ref: scroller,
-        className: "hb-table-x",
-        style: anyInfo ? { "--hb-table-view": `${view}px` } : void 0,
-        children: /* @__PURE__ */ jsxs42("table", { className: "hb-table-grid", children: [
-          caption2 && /* @__PURE__ */ jsx49("caption", { className: "hb-table-caption", children: caption2 }),
-          /* @__PURE__ */ jsx49("thead", { children: /* @__PURE__ */ jsxs42("tr", { children: [
-            interactive && /* @__PURE__ */ jsx49("th", { className: "hb-pick", scope: "col", "aria-label": "Select" }),
-            columns.map((c, ci) => /* @__PURE__ */ jsx49("th", { scope: "col", className: cellClass(c.align, anyInfo && ci === 0), children: c.label }, c.id))
-          ] }) }),
-          /* @__PURE__ */ jsxs42("tbody", { children: [
-            slice.map((row, i) => {
-              const key = rowKey(row, columns);
-              const first = columns[0] ? shownCell(row.cells[columns[0].id], columns[0]) : "";
-              return /* @__PURE__ */ jsx49(
-                TableRow,
-                {
-                  row,
-                  rows,
-                  columns,
-                  id: `rows.${rows.indexOf(row)}`,
-                  first,
-                  span,
-                  sticky: anyInfo,
-                  pick: interactive ? {
-                    checked: picked.includes(key),
-                    onChange: () => setPicked((p) => p.includes(key) ? p.filter((x) => x !== key) : [...p, key]),
-                    label: `Select row ${first || `#${(current - 1) * PAGE2 + i + 1}`}`
-                  } : null
-                },
-                rowKeys.get(row) ?? rowKey(row, columns)
-              );
-            }),
-            !slice.length && /* @__PURE__ */ jsx49("tr", { children: /* @__PURE__ */ jsx49("td", { colSpan: span, className: "hb-table-empty-cell", children: searching && query.trim() ? `Nothing matches \u201C${query.trim()}\u201D.` : "No rows match." }) })
-          ] }),
-          aggregates.length > 0 && /* @__PURE__ */ jsx49("tfoot", { children: /* @__PURE__ */ jsxs42("tr", { children: [
-            interactive && /* @__PURE__ */ jsx49("td", { className: "hb-pick" }),
-            columns.map((column, ci) => {
-              const a = aggregates.find((item) => item.column === column.id);
-              if (!a) return /* @__PURE__ */ jsx49("td", {}, column.id);
-              const value = aggregateValue(filtered, a);
-              return /* @__PURE__ */ jsxs42("td", { children: [
-                /* @__PURE__ */ jsx49("span", { className: "hb-table-aggregate-label", children: ci === 0 ? a.label : aggregateLabel(a.op) }),
-                value !== null ? ` ${formatNumber(value)}` : ` ${shownCell(void 0, column)}`
-              ] }, column.id);
-            })
-          ] }) })
-        ] })
-      }
-    ),
+    /* @__PURE__ */ jsx49("div", { className: "hb-table-x", children: /* @__PURE__ */ jsxs42("table", { className: "hb-table-grid", children: [
+      caption2 && /* @__PURE__ */ jsx49("caption", { className: "hb-table-caption", children: caption2 }),
+      /* @__PURE__ */ jsx49("thead", { children: /* @__PURE__ */ jsxs42("tr", { children: [
+        interactive && /* @__PURE__ */ jsx49("th", { className: "hb-pick", scope: "col", "aria-label": "Select" }),
+        columns.map((c, ci) => /* @__PURE__ */ jsx49("th", { scope: "col", className: cellClass(c.align, anyInfo && ci === 0), children: c.label }, c.id))
+      ] }) }),
+      /* @__PURE__ */ jsxs42("tbody", { children: [
+        slice.map((row, i) => {
+          const key = rowKey(row, columns);
+          const first = columns[0] ? shownCell(row.cells[columns[0].id], columns[0]) : "";
+          return /* @__PURE__ */ jsx49(
+            TableRow,
+            {
+              row,
+              rows,
+              columns,
+              id: `rows.${rows.indexOf(row)}`,
+              first,
+              span,
+              sticky: anyInfo,
+              pick: interactive ? {
+                checked: picked.includes(key),
+                onChange: () => setPicked((p) => p.includes(key) ? p.filter((x) => x !== key) : [...p, key]),
+                label: `Select row ${first || `#${(current - 1) * PAGE2 + i + 1}`}`
+              } : null
+            },
+            rowKeys.get(row) ?? rowKey(row, columns)
+          );
+        }),
+        !slice.length && /* @__PURE__ */ jsx49("tr", { children: /* @__PURE__ */ jsx49("td", { colSpan: span, className: "hb-table-empty-cell", children: searching && query.trim() ? `Nothing matches \u201C${query.trim()}\u201D.` : "No rows match." }) })
+      ] }),
+      aggregates.length > 0 && /* @__PURE__ */ jsx49("tfoot", { children: /* @__PURE__ */ jsxs42("tr", { children: [
+        interactive && /* @__PURE__ */ jsx49("td", { className: "hb-pick" }),
+        columns.map((column, ci) => {
+          const a = aggregates.find((item) => item.column === column.id);
+          if (!a) return /* @__PURE__ */ jsx49("td", {}, column.id);
+          const value = aggregateValue(filtered, a);
+          return /* @__PURE__ */ jsxs42("td", { children: [
+            /* @__PURE__ */ jsx49("span", { className: "hb-table-aggregate-label", children: ci === 0 ? a.label : aggregateLabel(a.op) }),
+            value !== null ? ` ${formatNumber(value)}` : ` ${shownCell(void 0, column)}`
+          ] }, column.id);
+        })
+      ] }) })
+    ] }) }),
     (searching || pages > 1 || interactive) && /* @__PURE__ */ jsxs42("div", { className: "hb-table-tools", children: [
       searching && /* @__PURE__ */ jsx49(
         "input",
@@ -14995,7 +14987,7 @@ var images_default = `/* Photos */
 `;
 
 // src/blocks/table/table.css
-var table_default = "/* Tables */\n/* A table keeps its natural width (columns close together); the card hugs it. It scrolls inside the card: sideways\n   when wider than the chat, down past 520px with the header kept in view. */\n.hb-table-card { width: fit-content; max-width: 100%; padding: 4px 0 0; overflow: hidden; }\n.hb-table-caption { padding: 10px 16px 2px; }\n.hb-table-scroll { max-height: 520px; overflow: auto; }\n.hb-table {\n  border-collapse: separate;\n  border-spacing: 0;\n  font-size: 13.5px;\n  line-height: 20px;\n  font-variant-numeric: tabular-nums;\n}\n/* With 3 or more columns, a narrow chat scrolls the table rather than squeezing every column. */\n.hb-table-wide { min-width: 420px; }\n.hb-table th, .hb-table td {\n  height: 36px;\n  padding: 8px 12px;\n  border: 0;\n  border-bottom: 1px solid var(--hb-line);\n  background: none;\n  text-align: left;\n  vertical-align: middle;\n  white-space: nowrap;\n}\n/* The header stays in view as the rows scroll; it is painted like the card so rows don't show through. */\n.hb-table th {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  height: 34px;\n  padding: 0;\n  border-bottom-color: var(--hb-line-strong);\n  background: linear-gradient(var(--hb-card), var(--hb-card)), var(--hb-surface);\n}\n.hb-table th button {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  width: 100%;\n  height: 34px;\n  padding: 0 12px;\n  border: 0;\n  background: none;\n  color: var(--hb-muted);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.hb-table th.hb-num button { justify-content: flex-end; }\n.hb-table .hb-first, .hb-table th.hb-first button { padding-left: 16px; }\n.hb-table td:last-child, .hb-table th:last-child button { padding-right: 16px; }\n.hb-table tbody tr:last-child td { border-bottom: 0; }\n.hb-table td.hb-first { font-weight: 600; }\n.hb-table td.hb-num { text-align: right; }\n.hb-table td.hb-wrap { min-width: 180px; white-space: normal; }\n/* Sorting: a faint \u2195 on the header under the pointer, \u2191 or \u2193 on the sorted one. */\n.hb-sort { opacity: 0; font-weight: 400; letter-spacing: 0; transition: opacity 0.12s var(--hb-ease-out); }\n.hb-table th:hover .hb-sort, .hb-table th button:focus-visible .hb-sort { opacity: 0.6; }\n.hb-table th.hb-sorted .hb-sort { opacity: 1; color: var(--hb-ink-2); }\n/* The best row: an accent edge on its first cell and a chip; the best column: an accent line under its header. */\n.hb-table tr.hb-best td.hb-first { box-shadow: inset 3px 0 0 var(--hb-accent); }\n.hb-table th.hb-best-col { box-shadow: inset 0 -2px 0 var(--hb-accent); }\n.hb-table .hb-chip { margin-left: 8px; vertical-align: 1px; padding: 0 7px; font-size: 11px; line-height: 16px; letter-spacing: 0; text-transform: none; }\n.hb-table th .hb-chip { margin-left: 4px; }\n/* Changes: green for a rise, orange for a fall, with a small bar growing from the middle. */\n.hb-table td.hb-up { color: var(--hb-good); }\n.hb-table td.hb-down { color: var(--hb-warn); }\n.hb-mini { display: inline-block; position: relative; width: 56px; height: 8px; margin-right: 8px; vertical-align: 0; }\n.hb-mini-zero { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 1px; background: var(--hb-line-strong); }\n.hb-mini-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: currentColor; }\n.hb-table td.hb-table-empty { color: var(--hb-muted); font-weight: 400; text-align: center; }\n@media (prefers-reduced-motion: reduce) { .hb-sort { transition: none; } }\n.hb-section .hb-table-card { background: none; border: 0; }\n/* Structured tables: typed columns, local filter, pages, aggregates and source chips. */\n/* Wider than the chat (a phone), the table scrolls sideways inside its card instead of being cut off. */\n.hb-table-structured .hb-table-x { overflow-x: auto; overflow-y: hidden; }\n.hb-table-structured .hb-table-grid { width: 100%; border-collapse: collapse; font-size: 13px; }\n.hb-table-structured th, .hb-table-structured td { padding: 7px 10px; border-bottom: 1px solid var(--hb-line); text-align: left; vertical-align: top; }\n.hb-table-structured th { color: var(--hb-ink-2); font-size: 11.5px; font-weight: 700; }\n.hb-table-structured .hb-align-right { text-align: right; font-variant-numeric: tabular-nums; }\n.hb-table-structured .hb-align-center { text-align: center; }\n.hb-table-structured tfoot td { color: var(--hb-ink-2); font-weight: 600; border-top: 1px solid var(--hb-line-strong); }\n.hb-table-aggregate-label { color: var(--hb-muted); font-size: 11px; font-weight: 400; }\n.hb-table-sources { display: flex; flex-wrap: wrap; gap: 3px 8px; }\n.hb-table-sources a { color: var(--hb-accent-ink); text-decoration: underline; text-underline-offset: 2px; }\n.hb-table-source-hint { margin-left: 4px; color: var(--hb-muted); }\n.hb-table-bar { display: flex; align-items: center; gap: 6px; min-width: 90px; }\n.hb-table-bar-fill { display: block; flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--hb-accent); }\n.hb-table-bar-value { flex: none; font-variant-numeric: tabular-nums; }\n.hb-table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }\n.hb-table-tools input { min-width: 140px; max-width: 240px; padding: 5px 9px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); font: inherit; font-size: 12px; }\n.hb-table-tools input:focus-visible, .hb-table-pages button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-pages { display: flex; align-items: center; gap: 8px; color: var(--hb-muted); font-size: 11.5px; }\n.hb-table-pages button { min-width: 26px; min-height: 26px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); cursor: pointer; }\n.hb-table-pages button:disabled { opacity: 0.4; cursor: default; }\n/* The interactive card hugs its table. Both rows below it fill the card without contributing a width of their\n   own, so the search field, the send pill and the page buttons wrap INSIDE the hug: opting in costs the tick\n   column, never the width of a control, and a narrow card grows taller instead of wider. Scoped to the card\n   that asked for ticks, so a plain structured table keeps #41's geometry exactly. */\n.hb-table-interactive .hb-table-tools { width: 0; min-width: 100%; }\n.hb-table-interactive .hb-table-tools input { flex: 1 1 140px; min-width: 0; }\n/* The tick column: one checkbox, vertically centred, with the full row still clickable through its label-free cell. */\n.hb-table-structured .hb-pick { width: 1%; padding-right: 0; vertical-align: middle; }\n.hb-table-structured .hb-pick input { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: var(--hb-accent); }\n.hb-table-structured .hb-pick input:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-send { flex: none; }\n/* The word after a tap WRAPS: a card hugging a narrow table grows taller rather than ever cutting the recovery\n   instructions off, and it costs no width because it is pinned to the card it was given. The region is always\n   there (and always announced); empty, it takes no space at all. */\n.hb-table-status { width: 0; min-width: 100%; color: var(--hb-ink-2); font-size: 12px; line-height: 17px;\n  white-space: normal; overflow-wrap: anywhere; }\n.hb-table-status:not(:empty) { padding: 4px 16px 10px; }\n/* A row with details: a tap on it opens them (not on its tick box or a link), in a row of their own under it. The\n   first column stays in view while the table scrolls sideways, painted like the card so cells don't show through. */\n.hb-table-structured .hb-table-row-open { cursor: pointer; }\n.hb-table-structured .hb-table-row-open:hover > td { background: var(--hb-well); }\n.hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }\n.hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }\n.hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }\n/* The open details span the row but are as wide as the part of the table in view (--hb-table-view, the scroll box's\n   width), and stay put at its left edge while the table scrolls sideways. */\n.hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; position: sticky; left: 8px;\n  box-sizing: border-box; width: calc(var(--hb-table-view, 100%) - 16px); }\n";
+var table_default = "/* Tables */\n/* A table keeps its natural width (columns close together); the card hugs it. It scrolls inside the card: sideways\n   when wider than the chat, down past 520px with the header kept in view. */\n.hb-table-card { width: fit-content; max-width: 100%; padding: 4px 0 0; overflow: hidden; }\n.hb-table-caption { padding: 10px 16px 2px; }\n.hb-table-scroll { max-height: 520px; overflow: auto; }\n.hb-table {\n  border-collapse: separate;\n  border-spacing: 0;\n  font-size: 13.5px;\n  line-height: 20px;\n  font-variant-numeric: tabular-nums;\n}\n/* With 3 or more columns, a narrow chat scrolls the table rather than squeezing every column. */\n.hb-table-wide { min-width: 420px; }\n.hb-table th, .hb-table td {\n  height: 36px;\n  padding: 8px 12px;\n  border: 0;\n  border-bottom: 1px solid var(--hb-line);\n  background: none;\n  text-align: left;\n  vertical-align: middle;\n  white-space: nowrap;\n}\n/* The header stays in view as the rows scroll; it is painted like the card so rows don't show through. */\n.hb-table th {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  height: 34px;\n  padding: 0;\n  border-bottom-color: var(--hb-line-strong);\n  background: linear-gradient(var(--hb-card), var(--hb-card)), var(--hb-surface);\n}\n.hb-table th button {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  width: 100%;\n  height: 34px;\n  padding: 0 12px;\n  border: 0;\n  background: none;\n  color: var(--hb-muted);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.hb-table th.hb-num button { justify-content: flex-end; }\n.hb-table .hb-first, .hb-table th.hb-first button { padding-left: 16px; }\n.hb-table td:last-child, .hb-table th:last-child button { padding-right: 16px; }\n.hb-table tbody tr:last-child td { border-bottom: 0; }\n.hb-table td.hb-first { font-weight: 600; }\n.hb-table td.hb-num { text-align: right; }\n.hb-table td.hb-wrap { min-width: 180px; white-space: normal; }\n/* Sorting: a faint \u2195 on the header under the pointer, \u2191 or \u2193 on the sorted one. */\n.hb-sort { opacity: 0; font-weight: 400; letter-spacing: 0; transition: opacity 0.12s var(--hb-ease-out); }\n.hb-table th:hover .hb-sort, .hb-table th button:focus-visible .hb-sort { opacity: 0.6; }\n.hb-table th.hb-sorted .hb-sort { opacity: 1; color: var(--hb-ink-2); }\n/* The best row: an accent edge on its first cell and a chip; the best column: an accent line under its header. */\n.hb-table tr.hb-best td.hb-first { box-shadow: inset 3px 0 0 var(--hb-accent); }\n.hb-table th.hb-best-col { box-shadow: inset 0 -2px 0 var(--hb-accent); }\n.hb-table .hb-chip { margin-left: 8px; vertical-align: 1px; padding: 0 7px; font-size: 11px; line-height: 16px; letter-spacing: 0; text-transform: none; }\n.hb-table th .hb-chip { margin-left: 4px; }\n/* Changes: green for a rise, orange for a fall, with a small bar growing from the middle. */\n.hb-table td.hb-up { color: var(--hb-good); }\n.hb-table td.hb-down { color: var(--hb-warn); }\n.hb-mini { display: inline-block; position: relative; width: 56px; height: 8px; margin-right: 8px; vertical-align: 0; }\n.hb-mini-zero { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 1px; background: var(--hb-line-strong); }\n.hb-mini-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: currentColor; }\n.hb-table td.hb-table-empty { color: var(--hb-muted); font-weight: 400; text-align: center; }\n@media (prefers-reduced-motion: reduce) { .hb-sort { transition: none; } }\n.hb-section .hb-table-card { background: none; border: 0; }\n/* Structured tables: typed columns, local filter, pages, aggregates and source chips. */\n/* Wider than the chat (a phone), the table scrolls sideways inside its card instead of being cut off. */\n.hb-table-structured .hb-table-x { overflow-x: auto; overflow-y: hidden; }\n.hb-table-structured .hb-table-grid { width: 100%; border-collapse: collapse; font-size: 13px; }\n.hb-table-structured th, .hb-table-structured td { padding: 7px 10px; border-bottom: 1px solid var(--hb-line); text-align: left; vertical-align: top; }\n.hb-table-structured th { color: var(--hb-ink-2); font-size: 11.5px; font-weight: 700; }\n.hb-table-structured .hb-align-right { text-align: right; font-variant-numeric: tabular-nums; }\n.hb-table-structured .hb-align-center { text-align: center; }\n.hb-table-structured tfoot td { color: var(--hb-ink-2); font-weight: 600; border-top: 1px solid var(--hb-line-strong); }\n.hb-table-aggregate-label { color: var(--hb-muted); font-size: 11px; font-weight: 400; }\n.hb-table-sources { display: flex; flex-wrap: wrap; gap: 3px 8px; }\n.hb-table-sources a { color: var(--hb-accent-ink); text-decoration: underline; text-underline-offset: 2px; }\n.hb-table-source-hint { margin-left: 4px; color: var(--hb-muted); }\n.hb-table-bar { display: flex; align-items: center; gap: 6px; min-width: 90px; }\n.hb-table-bar-fill { display: block; flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--hb-accent); }\n.hb-table-bar-value { flex: none; font-variant-numeric: tabular-nums; }\n.hb-table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }\n.hb-table-tools input { min-width: 140px; max-width: 240px; padding: 5px 9px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); font: inherit; font-size: 12px; }\n.hb-table-tools input:focus-visible, .hb-table-pages button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-pages { display: flex; align-items: center; gap: 8px; color: var(--hb-muted); font-size: 11.5px; }\n.hb-table-pages button { min-width: 26px; min-height: 26px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); cursor: pointer; }\n.hb-table-pages button:disabled { opacity: 0.4; cursor: default; }\n/* The interactive card hugs its table. Both rows below it fill the card without contributing a width of their\n   own, so the search field, the send pill and the page buttons wrap INSIDE the hug: opting in costs the tick\n   column, never the width of a control, and a narrow card grows taller instead of wider. Scoped to the card\n   that asked for ticks, so a plain structured table keeps #41's geometry exactly. */\n.hb-table-interactive .hb-table-tools { width: 0; min-width: 100%; }\n.hb-table-interactive .hb-table-tools input { flex: 1 1 140px; min-width: 0; }\n/* The tick column: one checkbox, vertically centred, with the full row still clickable through its label-free cell. */\n.hb-table-structured .hb-pick { width: 1%; padding-right: 0; vertical-align: middle; }\n.hb-table-structured .hb-pick input { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: var(--hb-accent); }\n.hb-table-structured .hb-pick input:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-send { flex: none; }\n/* The word after a tap WRAPS: a card hugging a narrow table grows taller rather than ever cutting the recovery\n   instructions off, and it costs no width because it is pinned to the card it was given. The region is always\n   there (and always announced); empty, it takes no space at all. */\n.hb-table-status { width: 0; min-width: 100%; color: var(--hb-ink-2); font-size: 12px; line-height: 17px;\n  white-space: normal; overflow-wrap: anywhere; }\n.hb-table-status:not(:empty) { padding: 4px 16px 10px; }\n/* A row with details: a tap on it opens them (not on its tick box or a link), in a row of their own under it. The\n   first column stays in view while the table scrolls sideways, painted like the card so cells don't show through. */\n.hb-table-structured .hb-table-row-open { cursor: pointer; }\n.hb-table-structured .hb-table-row-open:hover > td { background: var(--hb-well); }\n.hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }\n.hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }\n.hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }\n/* While a row's details are open, the card fills the board (a narrow table's details get the board's width, not the\n   table's) and is their size container: the details are as wide as the part of the table in view (100cqw) and stay put\n   at its left edge while a wide table scrolls sideways. */\n.hb-table-structured:has(.hb-info-peek-row) { width: 100%; container-type: inline-size; }\n.hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; position: sticky; left: 8px;\n  box-sizing: border-box; width: calc(100cqw - 16px); }\n";
 
 // src/blocks/list/list.css
 var list_default = `/* List */

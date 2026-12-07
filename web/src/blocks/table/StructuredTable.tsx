@@ -8,11 +8,10 @@
 // row's DATA, not to a seat, a page or a hidden filter, so it rides filtering and paging and survives a
 // refresh that keeps the data (pick.ts has the whole rule). A table without that word draws exactly what it
 // drew before it existed.
-import { useContext, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useContext, useMemo, useRef, useState, type MouseEvent } from "react";
 import { BlockActions, SENT_WORDS, type SendResult } from "../../host/actions";
 import { useInfo } from "../../core/info/useInfo";
 import { Icon } from "../../lib/Icon";
-import { useWidth } from "../chart/useWidth";
 import { formatNumber } from "../../lib/format";
 import { shownCell } from "./cells";
 import { livePicks, pickedMessage, rowKey, rowMatches, selectedRows } from "./pick";
@@ -84,15 +83,12 @@ export function StructuredTable({ caption, columns, rows, filterable, page, aggr
   const span = columns.length + (interactive ? 1 : 0);
   // The first column stays put (sticky) once any row has details, so a row's ⓘ is always in view.
   const anyInfo = rows.some((r) => r.info?.length);
-  // The table scrolls sideways inside its card when it is wider than the chat (a phone). A row's open details are as
-  // wide as the part of the table in view, not the whole table, so none of them hides past the right edge.
-  const scroller = useRef<HTMLDivElement>(null);
-  const view = useWidth(scroller);
 
   return (
     <div className={`hb-card hb-table-card hb-table hb-table-structured${interactive ? " hb-table-interactive" : ""}`}>
-      <div ref={scroller} className="hb-table-x"
-        style={anyInfo ? { "--hb-table-view": `${view}px` } as CSSProperties : undefined}>
+      {/* Wider than the chat (a phone), the table scrolls sideways in here; a row's open details fit the part in view
+          (table.css). */}
+      <div className="hb-table-x">
       <table className="hb-table-grid">
         {caption && <caption className="hb-table-caption">{caption}</caption>}
         <thead>

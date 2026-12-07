@@ -114,6 +114,28 @@ describe("the corner mark on a block with its own details", () => {
     expect(regions()).toEqual([]);
   });
 
+  it("Esc typed outside the board (the chat's composer) leaves the details open and the typing where it is", () => {
+    render(<>
+      <Blocks blocks={readBlocks([noted("Hello", [text("x")], { info_title: "Hours" })])} />
+      <textarea aria-label="Message" />
+    </>);
+    fireEvent.click(marks()[0]);
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    composer.focus();
+    fireEvent.keyDown(composer, { key: "Escape" });
+    expect(regions()).toHaveLength(1);
+    expect(document.activeElement).toBe(composer);
+  });
+
+  it("an Esc the host already handled is not taken again", () => {
+    render(<Blocks blocks={readBlocks([noted("Hello", [text("x")], { info_title: "Hours" })])} />);
+    fireEvent.click(marks()[0]);
+    const handled = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    handled.preventDefault();
+    window.dispatchEvent(handled);
+    expect(regions()).toHaveLength(1);
+  });
+
   it("one Esc closes one set of details: the board's peek opened last, then the other", () => {
     render(<>
       <Blocks blocks={readBlocks([noted("One", [text("first")], { info_title: "One" })])} />

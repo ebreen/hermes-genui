@@ -9,7 +9,9 @@
 // one place the notch is placed, whatever the item (a stop whose ⓘ follows its title, a row's, a card's in a strip).
 //   ⓘ centred at x 201, the peek's inner left edge at x 71 → notch 130px from the peek's left
 // Esc closes it, as it does the panel: it holds an overlay layer (core/overlays.ts) while open, so a photo opened large
-// from it closes first, and one keypress closes one peek (the one opened last) when several boards have one open.
+// from it closes first, and one keypress closes one peek (the one opened last) when several boards have one open. A
+// peek stays open in the chat's history, so only an Esc pressed on a board (or with nothing focused) is for it: Esc in
+// the chat's composer or a host menu leaves it be.
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import type { Block } from "../../registry";
 import { isTopLayer, popLayer, pushLayer } from "../overlays";
@@ -56,7 +58,9 @@ export function InfoPeek({ title, meta, info, onClose }: {
   useEffect(() => {
     const layer = pushLayer();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !isTopLayer(layer)) return;  // a photo opened over it closes first
+      if (e.key !== "Escape" || e.defaultPrevented || !isTopLayer(layer)) return;  // a photo opened over it closes first
+      const at = document.activeElement;
+      if (at && at !== document.body && !at.closest(".hb-blocks")) return;
       e.stopImmediatePropagation();  // one keypress steps down exactly one layer
       close.current();
     };

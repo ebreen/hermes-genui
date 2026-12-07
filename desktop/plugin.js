@@ -14306,8 +14306,16 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
       const t = e.target;
       if (!panel.current?.contains(t) && !button.current?.contains(t)) close();
     };
+    const esc2 = (e) => {
+      const at2 = document.activeElement;
+      if (e.key === "Escape" && (!at2 || at2 === document.body)) close(true);
+    };
     document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", esc2);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", esc2);
+    };
   }, [open]);
   return /* @__PURE__ */ jsxs79("span", { className: "hb-prompts-anchor", children: [
     /* @__PURE__ */ jsx89(

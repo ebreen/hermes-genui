@@ -202,6 +202,28 @@ describe("the ✦ button", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("still closes on Esc after focus fell back to the page (a deleted row had it)", async () => {
+    const { spark } = await drawButton();
+    fireEvent.click(spark);
+    await settle();
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(spark);
+  });
+
+  it("leaves Esc alone when focus is somewhere else in the app", async () => {
+    const { spark } = await drawButton();
+    render(<input aria-label="elsewhere" />);
+    fireEvent.click(spark);
+    await settle();
+    const other = screen.getByRole("textbox", { name: "elsewhere" });
+    other.focus();
+    fireEvent.keyDown(other, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
   it("puts a pick in the message box through the fill it was given and closes", async () => {
     const { spark, fill } = await drawButton();
     fireEvent.click(spark);

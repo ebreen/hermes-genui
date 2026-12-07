@@ -95,8 +95,18 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
       const t = e.target as Node;
       if (!panel.current?.contains(t) && !button.current?.contains(t)) close();
     };
+    // Deleting a saved prompt removes the row that had focus, so focus falls back to the page and Esc would no longer
+    // reach the panel. Esc with nothing focused still closes the list; Esc elsewhere stays the app's.
+    const esc = (e: KeyboardEvent) => {
+      const at = document.activeElement;
+      if (e.key === "Escape" && (!at || at === document.body)) close(true);
+    };
     document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", esc);
+    };
   }, [open]);
 
   return (

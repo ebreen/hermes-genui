@@ -8,7 +8,7 @@ All notable changes to this plugin. Versions follow [Semantic Versioning](https:
 
 - **✦ in the message box** opens a small list: **Templates** (ready prompts with the parts to change in [brackets]) and
   **My prompts** (ones you pasted and saved, the same on every device). A tap puts the text in the message box; it
-  never sends. "Hide ✦ button" in the list hides it on this device; Settings → Plugins → Hermes GenUI brings it back.
+  never sends. A switch in Settings → Plugins → Hermes GenUI turns the button off or on for this device.
 
 ### Details behind an ⓘ
 

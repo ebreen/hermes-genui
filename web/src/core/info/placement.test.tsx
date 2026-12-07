@@ -673,8 +673,21 @@ describe("a checklist item with details", () => {
     expect(box("ID card").getAttribute("aria-checked")).toBe("true");
   });
 
-  it("the compact strip has no marks", () => {
-    draw(list({}, { density: "compact" }));
+  it("a compact checklist with details draws the normal rows, so its details can be opened and its items ticked", () => {
+    const { container } = draw([{ type: "checklist", title: "Packing", density: "compact", items: [
+      { text: "Jacket", info: facts }, "ID card",
+    ] }]);
+    expect(container.querySelector(".hb-checklist-compact")).toBeNull();
+    expect(marks().map((m) => m.getAttribute("aria-label"))).toEqual(["Details: Jacket"]);
+    fireEvent.click(marks()[0]);
+    expect(screen.getByRole("region", { name: "Details: Jacket" }).textContent).toContain("Open 9–5");
+    fireEvent.click(box("Jacket"));
+    expect(box("Jacket").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("a compact checklist without details stays the compact strip", () => {
+    const { container } = draw([{ type: "checklist", density: "compact", items: ["Jacket", "ID card"] }]);
+    expect(container.querySelector(".hb-checklist-compact")).toBeTruthy();
     expect(marks()).toEqual([]);
   });
 });

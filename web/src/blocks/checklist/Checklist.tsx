@@ -4,7 +4,8 @@
 // checklist's identity chain (core/blockState.ts) — an insertion, a reorder, a move to another container or a
 // reopen all find them; a never-updated board still files them by position, exactly as before.
 // An item with details (`info`) has an ⓘ after its text, beside the tick button (never inside it): a tap on the item
-// still ticks it, only the ⓘ opens the details, and they open right under the item.
+// still ticks it, only the ⓘ opens the details, and they open right under the item. The compact strip has no room for
+// an ⓘ, so a compact checklist with any item's details draws the normal rows instead (the ticks are the same).
 import { useId, type ReactNode } from "react";
 import { useStoredValue } from "../../core/blockState";
 import { useInfo } from "../../core/info/useInfo";
@@ -37,6 +38,8 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
   const blocked = open.filter((item) => item.state === "blocked").length;
   const skipped = open.filter((item) => item.state === "skipped").length;
   const pointer = items.some((item) => item.state) ? pointerAt(items, ticks) : -1;
+  // The strip of segments only while no item has details: they could never be opened from it.
+  const compact = density === "compact" && !items.some((item) => item.info?.length);
 
   function row(item: ChecklistItem, index: number) {
     const on = ticks.includes(index);
@@ -79,7 +82,7 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
       <div className="hb-checklist-track" aria-hidden="true">
         <span className="hb-checklist-fill" style={{ transform: `scaleX(${done / (items.length || 1)})` }} />
       </div>
-      {density === "compact" && (
+      {compact && (
         <div className="hb-checklist-compact" role="group" aria-label={title ?? "Phases"}>
           {items.map((item, index) => {
             const on = ticks.includes(index);
@@ -97,7 +100,7 @@ export function Checklist({ title, numbered, items, ticked, path, density }: Che
           })}
         </div>
       )}
-      {density !== "compact" && segmentsOf(items).map((segment, si) =>
+      {!compact && segmentsOf(items).map((segment, si) =>
         segment.label ? (
           <div key={si} className="hb-checklist-group" role="group" aria-labelledby={`${uid}-group-${si}`}>
             <div className="hb-checklist-group-label" id={`${uid}-group-${si}`}><InlineText text={segment.label} /></div>

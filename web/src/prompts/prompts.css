@@ -147,7 +147,3 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-prompts-anchor .hb-pr-narrow .hb-pr-icon { width: 2.5rem; height: 2.5rem; }
 .hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { height: 2.25rem; padding: 0 14px; }
 .hb-pr-narrow .hb-pr-box { height: 6.5rem; font-size: 16px; }
-
-/* Settings → Plugins, on an app without its own switch row. */
-.hb-prompts-setting { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; cursor: pointer; }
-.hb-prompts-setting small { display: block; margin-top: 2px; opacity: 0.7; }

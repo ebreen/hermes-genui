@@ -8,6 +8,8 @@ from pathlib import Path
 
 MAX_PROMPTS = 50
 MAX_CHARS = 2000
+PLUGIN = "hermes-genui"
+SETTING = "prompt_button"  # plugin.yaml's "Show ✦ prompt ideas" switch, on by default
 
 
 def _file(root: Path) -> Path:
@@ -62,3 +64,26 @@ def save_mine(prompts: list[str], root: Path) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps({"mine": prompts}, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
+
+
+def shown(config: object) -> bool:
+    """Whether the "Show ✦ prompt ideas" setting is on, read from a Hermes config (config.yaml as a dict). The setting
+    lives at plugins.entries.hermes-genui.settings.prompt_button (older configs: .config.prompt_button). Anything but
+    an explicit off counts as on, so a config that can't be read never hides the button.
+
+    {} → True;  {"plugins": {"entries": {"hermes-genui": {"settings": {"prompt_button": False}}}}} → False;
+    ... "prompt_button": "false" → False
+    """
+    entry = config
+    for key in ("plugins", "entries", PLUGIN):
+        entry = entry.get(key) if isinstance(entry, dict) else None
+    if not isinstance(entry, dict):
+        return True
+    for subtree in ("settings", "config"):
+        values = entry.get(subtree)
+        if isinstance(values, dict) and SETTING in values:
+            value = values[SETTING]
+            if isinstance(value, str):
+                return value.strip().lower() not in ("0", "false", "no", "off")
+            return value is not False
+    return True

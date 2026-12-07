@@ -29,6 +29,13 @@ config_schema:
       and answers in text when the check fails. Meant for small interactive cards, best with the most capable models.
     # Quoted: YAML 1.1 reads bare off/on as booleans, which the settings form cannot save as strings.
     choices: ["off", "on"]
+  prompt_button:
+    type: bool
+    default: true
+    label: Show ✦ prompt ideas in the message box
+    description: >-
+      A ✦ next to the send button with ready-made board prompts and the prompts you save. Turn it off to remove it
+      from the message box; open a chat again to see the change.
   local_only:
     type: bool
     default: false

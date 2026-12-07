@@ -7,7 +7,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent, type React
 import { BlockActions } from "../host/actions";
 
 export type Template = { text: string; kind?: string };
-export type PromptLists = { templates: Template[]; mine: string[] };
+export type PromptLists = { templates: Template[]; mine: string[]; shown?: boolean };
 
 /** The plugin backend's two routes: GET /prompts and PUT /prompts/mine (the whole list; answers with it as saved). */
 export type PromptStore = {

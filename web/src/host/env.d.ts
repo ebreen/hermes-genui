@@ -15,13 +15,6 @@ declare module "@hermes/plugin-sdk" {
       viewport?: { get(): { width: number; height: number; narrow: boolean }; listen(fn: () => void): () => void };
     };
   };
-  /** Settings → Plugins' switch row; absent on older apps (read it off the namespace, never as a named import). */
-  export const ToggleRow: import("react").ComponentType<{
-    checked: boolean;
-    label: string;
-    description?: import("react").ReactNode;
-    onChange(on: boolean): void;
-  }> | undefined;
 }
 
 declare module "*.css" {

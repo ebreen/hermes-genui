@@ -1,23 +1,21 @@
-// Puts the ✦ button in the message box (the composer's own button row, "composer.actions") and, where the app has
-// Settings → Plugins pages, a "Show ✦ prompt button" switch there. That switch is the only way to turn the button off
-// or on, so on an app without registerSettingsPage the button always shows (a stored "hidden" is ignored).
-// Whether it is hidden, and whether its first turn was seen, is kept per device (ctx.storage).
-import { useState, type ComponentType, type ReactNode } from "react";
+// Puts the ✦ button in the message box (the composer's own button row, "composer.actions"). Whether it shows is the
+// plugin's own "Show ✦ prompt ideas" setting (plugin.yaml's config_schema, on by default), which lives on the same
+// Settings → Plugins → Hermes GenUI page as the plugin's other settings. The backend reports it with the lists
+// (GET /prompts → {"shown": false, ...}), and the button asks each time the message box appears, so a change shows
+// as soon as you go back to a chat. The plugin registers no settings page of its own: one would fold those other
+// settings away into an "Agent settings" sub-page. Whether the first turn was seen is kept per device (ctx.storage).
+import { useEffect, useState, type ReactNode } from "react";
 import { PromptButton, type Viewport } from "./PromptButton";
 import type { PromptLists, PromptStore } from "./PromptList";
 
 export const PROMPTS_AREA = "composer.actions";
-export const HIDDEN_KEY = "promptButtonHidden";
 export const SPIN_SEEN_KEY = "promptButtonSpinSeen";
 
 type Contribution = { id: string; area: string; title?: string; render?: () => ReactNode };
-type SettingsPage = { id: string; title: string; icon?: string; render: () => ReactNode };
-export type ToggleRowProps = { checked: boolean; label: string; description?: ReactNode; onChange(on: boolean): void };
 
 export type PromptsCtx = {
   rest: (path: string, init?: { method?: string; body?: unknown }) => Promise<unknown>;
   register: (c: Contribution) => () => void;
-  registerSettingsPage?: (page: SettingsPage) => () => void;
   storage?: { get(key: string, fallback?: unknown): unknown; set(key: string, value: unknown): void };
 };
 
@@ -25,12 +23,9 @@ type Deps = {
   /** The boards' fill, aimed at the chat the user is in. */
   fill(text: string): void;
   viewport?: Viewport;
-  /** The app's own settings switch (the SDK's ToggleRow), when it has one. */
-  ToggleRow?: ComponentType<ToggleRowProps>;
 };
 
-export function registerPrompts(ctx: PromptsCtx, { fill, viewport, ToggleRow }: Deps): void {
-  const hasSettings = typeof ctx.registerSettingsPage === "function";
+export function registerPrompts(ctx: PromptsCtx, { fill, viewport }: Deps): void {
   const read = (key: string) => {
     try {
       return ctx.storage?.get(key, false) === true;
@@ -42,7 +37,7 @@ export function registerPrompts(ctx: PromptsCtx, { fill, viewport, ToggleRow }: 
     try {
       ctx.storage?.set(key, value);
     } catch {
-      // no storage: the choice lasts until the app restarts
+      // no storage: the turn shows again after a restart
     }
   };
   const store: PromptStore = {
@@ -58,47 +53,26 @@ export function registerPrompts(ctx: PromptsCtx, { fill, viewport, ToggleRow }: 
     return true;
   };
 
-  let off: (() => void) | null = null;
-  const show = () => {
-    if (off) return;
-    off = ctx.register({
-      id: "hermes-genui-prompts", area: PROMPTS_AREA, title: "Prompt ideas",
-      render: () => <PromptButton store={store} fill={fill} viewport={viewport} spin={takeSpin} />,
-    });
-  };
-  const setShown = (on: boolean) => {
-    write(HIDDEN_KEY, !on);
-    if (on) {
-      spinNext = true; // brought back: turn once so the eye finds it
-      show();
-    } else {
-      off?.();
-      off = null;
-    }
-  };
-
-  if (!(hasSettings && read(HIDDEN_KEY))) show();
-  ctx.registerSettingsPage?.({
-    id: "settings", title: "Hermes GenUI", icon: "sparkle",
-    render: () => <PromptSettings shown={() => off !== null} setShown={setShown} ToggleRow={ToggleRow} />,
+  ctx.register({
+    id: "hermes-genui-prompts", area: PROMPTS_AREA, title: "Prompt ideas",
+    render: () => <PromptSlot store={store} fill={fill} viewport={viewport} spin={takeSpin} />,
   });
 }
 
-const LABEL = "Show ✦ prompt button";
-const ABOUT = "The ✦ in the message box: prompt templates and the prompts you saved. This device only.";
+type SlotProps = { store: PromptStore; fill(text: string): void; viewport?: Viewport; spin(): boolean };
 
-function PromptSettings({ shown, setShown, ToggleRow }:
-  { shown: () => boolean; setShown(on: boolean): void; ToggleRow?: ComponentType<ToggleRowProps> }) {
-  const [on, setOn] = useState(shown);
-  const change = (next: boolean) => {
-    setShown(next);
-    setOn(next);
-  };
-  if (ToggleRow) return <ToggleRow checked={on} label={LABEL} description={ABOUT} onChange={change} />;
-  return (
-    <label className="hb-prompts-setting">
-      <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} />
-      <span>{LABEL}<small>{ABOUT}</small></span>
-    </label>
-  );
+/** The button, once the backend says the setting is on. Nothing is drawn while it is asked, so a switched-off button
+ *  never flashes; a backend that can't answer (too old, or unreachable) leaves the button on, where its list says
+ *  what to do. */
+export function PromptSlot({ store, ...rest }: SlotProps) {
+  const [shown, setShown] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    store.load().then(
+      (lists) => { if (live) setShown(lists?.shown !== false); },
+      () => { if (live) setShown(true); },
+    );
+    return () => { live = false; };
+  }, [store]);
+  return shown ? <PromptButton store={store} {...rest} /> : null;
 }

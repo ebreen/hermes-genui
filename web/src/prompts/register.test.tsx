@@ -1,96 +1,84 @@
-// Where the ✦ button lives and how it comes back: composer.actions always on an app without Settings → Plugins pages
-// (a stored "hidden" is ignored there, so it can never be stuck hidden); with them, the settings switch is the one
-// way back. The hidden flag and the first turn are kept per device in ctx.storage.
+// Where the ✦ button lives and what turns it off: composer.actions, shown unless the plugin's own "Show ✦ prompt
+// ideas" setting (reported by GET /prompts as shown: false) is off. The plugin registers no settings page of its own,
+// so the plugin's other settings stay on one page. The first turn is kept per device in ctx.storage.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HIDDEN_KEY, PROMPTS_AREA, registerPrompts, SPIN_SEEN_KEY, type PromptsCtx } from "./register";
+import { PROMPTS_AREA, registerPrompts, SPIN_SEEN_KEY, type PromptsCtx } from "./register";
 
 afterEach(cleanup);
 
-function fakeCtx(opts: { settings?: boolean; stored?: Record<string, unknown> } = {}) {
+function fakeCtx(opts: { stored?: Record<string, unknown>; shown?: boolean; fail?: boolean } = {}) {
   const live = new Map<string, { area: string; render?: () => ReactNode }>();
-  const pages: { id: string; title: string; render: () => ReactNode }[] = [];
   const stored: Record<string, unknown> = { ...opts.stored };
-  const ctx: PromptsCtx = {
-    rest: vi.fn(async (path: string) => (path === "/prompts" ? { templates: [{ text: "T" }], mine: [] } : {})),
+  const ctx: PromptsCtx & { registerSettingsPage: ReturnType<typeof vi.fn> } = {
+    rest: vi.fn(async (path: string) => {
+      if (opts.fail) throw new Error("404");
+      return path === "/prompts"
+        ? { templates: [{ text: "T" }], mine: [], ...(opts.shown === undefined ? {} : { shown: opts.shown }) }
+        : {};
+    }),
     register: vi.fn((c) => {
       live.set(c.id, c);
       return () => { live.delete(c.id); };
     }),
     storage: { get: (k, fallback) => (k in stored ? stored[k] : fallback), set: (k, v) => { stored[k] = v; } },
-    ...(opts.settings ? { registerSettingsPage: vi.fn((p) => { pages.push(p); return () => {}; }) } : {}),
+    registerSettingsPage: vi.fn(),
   };
-  return { ctx, live, pages, stored };
+  return { ctx, live, stored };
 }
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const button = (live: Map<string, { area: string; render?: () => ReactNode }>) => live.get("hermes-genui-prompts");
+const spark = () => screen.queryByRole("button", { name: "Prompt ideas" });
 
 describe("registerPrompts", () => {
-  it("puts the ✦ in the composer's button row and turns it once per device", () => {
+  it("puts the ✦ in the composer's button row and turns it once per device", async () => {
     const { ctx, live, stored } = fakeCtx();
     registerPrompts(ctx, { fill: () => {} });
     expect(button(live)?.area).toBe(PROMPTS_AREA);
     render(<>{button(live)!.render!()}</>);
+    await settle();
     expect(document.querySelector(".hb-pr-spin")).toBeTruthy();
     expect(stored[SPIN_SEEN_KEY]).toBe(true);
     cleanup();
     render(<>{button(live)!.render!()}</>);
+    await settle();
     expect(document.querySelector(".hb-pr-spin")).toBeNull();
   });
 
-  it("shows the button on an app without Settings → Plugins pages even if a flag says hidden", async () => {
-    const { ctx, live } = fakeCtx({ stored: { [HIDDEN_KEY]: true, [SPIN_SEEN_KEY]: true } });
+  it("registers no settings page of its own, so the plugin's other settings stay on one page", () => {
+    const { ctx } = fakeCtx();
     registerPrompts(ctx, { fill: () => {} });
-    expect(button(live)).toBeTruthy();
-    render(<>{button(live)!.render!()}</>);
-    fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
-    await settle();
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull();
+    expect(ctx.registerSettingsPage).not.toHaveBeenCalled();
   });
 
-  it("turns off and back on, with one turn, only from the switch in Settings → Plugins", async () => {
-    const { ctx, live, pages, stored } = fakeCtx({ settings: true, stored: { [SPIN_SEEN_KEY]: true } });
+  it("draws nothing while it asks, and nothing at all when the setting is off", async () => {
+    const { ctx, live } = fakeCtx({ shown: false, stored: { [SPIN_SEEN_KEY]: true } });
     registerPrompts(ctx, { fill: () => {} });
-    expect(pages.map((p) => p.title)).toEqual(["Hermes GenUI"]);
     render(<>{button(live)!.render!()}</>);
-    fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
+    expect(spark()).toBeNull(); // still asking: no flash
     await settle();
-    expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull(); // no Hide in the list
-    cleanup();
-
-    render(<>{pages[0].render()}</>);
-    const toggle = screen.getByRole("checkbox", { name: /Show ✦ prompt button/ }) as HTMLInputElement;
-    expect(toggle.checked).toBe(true);
-    fireEvent.click(toggle);
-    expect(toggle.checked).toBe(false);
-    expect(button(live)).toBeUndefined();
-    expect(stored[HIDDEN_KEY]).toBe(true);
-    fireEvent.click(toggle);
-    expect(toggle.checked).toBe(true);
-    expect(stored[HIDDEN_KEY]).toBe(false);
-    cleanup();
-    render(<>{button(live)!.render!()}</>);
-    expect(document.querySelector(".hb-pr-spin")).toBeTruthy(); // brought back: the eye finds it
+    expect(spark()).toBeNull();
   });
 
-  it("starts hidden where this device hid it, and uses the app's own switch row when there is one", () => {
-    const { ctx, live, pages } = fakeCtx({ settings: true, stored: { [HIDDEN_KEY]: true } });
-    const ToggleRow = vi.fn(({ label, checked }: { label: string; checked: boolean }) =>
-      <span>{label}: {checked ? "on" : "off"}</span>);
-    registerPrompts(ctx, { fill: () => {}, ToggleRow });
-    expect(button(live)).toBeUndefined();
-    render(<>{pages[0].render()}</>);
-    expect(screen.getByText("Show ✦ prompt button: off")).toBeTruthy();
+  it("shows the button when the setting is on, or when the backend can't say", async () => {
+    for (const opts of [{ shown: true }, {}, { fail: true }]) {
+      const { ctx, live } = fakeCtx({ ...opts, stored: { [SPIN_SEEN_KEY]: true } });
+      registerPrompts(ctx, { fill: () => {} });
+      render(<>{button(live)!.render!()}</>);
+      await settle();
+      expect(spark()).toBeTruthy();
+      cleanup();
+    }
   });
 
   it("reads and saves the lists through the plugin's routes", async () => {
     const { ctx, live } = fakeCtx({ stored: { [SPIN_SEEN_KEY]: true } });
     registerPrompts(ctx, { fill: () => {} });
     render(<>{button(live)!.render!()}</>);
-    fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
+    await settle();
+    fireEvent.click(spark()!);
     await settle();
     expect(ctx.rest).toHaveBeenCalledWith("/prompts");
     fireEvent.click(screen.getByRole("button", { name: "New prompt" }));

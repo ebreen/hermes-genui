@@ -19,7 +19,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(api.store, "default_root", lambda: blocks)
     app = FastAPI()
     app.include_router(api.router)
-    return TestClient(app), blocks
+    http = TestClient(app)
+    http.api = api  # for tests that stand in for the Hermes config
+    return http, blocks
 
 
 def test_templates_ship_and_nothing_is_saved_at_first(client):
@@ -91,3 +93,36 @@ def test_an_unreadable_file_reads_as_nothing_saved(client):
     blocks.parent.mkdir(parents=True)
     (blocks.parent / "prompts.json").write_text("{broken", encoding="utf-8")
     assert http.get("/prompts").json()["mine"] == []
+
+
+def test_the_button_shows_unless_the_setting_turns_it_off(client, monkeypatch):
+    http, _ = client
+    off = {"plugins": {"enabled": ["hermes-genui"],
+                       "entries": {"hermes-genui": {"settings": {"prompt_button": False}}}}}
+    monkeypatch.setattr(http.api, "_hermes_config", lambda: {})
+    assert http.get("/prompts").json()["shown"] is True
+    monkeypatch.setattr(http.api, "_hermes_config", lambda: off)
+    assert http.get("/prompts").json()["shown"] is False
+
+
+@pytest.mark.parametrize(("config", "shown"), [
+    ({}, True),
+    ({"plugins": ["hermes-genui"]}, True),
+    ({"plugins": {"entries": {"hermes-genui": {"settings": {"advanced_rendering": "on"}}}}}, True),
+    ({"plugins": {"entries": {"hermes-genui": {"settings": {"prompt_button": True}}}}}, True),
+    ({"plugins": {"entries": {"hermes-genui": {"settings": {"prompt_button": False}}}}}, False),
+    ({"plugins": {"entries": {"hermes-genui": {"settings": {"prompt_button": "false"}}}}}, False),
+    ({"plugins": {"entries": {"hermes-genui": {"config": {"prompt_button": False}}}}}, False),
+    ({"plugins": {"entries": {"other": {"settings": {"prompt_button": False}}}}}, True),
+])
+def test_setting_reader(config, shown):
+    spec = importlib.util.spec_from_file_location("hb_prompts_store_t", ROOT / "core" / "prompts" / "store.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.shown(config) is shown
+
+
+def test_the_setting_sits_with_the_plugins_other_settings():
+    text = (ROOT / "plugin.yaml").read_text(encoding="utf-8")
+    block = text.split("config_schema:", 1)[1]
+    assert "  prompt_button:\n    type: bool\n    default: true\n" in block

@@ -2,8 +2,6 @@
 // tiles and forms in them act through the app's composer; checklists save their ticks through the plugin's REST routes.
 // It also puts the ✦ prompt button in the message box.
 import { host, TRANSCRIPT_DIRECTIVE_AREA } from "@hermes/plugin-sdk";
-// Newer SDK exports are read off the namespace: a named import of one an older app lacks would stop the plugin loading.
-import * as sdk from "@hermes/plugin-sdk";
 import { composerActions, type Rest, type SendOptions } from "./host/actions";
 import { BlockTag } from "./host/BlockTag";
 import { installLinkOpener } from "./host/links";
@@ -82,7 +80,6 @@ export default {
     registerPrompts(ctx, {
       fill: (text) => fillIn(host?.state?.focusedSessionId?.get() ?? undefined)(text),
       viewport: host?.state?.viewport,
-      ToggleRow: sdk.ToggleRow,
     });
   },
 };

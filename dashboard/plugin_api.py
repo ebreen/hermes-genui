@@ -404,8 +404,19 @@ async def put_state(block_id: str, request: Request):
 
 @router.get("/prompts")
 def get_prompts():
-    """The ✦ button's lists: {"templates": [{"text", "kind"}, ...], "mine": ["...", ...]} (saved, newest first)."""
-    return {"templates": prompts_store.load_templates(), "mine": prompts_store.load_mine(store.default_root())}
+    """The ✦ button's lists and whether it shows: {"templates": [{"text", "kind"}, ...], "mine": ["...", ...] (saved,
+    newest first), "shown": true} ("shown" is the plugin's "Show ✦ prompt ideas" setting in this Hermes's config)."""
+    return {"templates": prompts_store.load_templates(), "mine": prompts_store.load_mine(store.default_root()),
+            "shown": prompts_store.shown(_hermes_config())}
+
+
+def _hermes_config() -> dict:
+    """This Hermes's config.yaml, read-only; {} outside Hermes or when it can't be read (the button then shows)."""
+    try:
+        from hermes_cli.config import load_config_readonly  # only importable inside Hermes
+        return load_config_readonly() or {}
+    except Exception:  # noqa: BLE001 - a config that can't be read must not hide the button or break the list
+        return {}
 
 
 @router.put("/prompts/mine")

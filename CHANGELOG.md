@@ -2,6 +2,26 @@
 
 All notable changes to this plugin. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Details behind an ⓘ
+
+- **Tap ⓘ for more.** A list row, timeline stop, table row, card, tile, task, checklist item, up-next item, calendar
+  event, KPI or photo can carry `info`: a few blocks (photos, a line, a facts table, a chart, links, buttons) behind
+  a small ⓘ. A block can carry them in its corner too. On a wide board they open in a panel beside the ⓘ; on a phone,
+  or where the panel won't fit, they open in place under the item. Esc closes them, a photo opened from them first.
+- **Details on chart points** (`point_info`): up to 12 points of a chart, or every tile of a 12-sector treemap, can
+  open their own chart and facts. The hover card says "Tap for details" where a point has them; on a chart with
+  details for some points, the others offer "Ask about this point".
+- **New blocks for details:** `calendar_add` (an Add to calendar button with a real .ics file), `person` and `quote`.
+- The plain-text version lists each item's details on an indented line under it.
+
+### On a phone
+
+- A ranked list with bars keeps its names readable: in a narrow list the bars step aside.
+- A structured table wider than the chat scrolls sideways inside its card instead of losing its last columns.
+- A table whose headers are all blank draws no empty header row.
+
 ## 0.4.0 — boards you keep working on
 
 The biggest release so far, and most of it was built by contributors. Thank you, all of you (see the end).

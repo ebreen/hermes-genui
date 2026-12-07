@@ -9,7 +9,8 @@ from ..core import advanced, drawn, store, surface
 from ..core.catalog_text import describe, icons_line, spec
 from ..core.catalog_text import menu as core_menu
 from ..core.guide import GUIDE
-from ..core.check import IMAGE_URL_FIELDS, MAX_NESTING, check_blocks, child_lists, guess_kinds, too_deep
+from ..core.check import (IMAGE_URL_FIELDS, MAX_NESTING, check_blocks, child_lists, guess_kinds, too_deep,
+                          too_many_details)
 from ..core.info import info_lists
 
 __all__ = ["SHOW_BLOCKS_SCHEMA", "child_lists", "paste_instruction", "resolve_includes", "show_blocks",
@@ -318,8 +319,8 @@ def show_blocks(params: dict, **kwargs) -> str:
     if problems:
         return _not_drawn(problems)
     blocks = resolve_includes(blocks, problems)
-    if not problems:  # an included board can take the whole one past the nesting limit
-        problems = [deep] if (deep := too_deep(blocks)) else []
+    if not problems:  # an included board can take the whole one past the nesting limit or the details cap
+        problems = [p for p in (too_deep(blocks), too_many_details(blocks)) if p]
     if problems:
         return _not_drawn(problems)
     # The board's own placement words ride beside its blocks; said or not, a block can override either one.

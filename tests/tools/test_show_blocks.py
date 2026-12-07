@@ -206,6 +206,16 @@ def test_an_include_cant_nest_a_board_too_deep(store_dir):
     assert result.endswith(": nested too deep (max 8)")
 
 
+def test_includes_cant_take_a_board_past_its_details_cap(store_dir):
+    twelve = [{"type": "list", "items": [{"title": f"Item {i}", "info": [{"type": "text", "text": "x"}]}
+                                         for i in range(12)]}]
+    board_id = plugin_store.save(twelve, root=store_dir)
+    include = {"type": "include", "id": board_id}
+    assert tools.show_blocks({"blocks": [include] * 2}).strip().splitlines()[-1].startswith("::blocks")  # 24
+    assert tools.show_blocks({"blocks": [include] * 3}) == (
+        "Not drawn. Fix these and call show_blocks again:\n- blocks: too many details (max 24 per board)")
+
+
 def test_resolve_includes_is_depth_guarded(store_dir):
     problems: list[str] = []
     tools.resolve_includes([nested_rows(600, {"type": "text", "text": "hi"})], problems)

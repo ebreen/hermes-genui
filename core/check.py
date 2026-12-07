@@ -18,7 +18,7 @@ from .catalog_text import CATALOG_PATH
 from .info import INFO_TYPES, MAX_INFO_PER_BOARD, check_info, count_info, info_lists
 
 __all__ = ["CHECKERS", "CONTAINERS", "FORMULA_HELPERS", "ID_PATTERN", "IMAGE_URL_FIELDS", "MAX_BLOCKS", "MAX_NESTING",
-           "check_blocks", "chart_kind", "child_lists", "too_deep"]
+           "check_blocks", "chart_kind", "child_lists", "too_deep", "too_many_details"]
 
 # The checkers that look at one block on its own (every type but the layout ones, which hold other blocks).
 CHECKERS = {kind: check for kind, (check, _) in TYPES.items() if kind not in LAYOUT_TYPES}
@@ -47,12 +47,24 @@ def check_blocks(blocks: list, page: bool = False) -> list[str]:
     deep = too_deep(blocks)
     if deep:
         return [deep]
-    if _board_info(blocks) > MAX_INFO_PER_BOARD:
-        return [f"blocks: too many details (max {MAX_INFO_PER_BOARD} per board)"]
+    many = too_many_details(blocks)
+    if many:
+        return [many]
     problems: list[str] = []
     for i, block in enumerate(blocks):
         problems += _check_one(block, str(i), inside_section=False, top=True, page=page)
     return problems
+
+
+def too_many_details(blocks: list) -> str | None:
+    """The problem for a board holding more than MAX_INFO_PER_BOARD lists of details, or None (show_blocks asks again
+    once includes are filled in).
+
+    [25 items with info] → "blocks: too many details (max 24 per board)"
+    """
+    if _board_info(blocks) > MAX_INFO_PER_BOARD:
+        return f"blocks: too many details (max {MAX_INFO_PER_BOARD} per board)"
+    return None
 
 
 def _board_info(blocks: list) -> int:

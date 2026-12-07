@@ -167,6 +167,16 @@ describe("chart point_info", () => {
     expect(Object.keys((words.blocks[0] as any).pointInfo)).toEqual(["Acme", "Bravo"]);
   });
 
+  it("a bubble label cut inside an emoji drops the lone half, as core/info.py does", () => {
+    // 25 😀 are 50 JS units: the cut at 39 lands inside the 20th, whose high half alone can't be stored as UTF-8.
+    const bubble = { type: "chart", kind: "bubble", x: [1], labels: ["😀".repeat(25)],
+      series: [{ name: "Margin", data: [10] }] };
+    const key = "😀".repeat(19) + "…";
+    const r = one({ ...bubble, point_info: { [key]: [HI] } });
+    expect((r.blocks[0] as any).spec.labels).toEqual([key]);
+    expect((r.blocks[0] as any).pointInfo).toEqual({ [key]: [HI] });
+  });
+
   it("keeps details for 12 labels, a tile for each sector of a treemap, and notes the 13th", () => {
     const x = Array.from({ length: 13 }, (_, i) => `S${i + 1}`);
     const tree = { type: "chart", kind: "treemap", x, series: [{ name: "Weight", data: x.map((_, i) => 13 - i) }] };

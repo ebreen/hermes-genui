@@ -371,9 +371,12 @@ def test_a_bubble_names_its_points_like_the_drawing():
 
 
 def test_a_bubble_label_is_cut_in_utf16_units_like_the_drawing():
-    # JS counts a 😀 as two units and slices between them: 25 of them (50 units) keep 19 and half of the 20th.
+    # JS counts a 😀 as two units: 25 of them (50 units) are cut at 39 units, inside the 20th, whose lone half is
+    # dropped on both sides, so the key is one a board can be stored with (UTF-8 has no lone halves).
     named = {"type": "chart", "kind": "bubble", "x": [1], "series": [{"name": "Margin", "data": [10]}]}
-    assert point_problems({**named, "labels": ["😀" * 25]}, "😀" * 19 + "\ud83d…") == []
+    assert point_problems({**named, "labels": ["😀" * 25]}, "😀" * 19 + "…") == []
+    assert point_problems({**named, "labels": ["😀" * 25]}, "😀" * 19 + "\ud83d…") == [no_label("😀" * 19 + "\ud83d…")]
+    assert all(name.encode("utf-8") for name in info_mod._x_labels({**named, "labels": ["😀" * 25]}))
     assert point_problems({**named, "labels": ["a" + "😀" * 25]}, "a" + "😀" * 19 + "…") == []
     assert point_problems({**named, "labels": ["😀" * 20]}, "😀" * 20) == []                # 40 units: not cut
 

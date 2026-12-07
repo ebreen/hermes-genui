@@ -8,6 +8,13 @@ export function num(v: unknown): number | null {
   return null;
 }
 
+/** The first `max` JS units of text, never ending in half an emoji: a cut that lands inside a surrogate pair drops
+ *  the lone high half (it can't be stored as UTF-8; core/info.py cuts the same way). ("😀😀", 3) → "😀" */
+export function sliceWhole(text: string, max: number): string {
+  const cut = text.slice(0, max);
+  return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 /** Trimmed text cut to `max`; undefined when empty or not text. "  Lisbon " → "Lisbon" */
 export function str(v: unknown, max = 120): string | undefined {
   if (typeof v !== "string") return undefined;

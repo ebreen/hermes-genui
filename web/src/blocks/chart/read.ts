@@ -1,6 +1,6 @@
 import { chartKind, isOnRightScale, kindToDraw, maxSeries, pieSlices, pointKeys, scatterPoints,
   waterfallBars, type ChartKind, type ChartPoint, type ChartSeries, type ChartSpan, type ChartSpec } from "./chartData";
-import { clean, keepFirst, num, str, type Trail } from "../../core/fields";
+import { clean, keepFirst, num, sliceWhole, str, type Trail } from "../../core/fields";
 import { readPointInfo } from "../../core/info/read";
 import type { ReadChild } from "../../core/types";
 import type { Block } from "../../registry";
@@ -73,13 +73,13 @@ export function readChart(raw: any, here: Trail, depth = 0, readChild?: ReadChil
   return pointInfo ? { type: "chart", spec, pointInfo } : { type: "chart", spec };
 }
 
-/** A written caption as one line, trimmed and capped before it reaches the card (a cut one ends with "…");
- *  empty and whitespace-only are absent. */
+/** A written caption as one line, trimmed and capped before it reaches the card (a cut one ends with "…", never with
+ *  half an emoji: sliceWhole); empty and whitespace-only are absent. */
 function caption(value: unknown, max: number): string | undefined {
   if (typeof value !== "string") return undefined;
   const text = value.trim();
   if (!text) return undefined;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+  return text.length > max ? `${sliceWhole(text, max - 1).trimEnd()}…` : text;
 }
 
 function readSpec(d: any): ChartSpec | null {

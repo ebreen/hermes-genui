@@ -241,8 +241,8 @@ def _box_labels(chart: dict) -> list:
 def _bubble_names(chart: dict) -> list[str]:
     """A bubble chart's names, as the drawing gives them (web/src/blocks/chart/chartData.ts bubbleNames): the bubble's
     label (cut at 40 characters with "…", as drawn), else its x when the x labels are not all numbers (numbers place a
-    bubble, they don't name it), else "Point N". The label's length and its cut count UTF-16 units, as JS does, so
-    a cut may halve an emoji just as the drawing's does.
+    bubble, they don't name it), else "Point N". The label's length and its cut count UTF-16 units, as JS does, and a
+    cut inside an emoji drops its lone half, as the drawing's does (_js_slice).
 
     {"x": [1, 5], "labels": ["Alpha", "Beta"]} → ["Alpha", "Beta"];  {"x": ["Acme", "Beta"], "labels": [None, "B"]}
       → ["Acme", "B"];  {"x": [1, 5]} → ["Point 1", "Point 2"]
@@ -253,11 +253,26 @@ def _bubble_names(chart: dict) -> list[str]:
     names = []
     for i, value in enumerate(x):
         label = _label(labels[i]) if i < len(labels) else None
-        units = label.encode("utf-16-le", "surrogatepass") if label else b""
-        if len(units) > 2 * BUBBLE_LABEL_MAX:
-            label = units[:2 * (BUBBLE_LABEL_MAX - 1)].decode("utf-16-le", "surrogatepass").rstrip() + "…"
+        if label and _js_length(label) > BUBBLE_LABEL_MAX:
+            label = _js_slice(label, BUBBLE_LABEL_MAX - 1).rstrip() + "…"
         names.append(label or (value if words and value else f"Point {i + 1}"))
     return names
+
+
+def _js_length(text: str) -> int:
+    """Text's length as JS counts it, in UTF-16 units: "abc" → 3;  "😀" → 2"""
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
+
+
+def _js_slice(text: str, units: int) -> str:
+    """The first `units` UTF-16 units of text, as JS's slice keeps them, but a cut inside an emoji drops its lone high
+    half, as the web's sliceWhole does (a lone half can't be stored as UTF-8):
+    ("abc", 2) → "ab";  ("😀😀", 3) → "😀";  ("😀😀", 4) → "😀😀"
+    """
+    cut = text.encode("utf-16-le", "surrogatepass")[:2 * units]
+    if len(cut) >= 2 and 0xD800 <= int.from_bytes(cut[-2:], "little") <= 0xDBFF:
+        cut = cut[:-2]
+    return cut.decode("utf-16-le", "surrogatepass")
 
 
 def _js_text(value: object) -> str:

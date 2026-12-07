@@ -18,7 +18,9 @@ export type PromptStore = {
 // The server's limits (core/prompts/store.py), so the box stops where the save would be refused.
 export const MAX_PROMPTS = 50;
 export const MAX_CHARS = 2000;
-export const BRING_BACK = "Bring it back in Settings → Plugins → Hermes GenUI.";
+// The routes arrive with the plugin's backend, which Hermes loads only when it starts: until then they answer 404.
+export const NOT_YET = "Prompts aren't available yet. Restart Hermes after updating the plugin.";
+export const LOAD_FAILED = "Couldn't load prompts. Close the list and try again.";
 
 type Props = {
   store: PromptStore;
@@ -26,8 +28,6 @@ type Props = {
   onClose(): void;
   /** A phone or narrow window: bigger targets, the row buttons always shown, Save and Cancel at the top. */
   narrow?: boolean;
-  /** Hides the ✦ button. Absent when nothing could bring it back, and then Hide is not offered. */
-  onHide?: () => void;
 };
 
 type Editing = { index: number | null; text: string };
@@ -38,12 +38,16 @@ export function withBlanks(text: string): ReactNode[] {
     i % 2 ? <span className="hb-pr-blank" key={i}>{part}</span> : part);
 }
 
+/** The app's REST door fails with "404: Not Found" (or an error carrying status 404) for a route it doesn't know. */
+const isMissing = (e: unknown) =>
+  (e as { status?: unknown })?.status === 404 || (e instanceof Error && /(^|\D)404(\D|$)/.test(e.message));
+
 const why = (e: unknown) => (e instanceof Error && e.message ? `: ${e.message}` : ".");
 
-export function PromptList({ store, onClose, narrow = false, onHide }: Props) {
+export function PromptList({ store, onClose, narrow = false }: Props) {
   const { fill } = useContext(BlockActions);
   const [lists, setLists] = useState<PromptLists | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<"templates" | "mine">("templates");
   const [editing, setEditing] = useState<Editing | null>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
@@ -54,7 +58,7 @@ export function PromptList({ store, onClose, narrow = false, onHide }: Props) {
   useEffect(() => {
     let live = true;
     store.load().then((got) => live && setLists({ templates: got?.templates ?? [], mine: got?.mine ?? [] }))
-      .catch(() => live && setFailed(true));
+      .catch((e) => live && setLoadError(isMissing(e) ? NOT_YET : LOAD_FAILED));
     return () => { live = false; };
   }, [store]);
 
@@ -139,18 +143,20 @@ export function PromptList({ store, onClose, narrow = false, onHide }: Props) {
   const full = mine.length >= MAX_PROMPTS;
   return (
     <div className={cls}>
-      <div className="hb-pr-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "templates"} className="hb-pr-tab"
-          onClick={() => setTab("templates")}>Templates</button>
-        <button type="button" role="tab" aria-selected={tab === "mine"} className="hb-pr-tab"
-          onClick={() => setTab("mine")}>My prompts{lists ? <span className="hb-pr-count">{mine.length}</span> : null}</button>
+      <div className="hb-pr-tabs">
+        <span className="hb-pr-tablist" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "templates"} className="hb-pr-tab"
+            onClick={() => setTab("templates")}>Templates</button>
+          <button type="button" role="tab" aria-selected={tab === "mine"} className="hb-pr-tab"
+            onClick={() => setTab("mine")}>My prompts{lists ? <span className="hb-pr-count">{mine.length}</span> : null}</button>
+        </span>
         <span className="hb-pr-grow" />
         <button type="button" className="hb-pr-icon" aria-label="New prompt" disabled={!lists || full}
           title={full ? `${MAX_PROMPTS} saved prompts is the most` : "New prompt"} onClick={startNew}>+</button>
         {narrow && <button type="button" className="hb-pr-icon" aria-label="Close" onClick={onClose}>✕</button>}
       </div>
       <div className="hb-pr-list" role="tabpanel">
-        {failed ? <div className="hb-pr-empty">Couldn't load prompts. Close the list and try again.</div>
+        {loadError ? <div className="hb-pr-empty">{loadError}</div>
           : !lists ? <div className="hb-pr-empty">Loading…</div>
           : tab === "templates" ? lists.templates.map((t, i) => (
             <div className="hb-pr-row" key={i}>
@@ -191,12 +197,6 @@ export function PromptList({ store, onClose, narrow = false, onHide }: Props) {
           ))}
       </div>
       {error && <div className="hb-pr-error" role="alert">{error}</div>}
-      {onHide && (
-        <div className="hb-pr-foot">
-          <button type="button" className="hb-pr-link" onClick={onHide}>Hide ✦ button</button>
-          <span>{BRING_BACK}</span>
-        </div>
-      )}
     </div>
   );
 }

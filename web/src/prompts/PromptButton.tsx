@@ -1,6 +1,6 @@
 // The ✦ button in the message box's own button row, and the list it opens: a small panel above the button on a wide
 // window, a bottom sheet on a phone. Esc, a tap outside or ✦ again closes it. The ✦ turns once when it first appears
-// on a device and when it is brought back (never with reduced motion: see prompts.css).
+// on a device and when the Settings switch brings it back (never with reduced motion: see prompts.css).
 // The panel is position: fixed so the composer's overflow cannot clip it. Hermes has no react-dom for plugins (no
 // portals), and a moved (transformed) composer makes "fixed" count from the composer, so the panel is placed where it
 // should be and then nudged by however far it actually landed from there.
@@ -19,10 +19,12 @@ type Props = {
   viewport?: Viewport;
   /** Asked once, when the button appears: whether to turn the ✦ now. */
   spin?: () => boolean;
-  onHide?: () => void;
 };
 
 const GAP = 8;
+// The turn takes 0.8s (prompts.css). The class also goes after this long, in case animationend never fires (a
+// hidden tab, an interrupted animation), so the ✦ never stays tinted.
+const SPIN_MS = 1000;
 const WIDTH = 340;
 
 /** host.state.viewport's narrow flag, followed as the window changes; false without one. */
@@ -44,7 +46,7 @@ function pin(el: HTMLElement, x: number, y: number): void {
   el.style.bottom = `${window.innerHeight - y + (at.bottom - y)}px`;
 }
 
-export function PromptButton({ store, fill, viewport, spin, onHide }: Props) {
+export function PromptButton({ store, fill, viewport, spin }: Props) {
   const narrow = useNarrow(viewport);
   const [open, setOpen] = useState(false);
   const [spinning, setSpinning] = useState(() => spin?.() ?? false);
@@ -52,6 +54,12 @@ export function PromptButton({ store, fill, viewport, spin, onHide }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const actions: Actions = { send: async () => "nowhere", fill };
+
+  useEffect(() => {
+    if (!spinning) return;
+    const done = setTimeout(() => setSpinning(false), SPIN_MS);
+    return () => clearTimeout(done);
+  }, [spinning]);
 
   const close = (refocus = false) => {
     setOpen(false);
@@ -96,7 +104,11 @@ export function PromptButton({ store, fill, viewport, spin, onHide }: Props) {
       <button ref={button} type="button" className={`hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`}
         aria-label="Prompt ideas" title="Prompt ideas" aria-haspopup="dialog" aria-expanded={open}
         onClick={() => setOpen((was) => !was)}>
-        <span className={spinning ? "hb-pr-spin" : undefined} onAnimationEnd={() => setSpinning(false)}>✦</span>
+        <svg className={spinning ? "hb-pr-glyph hb-pr-spin" : "hb-pr-glyph"} viewBox="0 0 16 16" aria-hidden="true"
+          onAnimationEnd={() => setSpinning(false)}>
+          <path d="M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" />
+          <path d="M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" />
+        </svg>
       </button>
       {open && narrow && <div ref={scrim} className="hb-pr-scrim" onClick={() => close()} />}
       {open && (
@@ -104,8 +116,7 @@ export function PromptButton({ store, fill, viewport, spin, onHide }: Props) {
           aria-label="Prompt ideas" tabIndex={-1}
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(true); } }}>
           <BlockActions.Provider value={actions}>
-            <PromptList store={store} narrow={narrow} onClose={() => close()}
-              onHide={onHide && (() => { close(); onHide(); })} />
+            <PromptList store={store} narrow={narrow} onClose={() => close()} />
           </BlockActions.Provider>
         </div>
       )}

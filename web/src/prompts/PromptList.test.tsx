@@ -1,12 +1,12 @@
 // The ✦ list and its button: a pick goes through the boards' fill and closes the list; saved prompts are added,
-// edited and deleted through the backend's whole-list save; Hide is offered only when something can bring it back;
-// a phone gets a bottom sheet with Save and Cancel at the top.
+// edited and deleted through the backend's whole-list save; the list has no Hide (only Settings turns the button
+// off); a missing route says to restart Hermes; a phone gets a bottom sheet with Save and Cancel at the top.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlockActions } from "../host/actions";
 import { PromptButton, type Viewport } from "./PromptButton";
-import { BRING_BACK, PromptList, type PromptLists } from "./PromptList";
+import { LOAD_FAILED, NOT_YET, PromptList, type PromptLists } from "./PromptList";
 
 afterEach(cleanup);
 
@@ -15,10 +15,13 @@ const TEMPLATES = [
   { text: "Turn [these notes] into [5] key-point cards", kind: "cards" },
 ];
 
-function fakeStore(mine: string[] = [], failSave = false) {
+function fakeStore(mine: string[] = [], failSave = false, loadError?: Error) {
   let saved = [...mine];
   return {
-    load: vi.fn(async (): Promise<PromptLists> => ({ templates: TEMPLATES, mine: saved })),
+    load: vi.fn(async (): Promise<PromptLists> => {
+      if (loadError) throw loadError;
+      return { templates: TEMPLATES, mine: saved };
+    }),
     save: vi.fn(async (next: string[]) => {
       if (failSave) throw new Error("prompt 1 is empty");
       saved = next.map((p) => p.trim());
@@ -29,13 +32,13 @@ function fakeStore(mine: string[] = [], failSave = false) {
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-async function drawList(opts: { mine?: string[]; narrow?: boolean; onHide?: () => void; failSave?: boolean } = {}) {
-  const store = fakeStore(opts.mine, opts.failSave);
+async function drawList(opts: { mine?: string[]; narrow?: boolean; failSave?: boolean; loadError?: Error } = {}) {
+  const store = fakeStore(opts.mine, opts.failSave, opts.loadError);
   const fill = vi.fn();
   const send = vi.fn(async () => "sent" as const);
   const onClose = vi.fn();
   const wrap = (node: ReactNode) => <BlockActions.Provider value={{ send, fill }}>{node}</BlockActions.Provider>;
-  render(wrap(<PromptList store={store} onClose={onClose} narrow={opts.narrow} onHide={opts.onHide} />));
+  render(wrap(<PromptList store={store} onClose={onClose} narrow={opts.narrow} />));
   await settle();
   return { store, fill, send, onClose };
 }
@@ -128,15 +131,24 @@ describe("the prompt list", () => {
     expect(screen.getByRole("textbox")).toBeTruthy();
   });
 
-  it("offers Hide only when something can bring the button back, and says where", async () => {
+  it("has no Hide and no footer: only the Settings switch turns the button off", async () => {
     await drawList();
-    expect(screen.queryByRole("button", { name: "Hide ✦ button" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull();
+    expect(screen.queryByText(/Settings/)).toBeNull();
+    expect(document.querySelector(".hb-pr-foot")).toBeNull();
+  });
+
+  it("says to restart Hermes when the routes are not there yet (404), and to try again otherwise", async () => {
+    await drawList({ loadError: new Error("404: Not Found") });
+    expect(screen.getByText(NOT_YET)).toBeTruthy();
+    expect(NOT_YET).toBe("Prompts aren't available yet. Restart Hermes after updating the plugin.");
     cleanup();
-    const onHide = vi.fn();
-    await drawList({ onHide });
-    expect(screen.getByText(BRING_BACK)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Hide ✦ button" }));
-    expect(onHide).toHaveBeenCalled();
+    await drawList({ loadError: Object.assign(new Error("Not Found"), { status: 404 }) });
+    expect(screen.getByText(NOT_YET)).toBeTruthy();
+    cleanup();
+    await drawList({ loadError: new Error("500: Internal Server Error") });
+    expect(screen.getByText(LOAD_FAILED)).toBeTruthy();
+    expect(LOAD_FAILED).toBe("Couldn't load prompts. Close the list and try again.");
   });
 
   it("on a phone puts Cancel and Save above the box, where the keyboard cannot cover them", async () => {
@@ -155,10 +167,10 @@ function viewport(narrow: boolean): Viewport {
   return { get: () => ({ narrow }), listen: () => () => {} };
 }
 
-async function drawButton(opts: { narrow?: boolean; spin?: boolean; onHide?: () => void } = {}) {
+async function drawButton(opts: { narrow?: boolean; spin?: boolean } = {}) {
   const fill = vi.fn();
   render(<div><PromptButton store={fakeStore()} fill={fill} viewport={viewport(Boolean(opts.narrow))}
-    spin={() => Boolean(opts.spin)} onHide={opts.onHide} /><p>outside</p></div>);
+    spin={() => Boolean(opts.spin)} /><p>outside</p></div>);
   return { fill, spark: screen.getByRole("button", { name: "Prompt ideas" }) };
 }
 
@@ -200,6 +212,16 @@ describe("the ✦ button", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("rests muted like the composer's other icons and wears the accent only while open", async () => {
+    const { spark } = await drawButton();
+    expect(spark.className).toBe("hb-pr-spark");
+    expect(spark.querySelector("svg.hb-pr-glyph")).toBeTruthy(); // a drawn icon, sized like the host's, not a text glyph
+    fireEvent.click(spark);
+    expect(spark.className).toBe("hb-pr-spark hb-pr-on");
+    fireEvent.click(spark);
+    expect(spark.className).toBe("hb-pr-spark");
+  });
+
   it("turns once when asked to, and not otherwise", async () => {
     await drawButton({ spin: true });
     expect(document.querySelector(".hb-pr-spin")).toBeTruthy();
@@ -208,13 +230,24 @@ describe("the ✦ button", () => {
     expect(document.querySelector(".hb-pr-spin")).toBeNull();
   });
 
-  it("hides from the list's footer and closes it", async () => {
-    const onHide = vi.fn();
-    const { spark } = await drawButton({ onHide });
-    fireEvent.click(spark);
-    await settle();
-    fireEvent.click(screen.getByRole("button", { name: "Hide ✦ button" }));
-    expect(onHide).toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).toBeNull();
+  it("drops the turn after a second even if the animation never reports its end", async () => {
+    vi.useFakeTimers();
+    try {
+      await drawButton({ spin: true });
+      expect(document.querySelector(".hb-pr-spin")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(document.querySelector(".hb-pr-spin")).toBeNull();
+      expect(document.querySelector(".hb-pr-glyph")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the turn's keyframes give no start frame that could stick and keep no fill", () => {
+    const css = Object.values(import.meta.glob("./prompts.css", { query: "?raw", import: "default", eager: true }))[0] as string;
+    const frames = /@keyframes hb-pr-turn \{([\s\S]*?)\n\}/.exec(css)![1];
+    expect(frames).not.toMatch(/from|(^|\D)0%\s*\{|scale/);
+    expect(css).toMatch(/\.hb-pr-glyph\.hb-pr-spin \{[^}]*animation:[^;]* 1 none;/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.hb-pr-glyph\.hb-pr-spin \{ animation: none; \}/);
   });
 });

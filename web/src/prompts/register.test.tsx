@@ -1,5 +1,5 @@
 // Where the ✦ button lives and how it comes back: composer.actions always on an app without Settings → Plugins pages
-// (no Hide offered there, so it can never be stuck hidden); with them, Hide removes it and the settings switch is the
+// (a stored "hidden" is ignored there, so it can never be stuck hidden); with them, the settings switch is the one
 // way back. The hidden flag and the first turn are kept per device in ctx.storage.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -40,7 +40,7 @@ describe("registerPrompts", () => {
     expect(document.querySelector(".hb-pr-spin")).toBeNull();
   });
 
-  it("offers no Hide on an app without Settings → Plugins pages, and shows the button even if a flag says hidden", async () => {
+  it("shows the button on an app without Settings → Plugins pages even if a flag says hidden", async () => {
     const { ctx, live } = fakeCtx({ stored: { [HIDDEN_KEY]: true, [SPIN_SEEN_KEY]: true } });
     registerPrompts(ctx, { fill: () => {} });
     expect(button(live)).toBeTruthy();
@@ -48,24 +48,26 @@ describe("registerPrompts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
     await settle();
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Hide ✦ button" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull();
   });
 
-  it("hides from the list and comes back, turning once, from the switch in Settings → Plugins", async () => {
+  it("turns off and back on, with one turn, only from the switch in Settings → Plugins", async () => {
     const { ctx, live, pages, stored } = fakeCtx({ settings: true, stored: { [SPIN_SEEN_KEY]: true } });
     registerPrompts(ctx, { fill: () => {} });
     expect(pages.map((p) => p.title)).toEqual(["Hermes GenUI"]);
     render(<>{button(live)!.render!()}</>);
     fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
     await settle();
-    fireEvent.click(screen.getByRole("button", { name: "Hide ✦ button" }));
-    expect(button(live)).toBeUndefined();
-    expect(stored[HIDDEN_KEY]).toBe(true);
+    expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull(); // no Hide in the list
     cleanup();
 
     render(<>{pages[0].render()}</>);
     const toggle = screen.getByRole("checkbox", { name: /Show ✦ prompt button/ }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
     expect(toggle.checked).toBe(false);
+    expect(button(live)).toBeUndefined();
+    expect(stored[HIDDEN_KEY]).toBe(true);
     fireEvent.click(toggle);
     expect(toggle.checked).toBe(true);
     expect(stored[HIDDEN_KEY]).toBe(false);

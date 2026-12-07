@@ -1,6 +1,6 @@
 // Puts the ✦ button in the message box (the composer's own button row, "composer.actions") and, where the app has
-// Settings → Plugins pages, a "Show ✦ prompt button" switch there. That switch is the only way back once the button
-// is hidden, so on an app without registerSettingsPage the list offers no Hide and the button always shows.
+// Settings → Plugins pages, a "Show ✦ prompt button" switch there. That switch is the only way to turn the button off
+// or on, so on an app without registerSettingsPage the button always shows (a stored "hidden" is ignored).
 // Whether it is hidden, and whether its first turn was seen, is kept per device (ctx.storage).
 import { useState, type ComponentType, type ReactNode } from "react";
 import { PromptButton, type Viewport } from "./PromptButton";
@@ -30,7 +30,7 @@ type Deps = {
 };
 
 export function registerPrompts(ctx: PromptsCtx, { fill, viewport, ToggleRow }: Deps): void {
-  const canHide = typeof ctx.registerSettingsPage === "function";
+  const hasSettings = typeof ctx.registerSettingsPage === "function";
   const read = (key: string) => {
     try {
       return ctx.storage?.get(key, false) === true;
@@ -63,8 +63,7 @@ export function registerPrompts(ctx: PromptsCtx, { fill, viewport, ToggleRow }: 
     if (off) return;
     off = ctx.register({
       id: "hermes-genui-prompts", area: PROMPTS_AREA, title: "Prompt ideas",
-      render: () => <PromptButton store={store} fill={fill} viewport={viewport} spin={takeSpin}
-        onHide={canHide ? () => setShown(false) : undefined} />,
+      render: () => <PromptButton store={store} fill={fill} viewport={viewport} spin={takeSpin} />,
     });
   };
   const setShown = (on: boolean) => {
@@ -78,7 +77,7 @@ export function registerPrompts(ctx: PromptsCtx, { fill, viewport, ToggleRow }: 
     }
   };
 
-  if (!(canHide && read(HIDDEN_KEY))) show();
+  if (!(hasSettings && read(HIDDEN_KEY))) show();
   ctx.registerSettingsPage?.({
     id: "settings", title: "Hermes GenUI", icon: "sparkle",
     render: () => <PromptSettings shown={() => off !== null} setShown={setShown} ToggleRow={ToggleRow} />,

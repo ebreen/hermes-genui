@@ -24,6 +24,18 @@ export function str(v: unknown, max = 120): string | undefined {
   return sliceWhole(trimmed, max);
 }
 
+// Blank by either side's rule: JS trim()'s whitespace (\s, which has U+FEFF) and Python str.strip()'s, which adds
+// U+001C-U+001F and U+0085.
+const BLANK = /^[\s\u001c-\u001f\u0085]*$/;
+
+/** Aliases in the order to read them: those holding text that isn't blank (BLANK: so a field the Python check's
+ *  has_text passes over, like "\u0085", is passed over here too) first, then all of them as written, so a field nothing
+ *  better stands in for still reads as before.
+ *  filledFirst(["\u0085", "Lovely view"]) → ["Lovely view", "\u0085", "Lovely view"] */
+export function filledFirst(values: unknown[]): unknown[] {
+  return [...values.filter((v) => typeof v === "string" && !BLANK.test(v)), ...values];
+}
+
 /** The first of several fields that holds usable text. Models name the same thing differently, so a reader asks
  *  for the main field first and its aliases after: firstText([item.title, item.name], 80). */
 export function firstText(values: unknown[], max = 120): string | undefined {

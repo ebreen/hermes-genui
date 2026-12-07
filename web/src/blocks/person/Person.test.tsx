@@ -30,6 +30,12 @@ describe("person reader", () => {
     const { blocks } = readBlocksNoted([{ type: "person", name: "Ada", subtitle: "Speaker", photo: "https://x.example/a.jpg" }]);
     expect(blocks).toEqual([{ type: "person", name: "Ada", role: "Speaker", image: "https://x.example/a.jpg" }]);
   });
+  it("reads subtitle as the role when the role is blank, by the Python check's rule (U+0085 is blank there too)", () => {
+    for (const blank of [" ", "\u0085"]) {
+      const { blocks } = readBlocksNoted([{ type: "person", name: "Ada", role: blank, subtitle: "Speaker" }]);
+      expect(blocks).toEqual([{ type: "person", name: "Ada", role: "Speaker" }]);
+    }
+  });
   it("drops a person with no name", () => {
     const { blocks, dropped } = readBlocksNoted([{ type: "person", role: "Speaker" }]);
     expect(blocks).toEqual([]);

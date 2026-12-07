@@ -1,4 +1,4 @@
-import { clean, firstText, firstWords, httpsNoted, type Trail } from "../../core/fields";
+import { clean, filledFirst, firstText, firstWords, httpsNoted, type Trail } from "../../core/fields";
 
 export type PersonBlock = { type: "person"; name: string; role?: string; image?: string; url?: string };
 
@@ -18,7 +18,7 @@ export function readPerson(raw: any, here: Trail): PersonBlock | null {
   const name = firstWords([raw.name], NAME_MAX);
   if (!name) return here.drop("person needs a name");
   return clean({
-    type: "person" as const, name, role: firstText([raw.role, raw.subtitle], ROLE_MAX),
+    type: "person" as const, name, role: firstText(filledFirst([raw.role, raw.subtitle]), ROLE_MAX),
     image: httpsNoted(raw.image ?? raw.photo, here, "image"), url: httpsNoted(raw.url, here, "url"),
   });
 }

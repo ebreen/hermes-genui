@@ -72,6 +72,8 @@ def test_quote_takes_quote_for_its_text_like_the_web():
     assert check_blocks([ok]) == []
     assert check_blocks([{**ok, "quote": "x" * 301}]) == ["0.text: quote text is at most 300 characters"]
     assert check_blocks([{**ok, "text": " ", "quote": "x" * 301}]) != []   # the web reads the quote: so do we
+    assert check_blocks([{**ok, "text": "\u0085", "quote": "x" * 301}]) != []  # U+0085 is blank to both sides
+    assert text_quote({**ok, "text": "\u0085"}) == '> "Lovely view" — Google Maps'
     assert text_quote(ok) == '> "Lovely view" — Google Maps'
     assert text_quote({**ok, "text": "Great"}) == '> "Great" — Google Maps'
 
@@ -81,6 +83,7 @@ def test_person_takes_subtitle_and_photo_like_the_web():
     assert check_blocks([ok]) == []
     assert check_blocks([{**ok, "subtitle": "x" * 81}]) == ["0.role: role is text of at most 80 characters"]
     assert check_blocks([{**ok, "role": " ", "subtitle": "x" * 81}]) != []  # the web reads the subtitle: so do we
+    assert check_blocks([{**ok, "role": "\u0085", "subtitle": "x" * 81}]) != []  # U+0085 is blank to both sides
     assert check_blocks([{**ok, "photo": "http://a.org/a.jpg"}]) == ["0.image: links must be https"]
     assert check_blocks([{**ok, "photo": "https://a.org/a.jpg"}]) == []
     assert text_person(ok) == "**Ada** · Speaker"

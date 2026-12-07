@@ -1,4 +1,4 @@
-import { clean, firstText, firstWords, httpsNoted, num, type Trail } from "../../core/fields";
+import { clean, filledFirst, firstText, firstWords, httpsNoted, num, type Trail } from "../../core/fields";
 
 export type QuoteBlock = {
   type: "quote"; text: string; source: string; author?: string; rating?: number; url?: string;
@@ -17,7 +17,7 @@ const TEXT_MAX = 600, SOURCE_MAX = 120, AUTHOR_MAX = 120;
  * Dropped: no text, or no source.
  */
 export function readQuote(raw: any, here: Trail): QuoteBlock | null {
-  const text = firstWords([raw.text, raw.quote], TEXT_MAX);
+  const text = firstWords(filledFirst([raw.text, raw.quote]), TEXT_MAX);
   if (!text) return here.drop("quote needs text");
   const source = firstWords([raw.source], SOURCE_MAX);
   if (!source) return here.drop("quote needs a source: the site or person it came from");

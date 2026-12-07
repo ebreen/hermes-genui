@@ -33,6 +33,12 @@ describe("quote reader", () => {
     const raw = { type: "quote", text: "😀".repeat(300), source: "😀".repeat(60), author: "😀".repeat(60) };
     expect(readBlocksNoted([raw]).blocks).toEqual([raw]);
   });
+  it("reads quote for the text when text is blank, by the Python check's rule (U+0085 is blank there too)", () => {
+    for (const blank of [" ", "\u0085", "\u001f \u0085"]) {
+      const { blocks } = readBlocksNoted([{ type: "quote", text: blank, quote: "Lovely view", source: "Google Maps" }]);
+      expect(blocks).toEqual([{ type: "quote", text: "Lovely view", source: "Google Maps" }]);
+    }
+  });
   it("reads a rating of 0 as 0", () => {
     expect((readBlocksNoted([{ ...REVIEW, rating: 0 }]).blocks[0] as any).rating).toBe(0);
   });

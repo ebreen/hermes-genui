@@ -314,11 +314,11 @@ a phone. In the text version they become indented lines under the item.
 |---|---|
 | **Where an ⓘ can go** | timeline stops, list rows, structured table rows, Up next items, calendar events, tiles, cards, tasks, checklist items, KPI tiles, each photo, any whole block, and **chart points** |
 | **What can go inside** | text, heading, list, table, chart, KPIs, stat, photos, link, button, actions, badge, callout, source, divider, row, section, add-to-calendar, person, quote |
-| **How much** | 1-6 blocks per ⓘ; up to 12 items with an ⓘ in one block, 24 on a board, 12 points on one chart; no ⓘ inside an ⓘ |
+| **How much** | One ⓘ opens up to 6 blocks, stacked. In one block, up to 12 of its items can have an ⓘ (say 12 of 30 hotels: details where a tap helps, not on every row). In one chart, up to 12 points can have details. The whole board can have up to 24 ⓘ's in total. What sits inside an ⓘ is not counted against these: a list of 20 rows inside one ⓘ is still one ⓘ. No ⓘ inside an ⓘ. |
 
 The model writes `info` on an item. A chart's points are just numbers in a list, so a chart carries `point_info`
-instead: the details for each point, by its label. A list behind a point counts once, however many rows it has, so a
-chart can drill down to the records behind each bar:
+instead: the details for each point, by its label. A chart can drill down to the records behind each bar this way:
+a 7-day chart with a list of jobs behind every day uses 7 of the board's 24, however long each list is.
 
 ```json
 {"type": "chart", "kind": "bar", "title": "Jobs finished", "x": ["Mon", "Tue"],

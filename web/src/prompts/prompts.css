@@ -68,6 +68,10 @@
   width: 100vw; max-height: 72vh; border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
   border-width: 1px 0 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
 }
+/* Plugins get no portals, so the sheet lives inside the message box's own layer, and the Webapp's coloured edge
+   line under the box (a higher layer) would cut across the sheet's first row. Hide that line while the sheet is open;
+   where there is no such line, this matches nothing. */
+body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); }
 .hb-prompts { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 0.75rem; line-height: 1.4; }
 

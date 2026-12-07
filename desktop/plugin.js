@@ -14010,15 +14010,17 @@ import { useContext as useContext40, useEffect as useEffect18, useRef as useRef3
 import { Fragment as Fragment34, jsx as jsx88, jsxs as jsxs78 } from "react/jsx-runtime";
 var MAX_PROMPTS = 50;
 var MAX_CHARS = 2e3;
-var BRING_BACK = "Bring it back in Settings \u2192 Plugins \u2192 Hermes GenUI.";
+var NOT_YET = "Prompts aren't available yet. Restart Hermes after updating the plugin.";
+var LOAD_FAILED = "Couldn't load prompts. Close the list and try again.";
 function withBlanks(text) {
   return text.split(/(\[[^\]\n]+\])/).map((part, i) => i % 2 ? /* @__PURE__ */ jsx88("span", { className: "hb-pr-blank", children: part }, i) : part);
 }
+var isMissing = (e) => e?.status === 404 || e instanceof Error && /(^|\D)404(\D|$)/.test(e.message);
 var why = (e) => e instanceof Error && e.message ? `: ${e.message}` : ".";
-function PromptList({ store: store2, onClose, narrow = false, onHide }) {
+function PromptList({ store: store2, onClose, narrow = false }) {
   const { fill } = useContext40(BlockActions);
   const [lists, setLists] = useState40(null);
-  const [failed, setFailed] = useState40(false);
+  const [loadError, setLoadError] = useState40(null);
   const [tab, setTab] = useState40("templates");
   const [editing, setEditing] = useState40(null);
   const [confirming, setConfirming] = useState40(null);
@@ -14027,7 +14029,7 @@ function PromptList({ store: store2, onClose, narrow = false, onHide }) {
   const box = useRef30(null);
   useEffect18(() => {
     let live = true;
-    store2.load().then((got) => live && setLists({ templates: got?.templates ?? [], mine: got?.mine ?? [] })).catch(() => live && setFailed(true));
+    store2.load().then((got) => live && setLists({ templates: got?.templates ?? [], mine: got?.mine ?? [] })).catch((e) => live && setLoadError(isMissing(e) ? NOT_YET : LOAD_FAILED));
     return () => {
       live = false;
     };
@@ -14126,32 +14128,34 @@ function PromptList({ store: store2, onClose, narrow = false, onHide }) {
   }
   const full = mine.length >= MAX_PROMPTS;
   return /* @__PURE__ */ jsxs78("div", { className: cls, children: [
-    /* @__PURE__ */ jsxs78("div", { className: "hb-pr-tabs", role: "tablist", children: [
-      /* @__PURE__ */ jsx88(
-        "button",
-        {
-          type: "button",
-          role: "tab",
-          "aria-selected": tab === "templates",
-          className: "hb-pr-tab",
-          onClick: () => setTab("templates"),
-          children: "Templates"
-        }
-      ),
-      /* @__PURE__ */ jsxs78(
-        "button",
-        {
-          type: "button",
-          role: "tab",
-          "aria-selected": tab === "mine",
-          className: "hb-pr-tab",
-          onClick: () => setTab("mine"),
-          children: [
-            "My prompts",
-            lists ? /* @__PURE__ */ jsx88("span", { className: "hb-pr-count", children: mine.length }) : null
-          ]
-        }
-      ),
+    /* @__PURE__ */ jsxs78("div", { className: "hb-pr-tabs", children: [
+      /* @__PURE__ */ jsxs78("span", { className: "hb-pr-tablist", role: "tablist", children: [
+        /* @__PURE__ */ jsx88(
+          "button",
+          {
+            type: "button",
+            role: "tab",
+            "aria-selected": tab === "templates",
+            className: "hb-pr-tab",
+            onClick: () => setTab("templates"),
+            children: "Templates"
+          }
+        ),
+        /* @__PURE__ */ jsxs78(
+          "button",
+          {
+            type: "button",
+            role: "tab",
+            "aria-selected": tab === "mine",
+            className: "hb-pr-tab",
+            onClick: () => setTab("mine"),
+            children: [
+              "My prompts",
+              lists ? /* @__PURE__ */ jsx88("span", { className: "hb-pr-count", children: mine.length }) : null
+            ]
+          }
+        )
+      ] }),
       /* @__PURE__ */ jsx88("span", { className: "hb-pr-grow" }),
       /* @__PURE__ */ jsx88(
         "button",
@@ -14167,7 +14171,7 @@ function PromptList({ store: store2, onClose, narrow = false, onHide }) {
       ),
       narrow && /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: onClose, children: "\u2715" })
     ] }),
-    /* @__PURE__ */ jsx88("div", { className: "hb-pr-list", role: "tabpanel", children: failed ? /* @__PURE__ */ jsx88("div", { className: "hb-pr-empty", children: "Couldn't load prompts. Close the list and try again." }) : !lists ? /* @__PURE__ */ jsx88("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : tab === "templates" ? lists.templates.map((t, i) => /* @__PURE__ */ jsxs78("div", { className: "hb-pr-row", children: [
+    /* @__PURE__ */ jsx88("div", { className: "hb-pr-list", role: "tabpanel", children: loadError ? /* @__PURE__ */ jsx88("div", { className: "hb-pr-empty", children: loadError }) : !lists ? /* @__PURE__ */ jsx88("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : tab === "templates" ? lists.templates.map((t, i) => /* @__PURE__ */ jsxs78("div", { className: "hb-pr-row", children: [
       /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-pick", onClick: () => pick(t.text), children: /* @__PURE__ */ jsx88("span", { className: "hb-pr-clamp", children: withBlanks(t.text) }) }),
       t.kind && /* @__PURE__ */ jsx88("span", { className: "hb-pr-kind", children: t.kind })
     ] }, i)) : mine.length === 0 ? /* @__PURE__ */ jsxs78("div", { className: "hb-pr-empty", children: [
@@ -14215,11 +14219,7 @@ function PromptList({ store: store2, onClose, narrow = false, onHide }) {
         )
       ] })
     ] }, `${i}:${text}`)) }),
-    error && /* @__PURE__ */ jsx88("div", { className: "hb-pr-error", role: "alert", children: error }),
-    onHide && /* @__PURE__ */ jsxs78("div", { className: "hb-pr-foot", children: [
-      /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-link", onClick: onHide, children: "Hide \u2726 button" }),
-      /* @__PURE__ */ jsx88("span", { children: BRING_BACK })
-    ] })
+    error && /* @__PURE__ */ jsx88("div", { className: "hb-pr-error", role: "alert", children: error })
   ] });
 }
 var svg = (d) => /* @__PURE__ */ jsx88(
@@ -14243,6 +14243,7 @@ var BIN = svg("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3");
 // src/prompts/PromptButton.tsx
 import { jsx as jsx89, jsxs as jsxs79 } from "react/jsx-runtime";
 var GAP3 = 8;
+var SPIN_MS = 1e3;
 var WIDTH = 340;
 function useNarrow(viewport) {
   const follow = useCallback7(
@@ -14260,7 +14261,7 @@ function pin(el, x, y) {
   el.style.left = `${x + (x - at2.left)}px`;
   el.style.bottom = `${window.innerHeight - y + (at2.bottom - y)}px`;
 }
-function PromptButton({ store: store2, fill, viewport, spin, onHide }) {
+function PromptButton({ store: store2, fill, viewport, spin }) {
   const narrow = useNarrow(viewport);
   const [open, setOpen] = useState41(false);
   const [spinning, setSpinning] = useState41(() => spin?.() ?? false);
@@ -14268,6 +14269,11 @@ function PromptButton({ store: store2, fill, viewport, spin, onHide }) {
   const panel = useRef31(null);
   const scrim = useRef31(null);
   const actions = { send: async () => "nowhere", fill };
+  useEffect19(() => {
+    if (!spinning) return;
+    const done = setTimeout(() => setSpinning(false), SPIN_MS);
+    return () => clearTimeout(done);
+  }, [spinning]);
   const close = (refocus = false) => {
     setOpen(false);
     if (refocus) button.current?.focus();
@@ -14315,7 +14321,19 @@ function PromptButton({ store: store2, fill, viewport, spin, onHide }) {
         "aria-haspopup": "dialog",
         "aria-expanded": open,
         onClick: () => setOpen((was) => !was),
-        children: /* @__PURE__ */ jsx89("span", { className: spinning ? "hb-pr-spin" : void 0, onAnimationEnd: () => setSpinning(false), children: "\u2726" })
+        children: /* @__PURE__ */ jsxs79(
+          "svg",
+          {
+            className: spinning ? "hb-pr-glyph hb-pr-spin" : "hb-pr-glyph",
+            viewBox: "0 0 16 16",
+            "aria-hidden": "true",
+            onAnimationEnd: () => setSpinning(false),
+            children: [
+              /* @__PURE__ */ jsx89("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
+              /* @__PURE__ */ jsx89("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
+            ]
+          }
+        )
       }
     ),
     open && narrow && /* @__PURE__ */ jsx89("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
@@ -14333,18 +14351,7 @@ function PromptButton({ store: store2, fill, viewport, spin, onHide }) {
             close(true);
           }
         },
-        children: /* @__PURE__ */ jsx89(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx89(
-          PromptList,
-          {
-            store: store2,
-            narrow,
-            onClose: () => close(),
-            onHide: onHide && (() => {
-              close();
-              onHide();
-            })
-          }
-        ) })
+        children: /* @__PURE__ */ jsx89(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx89(PromptList, { store: store2, narrow, onClose: () => close() }) })
       }
     )
   ] });
@@ -14356,7 +14363,7 @@ var PROMPTS_AREA = "composer.actions";
 var HIDDEN_KEY = "promptButtonHidden";
 var SPIN_SEEN_KEY = "promptButtonSpinSeen";
 function registerPrompts(ctx, { fill, viewport, ToggleRow: ToggleRow2 }) {
-  const canHide = typeof ctx.registerSettingsPage === "function";
+  const hasSettings = typeof ctx.registerSettingsPage === "function";
   const read = (key) => {
     try {
       return ctx.storage?.get(key, false) === true;
@@ -14388,16 +14395,7 @@ function registerPrompts(ctx, { fill, viewport, ToggleRow: ToggleRow2 }) {
       id: "hermes-genui-prompts",
       area: PROMPTS_AREA,
       title: "Prompt ideas",
-      render: () => /* @__PURE__ */ jsx90(
-        PromptButton,
-        {
-          store: store2,
-          fill,
-          viewport,
-          spin: takeSpin,
-          onHide: canHide ? () => setShown(false) : void 0
-        }
-      )
+      render: () => /* @__PURE__ */ jsx90(PromptButton, { store: store2, fill, viewport, spin: takeSpin })
     });
   };
   const setShown = (on) => {
@@ -14410,7 +14408,7 @@ function registerPrompts(ctx, { fill, viewport, ToggleRow: ToggleRow2 }) {
       off = null;
     }
   };
-  if (!(canHide && read(HIDDEN_KEY))) show();
+  if (!(hasSettings && read(HIDDEN_KEY))) show();
   ctx.registerSettingsPage?.({
     id: "settings",
     title: "Hermes GenUI",
@@ -16331,109 +16329,147 @@ var info_default = `/* Details (core/info): the \u24D8 mark an item or a block w
 var dashboard_default = "/* The Today page: an assembled dashboard. Only its header is the page's own; everything under it is catalog blocks. */\n.hb-dash { box-sizing: border-box; height: 100%; overflow-y: auto; padding: 28px clamp(16px, 4vw, 40px) 48px;\n  background: var(--hb-surface); color: var(--hb-ink); }\n/* The page takes the whole window: no chat-column cap on it or the board inside it. */\n.hb-blocks.hb-dash, .hb-dash > .hb-blocks { max-width: none; }\n.hb-dash-head { margin-bottom: 18px; }\n.hb-dash-date { font-size: 13px; font-weight: 600; color: var(--hb-muted); }\n.hb-dash-head h1 { margin: 6px 0 0; font-size: clamp(28px, 4vw, 36px); line-height: 1.12; font-weight: 700;\n  letter-spacing: -0.025em; }\n.hb-dash-sub { color: var(--hb-muted); }\n/* On the Today page, a row of numbers spans the page's width; in chat it keeps its compact 200px cards. */\n.hb-dash .hb-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }\n/* A lone number (one stock's price) stays a card, not a banner. */\n.hb-dash .hb-kpis:has(> :only-child) { grid-template-columns: minmax(150px, 320px); }\n/* A designed page's snapshot line under the header: label \xB7 updated 09:12 \xB7 (why it failed) \xB7 \u21BB Refresh. */\n.hb-refresh { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: -6px 0 16px; font-size: 13px;\n  color: var(--hb-muted); }\n.hb-refresh-label { font-weight: 700; color: var(--hb-ink-2); }\n.hb-refresh-error { color: var(--hb-warn, #b7791f); }\n.hb-refresh-button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 28px;\n  padding: 0 12px; border-radius: 99px; border: 1px solid var(--hb-line); color: var(--hb-ink); font-weight: 600; }\n.hb-refresh-button:disabled { cursor: default; opacity: .6; }\n.hb-refresh-button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n";
 
 // src/prompts/prompts.css
-var prompts_default = `/* The \u2726 button in the message box and its list (prompts/). It sits outside any board, so it sets its own colours from
-   Hermes's theme variables, with the same fallbacks the blocks use. */
+var prompts_default = `/* The \u2726 button in the message box and its list (prompts/). It sits in Hermes's own composer, so it wears Hermes's own
+   look: the button copies the composer's ghost icon buttons (control-classes.ts: GHOST_ICON_BTN) and the panel copies
+   the app's floating menus (components/ui/menu.ts: menuSurfaceClass, menuItemClass), through the same CSS variables,
+   with fallbacks for older hosts and pages outside Hermes. */
 .hb-prompts-anchor {
-  --hb-pr-ink: var(--ui-text-primary, var(--foreground, #1f2328));
-  --hb-pr-muted: var(--ui-text-tertiary, color-mix(in srgb, var(--hb-pr-ink) 55%, transparent));
-  --hb-pr-line: var(--ui-stroke-tertiary, color-mix(in srgb, var(--hb-pr-ink) 12%, transparent));
-  --hb-pr-hover: var(--ui-bg-quaternary, color-mix(in srgb, var(--hb-pr-ink) 7%, transparent));
-  --hb-pr-bg: var(--ui-bg-elevated, var(--popover, var(--background, Canvas)));
+  --hb-pr-ink: var(--foreground, var(--color-foreground, #1f2328));
+  --hb-pr-muted: var(--ui-text-tertiary, color-mix(in srgb, var(--hb-pr-ink) 54%, transparent));
+  --hb-pr-line: var(--ui-stroke-secondary, color-mix(in srgb, var(--hb-pr-ink) 14%, transparent));
+  --hb-pr-row-hover: var(--ui-control-active-background, color-mix(in srgb, var(--hb-pr-ink) 7%, transparent));
   --hb-pr-accent: var(--ui-accent, var(--theme-primary, #2f6fed));
   --hb-pr-danger: var(--ui-danger, var(--dt-destructive, #b42318));
+  --hb-pr-radius: var(--radius-md, 0.375rem);
   display: inline-flex;
   color: var(--hb-pr-ink);
   font-family: var(--dt-font-sans, inherit);
 }
-.hb-prompts-anchor button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0; }
-.hb-prompts-anchor button:disabled { opacity: 0.4; cursor: default; }
+.hb-prompts-anchor button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0;
+  padding: 0; }
+.hb-prompts-anchor button:disabled { opacity: 0.5; cursor: default; }
 .hb-prompts-anchor button:focus-visible,
 .hb-pr-box:focus-visible { outline: 2px solid var(--hb-pr-accent); outline-offset: 1px; }
 
-/* The button: as quiet as the composer's other icons until hovered or open. */
+/* The button: the same box, icon size, muted colour and hover as the mic beside it. The accent only while the list is
+   open, or for the one turn. */
 .hb-prompts-anchor .hb-pr-spark {
-  width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center;
-  color: var(--hb-pr-muted); font-size: 16px; line-height: 1;
+  width: var(--composer-control-size, 1.5rem); height: var(--composer-control-size, 1.5rem); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--hb-pr-radius);
+  color: var(--hb-pr-muted);
 }
-.hb-prompts-anchor .hb-pr-spark:hover { background: var(--hb-pr-hover); color: var(--hb-pr-ink); }
-.hb-prompts-anchor .hb-pr-spark.hb-pr-on { background: var(--hb-pr-hover); color: var(--hb-pr-accent); }
-.hb-prompts-anchor .hb-pr-spark.hb-pr-narrow { width: 40px; height: 40px; }
-.hb-pr-spark > span { display: inline-block; }
+.hb-prompts-anchor .hb-pr-spark:hover {
+  background: var(--chrome-action-hover, var(--ui-control-hover-background, var(--hb-pr-row-hover)));
+  color: var(--hb-pr-ink);
+}
+.hb-prompts-anchor .hb-pr-spark.hb-pr-on,
+.hb-prompts-anchor .hb-pr-spark.hb-pr-on:hover {
+  background: color-mix(in srgb, var(--hb-pr-accent) 10%, transparent); color: var(--hb-pr-accent);
+}
+/* A phone: Hermes widens --composer-control-size to 2.75rem itself; this is only for hosts that don't. */
+.hb-prompts-anchor .hb-pr-spark.hb-pr-narrow { min-width: 2.5rem; min-height: 2.5rem; }
+.hb-pr-glyph { width: 0.875rem; height: 0.875rem; fill: currentColor; display: block; }
+/* The turn: only the middle and end frames are given, so the start is the button's own look, and with no fill mode
+   nothing of it stays once it ends or is cut short (PromptButton also drops the class after 1s). */
 @keyframes hb-pr-turn {
-  from { transform: rotate(0) scale(0.55); color: var(--hb-pr-accent); }
+  40% { color: var(--hb-pr-accent); }
   70% { color: var(--hb-pr-accent); }
-  to { transform: rotate(360deg) scale(1); }
+  to { transform: rotate(360deg); }
 }
-.hb-pr-spark > .hb-pr-spin { animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1; }
-@media (prefers-reduced-motion: reduce) { .hb-pr-spark > .hb-pr-spin { animation: none; } }
+.hb-pr-glyph.hb-pr-spin {
+  animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
+}
+@media (prefers-reduced-motion: reduce) { .hb-pr-glyph.hb-pr-spin { animation: none; } }
 
-/* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone. */
+/* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone: the app's menu surface. */
 .hb-pr-panel {
-  position: fixed; z-index: 60; display: flex; flex-direction: column; overflow: hidden; outline: none;
-  background: var(--hb-pr-bg); border: 1px solid var(--hb-pr-line); border-radius: 12px;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.12); text-align: left;
+  position: fixed; z-index: 60; display: flex; flex-direction: column; overflow: hidden; outline: none; padding: 4px;
+  border: 1px solid var(--hb-pr-line); border-radius: var(--radius-lg, 0.5rem);
+  background: color-mix(in srgb, var(--ui-bg-elevated, var(--popover, var(--background, Canvas))) 96%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: var(--color-popover-foreground, var(--hb-pr-ink));
+  box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.08), 0 16px 32px -24px rgba(0, 0, 0, 0.18));
+  font-size: var(--conversation-text-font-size, 0.875rem); text-align: left;
 }
 .hb-pr-panel.hb-pr-sheet {
-  width: 100vw; max-height: 72vh; border-radius: 18px 18px 0 0; border-width: 1px 0 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  width: 100vw; max-height: 72vh; border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
+  border-width: 1px 0 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
 }
-.hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.45); }
-.hb-prompts { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 13px; line-height: 1.4; }
+.hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); }
+.hb-prompts { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 0.75rem; line-height: 1.4; }
 
-.hb-pr-tabs { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 8px;
-  border-bottom: 1px solid var(--hb-pr-line); }
-.hb-prompts-anchor .hb-pr-tab { padding: 5px 10px; border-radius: 7px; color: var(--hb-pr-muted); }
-.hb-prompts-anchor .hb-pr-tab[aria-selected="true"] { background: var(--hb-pr-hover); color: var(--hb-pr-ink); }
+/* Tabs: the app's segmented tab list (components/ui/tabs.tsx), made compact. */
+.hb-pr-tabs { display: flex; align-items: center; gap: 4px; padding: 0 0 4px; }
+.hb-pr-tablist { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-lg, 0.5rem);
+  background: var(--color-muted, var(--dt-muted, color-mix(in srgb, var(--hb-pr-ink) 6%, transparent))); }
+.hb-prompts-anchor .hb-pr-tab {
+  height: 1.375rem; padding: 0 10px; border-radius: var(--hb-pr-radius); font-weight: 500; white-space: nowrap;
+  color: var(--color-muted-foreground, var(--hb-pr-muted));
+}
+.hb-prompts-anchor .hb-pr-tab[aria-selected="true"] {
+  background: var(--background, Canvas); color: var(--hb-pr-ink);
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+}
 .hb-pr-count { margin-left: 5px; color: var(--hb-pr-muted); }
 .hb-pr-grow { flex: 1; }
 .hb-prompts-anchor .hb-pr-icon {
-  width: 26px; height: 26px; border-radius: 7px; display: inline-grid; place-items: center; flex: none;
-  color: var(--hb-pr-muted); font-size: 16px; line-height: 1;
+  width: var(--composer-control-size, 1.5rem); height: var(--composer-control-size, 1.5rem); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--hb-pr-radius);
+  color: var(--hb-pr-muted); font-size: 1rem; line-height: 1;
 }
-.hb-prompts-anchor .hb-pr-icon:hover:not(:disabled) { background: var(--hb-pr-hover); color: var(--hb-pr-ink); }
+.hb-prompts-anchor .hb-pr-icon:hover:not(:disabled) {
+  background: var(--chrome-action-hover, var(--ui-control-hover-background, var(--hb-pr-row-hover)));
+  color: var(--hb-pr-ink);
+}
 
-.hb-pr-list { overflow-y: auto; padding: 6px; min-height: 0; flex: 1; }
-.hb-pr-row { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
-.hb-pr-row:hover, .hb-pr-row:focus-within { background: var(--hb-pr-hover); }
-.hb-prompts-anchor .hb-pr-pick { flex: 1; min-width: 0; text-align: left; padding: 7px 8px; border-radius: 8px; }
+/* Rows: the app's menu rows (text-xs, 8px by 4px, rounded, the menu's highlight). */
+.hb-pr-list { overflow-y: auto; min-height: 0; flex: 1; scrollbar-width: thin; }
+.hb-pr-row { display: flex; align-items: center; gap: 2px; border-radius: var(--hb-pr-radius); }
+.hb-pr-row:hover, .hb-pr-row:focus-within { background: var(--hb-pr-row-hover); }
+.hb-prompts-anchor .hb-pr-pick { flex: 1; min-width: 0; text-align: left; padding: 4px 8px;
+  border-radius: var(--hb-pr-radius); }
 .hb-pr-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hb-pr-blank { color: var(--hb-pr-accent); }
-.hb-pr-kind { flex: none; margin: 0 6px; padding: 1px 7px; border: 1px solid var(--hb-pr-line); border-radius: 999px;
-  font-size: 10.5px; color: var(--hb-pr-muted); }
+.hb-pr-kind { flex: none; margin: 0 6px; padding: 0 6px; border: 1px solid var(--hb-pr-line); border-radius: 999px;
+  font-size: 0.625rem; line-height: 1.4rem; color: var(--hb-pr-muted); }
 /* On a wide window a saved prompt's pencil and bin show on hover or keyboard focus; on a phone always. */
 .hb-prompts:not(.hb-pr-narrow) .hb-pr-rowact { opacity: 0; }
 .hb-prompts:not(.hb-pr-narrow) .hb-pr-row:hover .hb-pr-rowact,
 .hb-prompts:not(.hb-pr-narrow) .hb-pr-row:focus-within .hb-pr-rowact { opacity: 1; }
 .hb-pr-confirming .hb-pr-pick { opacity: 0.6; }
 
-.hb-pr-empty { padding: 18px 14px 14px; text-align: center; color: var(--hb-pr-muted); }
+.hb-pr-empty { padding: 16px 12px 12px; text-align: center; color: var(--hb-pr-muted); }
 .hb-pr-empty .hb-pr-btn { margin-top: 10px; }
-.hb-prompts-anchor .hb-pr-btn { padding: 4px 11px; border-radius: 7px; border: 1px solid var(--hb-pr-line); flex: none; }
-.hb-prompts-anchor .hb-pr-btn:hover:not(:disabled) { background: var(--hb-pr-hover); }
-.hb-prompts-anchor .hb-pr-primary { background: var(--hb-pr-accent); border-color: var(--hb-pr-accent);
-  color: var(--dt-midground-foreground, #fff); font-weight: 600; }
-.hb-prompts-anchor .hb-pr-primary:hover:not(:disabled) { background: var(--hb-pr-accent); }
+.hb-prompts-anchor .hb-pr-btn {
+  height: 1.5rem; padding: 0 10px; border-radius: var(--hb-pr-radius); border: 1px solid var(--hb-pr-line); flex: none;
+  font-weight: 500;
+}
+.hb-prompts-anchor .hb-pr-btn:hover:not(:disabled) { background: var(--hb-pr-row-hover); }
+.hb-prompts-anchor .hb-pr-primary { background: var(--hb-pr-ink); border-color: var(--hb-pr-ink);
+  color: var(--background, Canvas); }
+.hb-prompts-anchor .hb-pr-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hb-pr-ink) 90%, transparent);
+}
 .hb-prompts-anchor .hb-pr-danger { border-color: var(--hb-pr-danger); color: var(--hb-pr-danger); margin-right: 4px; }
+.hb-pr-error { padding: 4px 8px; color: var(--hb-pr-danger); }
 
-.hb-pr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px;
-  border-top: 1px solid var(--hb-pr-line); font-size: 12px; color: var(--hb-pr-muted); }
-.hb-prompts-anchor .hb-pr-link { padding: 2px 0; color: var(--hb-pr-ink); text-decoration: underline; }
-.hb-pr-error { padding: 4px 12px; font-size: 12px; color: var(--hb-pr-danger); }
-
-.hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 4px;
-  font-weight: 600; }
-.hb-pr-box { margin: 6px 12px; height: 120px; resize: none; padding: 8px 10px; border-radius: 8px; font: inherit;
-  color: var(--hb-pr-ink); background: var(--background, Canvas); border: 1px solid var(--hb-pr-line); }
-.hb-pr-addfoot { display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px; }
-.hb-pr-hint { flex: 1; font-size: 11.5px; color: var(--hb-pr-muted); }
-.hb-pr-hint kbd { font: 11px ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid var(--hb-pr-line);
+.hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px;
+  font-weight: 500; }
+.hb-pr-box { margin: 4px; height: 7.5rem; resize: none; padding: 6px 8px; border-radius: var(--hb-pr-radius);
+  font: inherit; color: var(--hb-pr-ink); background: var(--ui-bg-input, var(--background, Canvas));
+  border: 1px solid var(--hb-pr-line); }
+.hb-pr-addfoot { display: flex; align-items: center; gap: 6px; padding: 4px; }
+.hb-pr-hint { flex: 1; color: var(--hb-pr-muted); padding-left: 4px; }
+.hb-pr-hint kbd { font: 0.6875rem ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid var(--hb-pr-line);
   border-radius: 4px; }
 
-/* A phone: bigger targets, and 16px in the box so the browser does not zoom in. */
-.hb-pr-narrow .hb-pr-tab, .hb-pr-narrow .hb-pr-pick { padding: 10px 12px; font-size: 14px; }
-.hb-prompts-anchor .hb-pr-narrow .hb-pr-icon { width: 38px; height: 38px; }
-.hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { padding: 8px 14px; }
-.hb-pr-narrow .hb-pr-box { height: 104px; font-size: 16px; }
+/* A phone: finger-sized targets, and 16px in the box so the browser does not zoom in. */
+.hb-pr-narrow { font-size: 0.875rem; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-tab { height: 2.25rem; padding: 0 14px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-pick { padding: 10px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-icon { width: 2.5rem; height: 2.5rem; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { height: 2.25rem; padding: 0 14px; }
+.hb-pr-narrow .hb-pr-box { height: 6.5rem; font-size: 16px; }
 
 /* Settings \u2192 Plugins, on an app without its own switch row. */
 .hb-prompts-setting { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; cursor: pointer; }

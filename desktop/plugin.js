@@ -1,5 +1,6 @@
 // src/plugin.tsx
 import { host, TRANSCRIPT_DIRECTIVE_AREA } from "@hermes/plugin-sdk";
+import * as sdk from "@hermes/plugin-sdk";
 
 // src/host/actions.ts
 import { createContext } from "react";
@@ -132,8 +133,8 @@ var Trail = class _Trail {
     const path = this.path ? `${this.path}.${step}` : String(step);
     return new _Trail(path, this.dropped);
   }
-  drop(why) {
-    this.dropped.push({ path: this.path, why });
+  drop(why2) {
+    this.dropped.push({ path: this.path, why: why2 });
     return null;
   }
 };
@@ -3384,7 +3385,7 @@ import { useContext as useContext9, useMemo as useMemo3, useRef as useRef5, useS
 import { Fragment as Fragment5, jsx as jsx15, jsxs as jsxs10 } from "react/jsx-runtime";
 function useStatFrame(spec, build) {
   const plot = useRef5(null);
-  const svg = useRef5(null);
+  const svg2 = useRef5(null);
   const width = useWidth(plot);
   const [hover, setHover] = useState8(null);
   const [drill, setDrill] = useState8(null);
@@ -3392,7 +3393,7 @@ function useStatFrame(spec, build) {
   const down = useRef5(null);
   const p = useMemo3(() => build(width), [spec, width]);
   const at2 = (e) => {
-    const r = svg.current?.getBoundingClientRect();
+    const r = svg2.current?.getBoundingClientRect();
     if (!r || !r.width || !r.height) return null;
     return p.locate((e.clientX - r.left) / r.width * width, (e.clientY - r.top) / r.height * p.H);
   };
@@ -3420,13 +3421,13 @@ function useStatFrame(spec, build) {
   };
   const close = () => {
     setDrill(null);
-    svg.current?.focus();
+    svg2.current?.focus();
   };
   const choose = (i) => {
     if (i !== null || !drill) setHover(i);
   };
   const svgProps = {
-    ref: svg,
+    ref: svg2,
     ...pickKeys(p.n, hover, choose, p.vertical ?? false, () => open(hover)),
     onPointerDown: (e) => {
       down.current = { x: e.clientX, y: e.clientY };
@@ -4185,7 +4186,7 @@ function PieChart({ spec }) {
   const [tip, setTip] = useState9(null);
   const [drill, setDrill] = useState9(null);
   const inInfo = useContext10(InInfo);
-  const svg = useRef6(null);
+  const svg2 = useRef6(null);
   const box = spec.height ?? BOX;
   const scale = box / BOX;
   const values = spec.series[0].data;
@@ -4208,7 +4209,7 @@ function PieChart({ spec }) {
   }
   function pick(i) {
     setPicked(i);
-    const el = svg.current;
+    const el = svg2.current;
     const body = el?.parentElement;
     if (i === null || !el || !body) return setTip(null);
     const [x, y] = at((slices[i].start + slices[i].end) / 2, donut ? (OUTER + HOLE) / 2 : OUTER * 0.6);
@@ -4238,7 +4239,7 @@ function PieChart({ spec }) {
   }
   const close = () => {
     setDrill(null);
-    svg.current?.focus();
+    svg2.current?.focus();
   };
   const pickKeep = (i) => {
     if (i !== null || !drill) pick(i);
@@ -4260,7 +4261,7 @@ function PieChart({ spec }) {
         /* @__PURE__ */ jsxs20(
           "svg",
           {
-            ref: svg,
+            ref: svg2,
             width: box,
             height: box,
             viewBox: `0 0 ${BOX} ${BOX}`,
@@ -4310,7 +4311,7 @@ import { Fragment as Fragment7, jsx as jsx26, jsxs as jsxs21 } from "react/jsx-r
 var PICK_RADIUS = 28;
 function ScatterChart({ spec }) {
   const plot = useRef7(null);
-  const svg = useRef7(null);
+  const svg2 = useRef7(null);
   const width = useWidth(plot);
   const [hover, setHover] = useState10(null);
   const [drill, setDrill] = useState10(null);
@@ -4320,7 +4321,7 @@ function ScatterChart({ spec }) {
   const layout = useMemo4(() => scatterLayout(spec, width, scales), [spec, width, scales]);
   const tip = useMemo4(() => hover === null || !layout.dots[hover] ? null : { ...scatterTip(spec, hover, layout), key: dotKey(layout.dots[hover]) }, [spec, hover, layout]);
   function pickAt(e) {
-    const r = svg.current?.getBoundingClientRect();
+    const r = svg2.current?.getBoundingClientRect();
     if (!r || !r.width) return;
     const x = (e.clientX - r.left) / r.width * layout.W;
     const y = (e.clientY - r.top) / r.height * layout.H;
@@ -4347,7 +4348,7 @@ function ScatterChart({ spec }) {
   const open = (i) => i !== null && !inInfo && setDrill({ at: i, detail: detailAt(i) });
   const close = () => {
     setDrill(null);
-    svg.current?.focus();
+    svg2.current?.focus();
   };
   const pick = (i) => {
     if (i !== null || !drill) setHover(i);
@@ -4359,7 +4360,7 @@ function ScatterChart({ spec }) {
         /* @__PURE__ */ jsxs21(
           "svg",
           {
-            ref: svg,
+            ref: svg2,
             width: "100%",
             height: layout.H,
             viewBox: `0 0 ${layout.W} ${layout.H}`,
@@ -4439,7 +4440,7 @@ import { useContext as useContext12, useMemo as useMemo5, useRef as useRef8, use
 import { Fragment as Fragment8, jsx as jsx27, jsxs as jsxs22 } from "react/jsx-runtime";
 function WaterfallChart({ spec }) {
   const plot = useRef8(null);
-  const svg = useRef8(null);
+  const svg2 = useRef8(null);
   const width = useWidth(plot);
   const [hover, setHover] = useState11(null);
   const [drill, setDrill] = useState11(null);
@@ -4452,7 +4453,7 @@ function WaterfallChart({ spec }) {
   const shown = hover ?? (layout.bars[last] ? last : null);
   const bar = shown === null ? null : layout.bars[shown];
   function pickAt(e) {
-    const r = svg.current?.getBoundingClientRect();
+    const r = svg2.current?.getBoundingClientRect();
     if (!r || !r.width) return;
     const x = (e.clientX - r.left) / r.width * layout.W;
     let best = -1;
@@ -4475,7 +4476,7 @@ function WaterfallChart({ spec }) {
   };
   const close = () => {
     setDrill(null);
-    svg.current?.focus();
+    svg2.current?.focus();
   };
   const pick = (i) => {
     if (i !== null || !drill) setHover(i);
@@ -4491,7 +4492,7 @@ function WaterfallChart({ spec }) {
         /* @__PURE__ */ jsxs22(
           "svg",
           {
-            ref: svg,
+            ref: svg2,
             width: "100%",
             height: layout.H,
             viewBox: `0 0 ${layout.W} ${layout.H}`,
@@ -4610,7 +4611,7 @@ function Drawn({ spec }) {
 }
 function XYChart({ spec }) {
   const plot = useRef9(null);
-  const svg = useRef9(null);
+  const svg2 = useRef9(null);
   const width = useWidth(plot);
   const [hover, setHover] = useState12(null);
   const [drill, setDrill] = useState12(null);
@@ -4627,7 +4628,7 @@ function XYChart({ spec }) {
     [spec, hover, layout]
   );
   function pickAt(e) {
-    const r = svg.current?.getBoundingClientRect();
+    const r = svg2.current?.getBoundingClientRect();
     if (!r || !r.width) return;
     const x = (e.clientX - r.left) / r.width * layout.W;
     let best = 0;
@@ -4649,7 +4650,7 @@ function XYChart({ spec }) {
   const open = (i) => i !== null && !inInfo && setDrill({ at: i, detail: detailAt(i) });
   const close = () => {
     setDrill(null);
-    svg.current?.focus();
+    svg2.current?.focus();
   };
   const pick = (i) => {
     if (i !== null || !drill) setHover(i);
@@ -4663,7 +4664,7 @@ function XYChart({ spec }) {
         /* @__PURE__ */ jsxs23(
           "svg",
           {
-            ref: svg,
+            ref: svg2,
             width: "100%",
             height: layout.H,
             viewBox: `0 0 ${layout.W} ${layout.H}`,
@@ -5816,17 +5817,17 @@ var PAINT = [
   "paint-order",
   "vector-effect"
 ];
-function serializeSvg(svg) {
-  const clone = svg.cloneNode(true);
-  const sources = [svg, ...svg.querySelectorAll("*")];
+function serializeSvg(svg2) {
+  const clone = svg2.cloneNode(true);
+  const sources = [svg2, ...svg2.querySelectorAll("*")];
   const copies = [clone, ...clone.querySelectorAll("*")];
-  const box = svg.getBoundingClientRect();
+  const box = svg2.getBoundingClientRect();
   const px = (which, view) => {
     if (view > 0) return String(Math.round(view));
-    const attr = (svg.getAttribute(which) ?? "").trim();
+    const attr = (svg2.getAttribute(which) ?? "").trim();
     const stated = Number.parseFloat(attr);
     if (attr && !attr.endsWith("%") && Number.isFinite(stated) && stated > 0) return String(Math.round(stated));
-    const vb = (svg.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+    const vb = (svg2.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
     if (vb.length === 4) {
       const side = vb[which === "width" ? 2 : 3];
       if (Number.isFinite(side) && side > 0) return String(Math.round(side));
@@ -5869,19 +5870,19 @@ function canvasPng(canvas) {
 }
 async function chartPng(figure, opts = {}) {
   const backdrop = opaqueBackdrop(figure);
-  const svg = figure.querySelector("svg");
+  const svg2 = figure.querySelector("svg");
   let svgWidth = 0;
   let svgHeight = 0;
   let document_;
-  if (svg) {
-    const box = svg.getBoundingClientRect();
+  if (svg2) {
+    const box = svg2.getBoundingClientRect();
     const stated = (which) => {
-      const raw = Number.parseFloat(svg.getAttribute(which) ?? "");
+      const raw = Number.parseFloat(svg2.getAttribute(which) ?? "");
       return Number.isFinite(raw) && raw > 0 ? raw : 640;
     };
     svgWidth = Math.round(box.width || stated("width"));
     svgHeight = Math.round(box.height || stated("height"));
-    document_ = serializeSvg(svg);
+    document_ = serializeSvg(svg2);
   } else if (opts.spec) {
     const picture = hbarSvg(figure, opts.spec);
     if (!picture) return null;
@@ -7121,8 +7122,8 @@ function checkExpr(expr, depth = 0) {
   const args = expr.args;
   if (!Array.isArray(args) || args.length !== ARITY[op]) return "wrong arity";
   for (const arg of args) {
-    const why = checkExpr(arg, depth + 1);
-    if (why) return why;
+    const why2 = checkExpr(arg, depth + 1);
+    if (why2) return why2;
   }
   return null;
 }
@@ -7903,16 +7904,16 @@ function readWidget(raw, here) {
 function readData(raw, here) {
   if (raw === void 0 || raw === null) return {};
   if (!isObject3(raw)) return here.drop("widget data must be an object");
-  const why = forbidden(raw, 0);
-  if (why) return here.drop(why);
+  const why2 = forbidden(raw, 0);
+  if (why2) return here.drop(why2);
   return raw;
 }
 function forbidden(value, depth) {
   if (depth > 12) return "widget data is nested too deep";
   if (Array.isArray(value)) {
     for (const item of value) {
-      const why = forbidden(item, depth + 1);
-      if (why) return why;
+      const why2 = forbidden(item, depth + 1);
+      if (why2) return why2;
     }
     return null;
   }
@@ -7920,8 +7921,8 @@ function forbidden(value, depth) {
   if (value.type === "include") return "widget data can't carry an include block";
   for (const [key, inner] of Object.entries(value)) {
     if (FORBIDDEN_KEYS.has(key)) return `widget data can't carry "${key}"`;
-    const why = forbidden(inner, depth + 1);
-    if (why) return why;
+    const why2 = forbidden(inner, depth + 1);
+    if (why2) return why2;
   }
   return null;
 }
@@ -7999,8 +8000,8 @@ function readComputed(raw, here) {
   const computed = {};
   for (const name of names) {
     if (!NAME2.test(name) || PROTO2.has(name)) return here.at(name).drop("computed name must be a letter, then letters, digits, _ or -");
-    const why = checkExpr(raw[name]);
-    if (why) return here.at(name).drop(`computed "${name}": ${why}`);
+    const why2 = checkExpr(raw[name]);
+    if (why2) return here.at(name).drop(`computed "${name}": ${why2}`);
     computed[name] = raw[name];
   }
   const cycle = findCycle(computed);
@@ -8327,8 +8328,8 @@ function applyBindings(spec, bindings, scope, resolve) {
       if (segments[0] !== "max") writeBinding(out, segments, null);
       continue;
     }
-    const why = writeBinding(out, segments, result.value);
-    if (why) errors.push(`${pointer}: ${why}`);
+    const why2 = writeBinding(out, segments, result.value);
+    if (why2) errors.push(`${pointer}: ${why2}`);
   }
   return { spec: out, errors };
 }
@@ -8622,7 +8623,7 @@ function Embedded({ spec, bindings, scope, resolve }) {
   const block = readEmbed(spec.type, bound2);
   return /* @__PURE__ */ jsxs44(Fragment18, { children: [
     block && drawn(block),
-    errors.map((why) => /* @__PURE__ */ jsx51("div", { className: "hb-widget-note", role: "note", children: why }, why))
+    errors.map((why2) => /* @__PURE__ */ jsx51("div", { className: "hb-widget-note", role: "note", children: why2 }, why2))
   ] });
 }
 function drawn(block) {
@@ -13998,6 +13999,443 @@ async function openAndFill(text, host2, { waitMs = 2e3, stepMs = 100 } = {}) {
   return landed;
 }
 
+// src/prompts/register.tsx
+import { useState as useState42 } from "react";
+
+// src/prompts/PromptButton.tsx
+import { useCallback as useCallback7, useEffect as useEffect19, useLayoutEffect as useLayoutEffect13, useRef as useRef31, useState as useState41, useSyncExternalStore } from "react";
+
+// src/prompts/PromptList.tsx
+import { useContext as useContext40, useEffect as useEffect18, useRef as useRef30, useState as useState40 } from "react";
+import { Fragment as Fragment34, jsx as jsx88, jsxs as jsxs78 } from "react/jsx-runtime";
+var MAX_PROMPTS = 50;
+var MAX_CHARS = 2e3;
+var BRING_BACK = "Bring it back in Settings \u2192 Plugins \u2192 Hermes GenUI.";
+function withBlanks(text) {
+  return text.split(/(\[[^\]\n]+\])/).map((part, i) => i % 2 ? /* @__PURE__ */ jsx88("span", { className: "hb-pr-blank", children: part }, i) : part);
+}
+var why = (e) => e instanceof Error && e.message ? `: ${e.message}` : ".";
+function PromptList({ store: store2, onClose, narrow = false, onHide }) {
+  const { fill } = useContext40(BlockActions);
+  const [lists, setLists] = useState40(null);
+  const [failed, setFailed] = useState40(false);
+  const [tab, setTab] = useState40("templates");
+  const [editing, setEditing] = useState40(null);
+  const [confirming, setConfirming] = useState40(null);
+  const [saving, setSaving] = useState40(false);
+  const [error, setError] = useState40(null);
+  const box = useRef30(null);
+  useEffect18(() => {
+    let live = true;
+    store2.load().then((got) => live && setLists({ templates: got?.templates ?? [], mine: got?.mine ?? [] })).catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [store2]);
+  const isEditing = editing !== null;
+  useEffect18(() => {
+    if (isEditing) box.current?.focus();
+  }, [isEditing]);
+  const mine = lists?.mine ?? [];
+  const pick = (text) => {
+    fill(text);
+    onClose();
+  };
+  const commit = async (next) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = await store2.save(next);
+      setLists((was) => ({ templates: was?.templates ?? [], mine: Array.isArray(saved) ? saved : next }));
+      return true;
+    } catch (e) {
+      setError(`Couldn't save${why(e)}`);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+  const save = async () => {
+    if (!editing || !editing.text.trim()) return;
+    const text = editing.text.trim();
+    const next = editing.index === null ? [text, ...mine] : mine.map((p, i) => i === editing.index ? text : p);
+    if (await commit(next)) {
+      setEditing(null);
+      setTab("mine");
+    }
+  };
+  const remove = async (index) => {
+    if (await commit(mine.filter((_, i) => i !== index))) setConfirming(null);
+  };
+  const cancel = () => {
+    setEditing(null);
+    setError(null);
+  };
+  const startNew = () => {
+    setConfirming(null);
+    setError(null);
+    setEditing({ index: null, text: "" });
+  };
+  const onBoxKey = (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      cancel();
+    }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      void save();
+    }
+  };
+  const cls = `hb-prompts${narrow ? " hb-pr-narrow" : ""}`;
+  if (editing) {
+    const canSave = Boolean(editing.text.trim()) && !saving;
+    const title = editing.index === null ? "New prompt" : "Edit prompt";
+    const cancelBtn = /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-btn", onClick: cancel, children: "Cancel" });
+    const saveBtn = /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-btn hb-pr-primary", disabled: !canSave, onClick: () => void save(), children: "Save" });
+    return /* @__PURE__ */ jsxs78("div", { className: cls, children: [
+      /* @__PURE__ */ jsxs78("div", { className: "hb-pr-addhead", children: [
+        narrow && cancelBtn,
+        /* @__PURE__ */ jsx88("span", { children: title }),
+        narrow && saveBtn
+      ] }),
+      /* @__PURE__ */ jsx88(
+        "textarea",
+        {
+          ref: box,
+          className: "hb-pr-box",
+          "aria-label": title,
+          maxLength: MAX_CHARS,
+          value: editing.text,
+          placeholder: "Paste or type a prompt. Put the parts you change in [brackets].",
+          onChange: (e) => setEditing({ ...editing, text: e.target.value }),
+          onKeyDown: onBoxKey
+        }
+      ),
+      error && /* @__PURE__ */ jsx88("div", { className: "hb-pr-error", role: "alert", children: error }),
+      !narrow && /* @__PURE__ */ jsxs78("div", { className: "hb-pr-addfoot", children: [
+        /* @__PURE__ */ jsxs78("span", { className: "hb-pr-hint", children: [
+          /* @__PURE__ */ jsx88("kbd", { children: "\u2318\u21B5" }),
+          " saves \xB7 ",
+          /* @__PURE__ */ jsx88("kbd", { children: "Esc" }),
+          " goes back"
+        ] }),
+        cancelBtn,
+        saveBtn
+      ] })
+    ] });
+  }
+  const full = mine.length >= MAX_PROMPTS;
+  return /* @__PURE__ */ jsxs78("div", { className: cls, children: [
+    /* @__PURE__ */ jsxs78("div", { className: "hb-pr-tabs", role: "tablist", children: [
+      /* @__PURE__ */ jsx88(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": tab === "templates",
+          className: "hb-pr-tab",
+          onClick: () => setTab("templates"),
+          children: "Templates"
+        }
+      ),
+      /* @__PURE__ */ jsxs78(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": tab === "mine",
+          className: "hb-pr-tab",
+          onClick: () => setTab("mine"),
+          children: [
+            "My prompts",
+            lists ? /* @__PURE__ */ jsx88("span", { className: "hb-pr-count", children: mine.length }) : null
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsx88("span", { className: "hb-pr-grow" }),
+      /* @__PURE__ */ jsx88(
+        "button",
+        {
+          type: "button",
+          className: "hb-pr-icon",
+          "aria-label": "New prompt",
+          disabled: !lists || full,
+          title: full ? `${MAX_PROMPTS} saved prompts is the most` : "New prompt",
+          onClick: startNew,
+          children: "+"
+        }
+      ),
+      narrow && /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: onClose, children: "\u2715" })
+    ] }),
+    /* @__PURE__ */ jsx88("div", { className: "hb-pr-list", role: "tabpanel", children: failed ? /* @__PURE__ */ jsx88("div", { className: "hb-pr-empty", children: "Couldn't load prompts. Close the list and try again." }) : !lists ? /* @__PURE__ */ jsx88("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : tab === "templates" ? lists.templates.map((t, i) => /* @__PURE__ */ jsxs78("div", { className: "hb-pr-row", children: [
+      /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-pick", onClick: () => pick(t.text), children: /* @__PURE__ */ jsx88("span", { className: "hb-pr-clamp", children: withBlanks(t.text) }) }),
+      t.kind && /* @__PURE__ */ jsx88("span", { className: "hb-pr-kind", children: t.kind })
+    ] }, i)) : mine.length === 0 ? /* @__PURE__ */ jsxs78("div", { className: "hb-pr-empty", children: [
+      "Nothing saved yet. Paste a prompt you like and it stays here.",
+      /* @__PURE__ */ jsx88("div", { children: /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-btn", onClick: startNew, children: "+ New prompt" }) })
+    ] }) : mine.map((text, i) => /* @__PURE__ */ jsxs78("div", { className: `hb-pr-row${confirming === i ? " hb-pr-confirming" : ""}`, children: [
+      /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-pick", onClick: () => pick(text), children: /* @__PURE__ */ jsx88("span", { className: "hb-pr-clamp", children: withBlanks(text) }) }),
+      confirming === i ? /* @__PURE__ */ jsxs78(Fragment34, { children: [
+        /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(null), children: "Keep" }),
+        /* @__PURE__ */ jsx88(
+          "button",
+          {
+            type: "button",
+            className: "hb-pr-btn hb-pr-danger",
+            disabled: saving,
+            onClick: () => void remove(i),
+            children: "Delete"
+          }
+        )
+      ] }) : /* @__PURE__ */ jsxs78(Fragment34, { children: [
+        /* @__PURE__ */ jsx88(
+          "button",
+          {
+            type: "button",
+            className: "hb-pr-icon hb-pr-rowact",
+            "aria-label": "Edit",
+            title: "Edit",
+            onClick: () => {
+              setError(null);
+              setEditing({ index: i, text });
+            },
+            children: PENCIL
+          }
+        ),
+        /* @__PURE__ */ jsx88(
+          "button",
+          {
+            type: "button",
+            className: "hb-pr-icon hb-pr-rowact",
+            "aria-label": "Delete",
+            title: "Delete",
+            onClick: () => setConfirming(i),
+            children: BIN
+          }
+        )
+      ] })
+    ] }, `${i}:${text}`)) }),
+    error && /* @__PURE__ */ jsx88("div", { className: "hb-pr-error", role: "alert", children: error }),
+    onHide && /* @__PURE__ */ jsxs78("div", { className: "hb-pr-foot", children: [
+      /* @__PURE__ */ jsx88("button", { type: "button", className: "hb-pr-link", onClick: onHide, children: "Hide \u2726 button" }),
+      /* @__PURE__ */ jsx88("span", { children: BRING_BACK })
+    ] })
+  ] });
+}
+var svg = (d) => /* @__PURE__ */ jsx88(
+  "svg",
+  {
+    width: "15",
+    height: "15",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.8",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": "true",
+    children: /* @__PURE__ */ jsx88("path", { d })
+  }
+);
+var PENCIL = svg("M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4");
+var BIN = svg("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3");
+
+// src/prompts/PromptButton.tsx
+import { jsx as jsx89, jsxs as jsxs79 } from "react/jsx-runtime";
+var GAP3 = 8;
+var WIDTH = 340;
+function useNarrow(viewport) {
+  const follow = useCallback7(
+    (fn) => (viewport?.listen ?? viewport?.subscribe)?.call(viewport, fn) ?? (() => {
+    }),
+    [viewport]
+  );
+  return useSyncExternalStore(follow, () => Boolean(viewport?.get()?.narrow));
+}
+function pin(el, x, y) {
+  el.style.left = `${x}px`;
+  el.style.bottom = `${window.innerHeight - y}px`;
+  const at2 = el.getBoundingClientRect();
+  if (!at2.width && !at2.height) return;
+  el.style.left = `${x + (x - at2.left)}px`;
+  el.style.bottom = `${window.innerHeight - y + (at2.bottom - y)}px`;
+}
+function PromptButton({ store: store2, fill, viewport, spin, onHide }) {
+  const narrow = useNarrow(viewport);
+  const [open, setOpen] = useState41(false);
+  const [spinning, setSpinning] = useState41(() => spin?.() ?? false);
+  const button = useRef31(null);
+  const panel = useRef31(null);
+  const scrim = useRef31(null);
+  const actions = { send: async () => "nowhere", fill };
+  const close = (refocus = false) => {
+    setOpen(false);
+    if (refocus) button.current?.focus();
+  };
+  useLayoutEffect13(() => {
+    if (!open || !panel.current) return;
+    const place2 = () => {
+      const el = panel.current;
+      if (!el) return;
+      if (narrow) {
+        el.style.width = el.style.maxHeight = "";
+        pin(el, 0, window.innerHeight);
+        if (scrim.current) pin(scrim.current, 0, window.innerHeight);
+        return;
+      }
+      const b = button.current.getBoundingClientRect();
+      const width = Math.min(WIDTH, window.innerWidth - 2 * GAP3);
+      el.style.width = `${width}px`;
+      el.style.maxHeight = `${Math.max(160, Math.min(320, b.top - 2 * GAP3))}px`;
+      pin(el, Math.max(GAP3, Math.min(b.right - width, window.innerWidth - width - GAP3)), b.top - GAP3);
+    };
+    place2();
+    panel.current.focus({ preventScroll: true });
+    window.addEventListener("resize", place2);
+    return () => window.removeEventListener("resize", place2);
+  }, [open, narrow]);
+  useEffect19(() => {
+    if (!open) return;
+    const outside = (e) => {
+      const t = e.target;
+      if (!panel.current?.contains(t) && !button.current?.contains(t)) close();
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [open]);
+  return /* @__PURE__ */ jsxs79("span", { className: "hb-prompts-anchor", children: [
+    /* @__PURE__ */ jsx89(
+      "button",
+      {
+        ref: button,
+        type: "button",
+        className: `hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`,
+        "aria-label": "Prompt ideas",
+        title: "Prompt ideas",
+        "aria-haspopup": "dialog",
+        "aria-expanded": open,
+        onClick: () => setOpen((was) => !was),
+        children: /* @__PURE__ */ jsx89("span", { className: spinning ? "hb-pr-spin" : void 0, onAnimationEnd: () => setSpinning(false), children: "\u2726" })
+      }
+    ),
+    open && narrow && /* @__PURE__ */ jsx89("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
+    open && /* @__PURE__ */ jsx89(
+      "div",
+      {
+        ref: panel,
+        className: `hb-pr-panel${narrow ? " hb-pr-sheet" : ""}`,
+        role: "dialog",
+        "aria-label": "Prompt ideas",
+        tabIndex: -1,
+        onKeyDown: (e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            close(true);
+          }
+        },
+        children: /* @__PURE__ */ jsx89(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx89(
+          PromptList,
+          {
+            store: store2,
+            narrow,
+            onClose: () => close(),
+            onHide: onHide && (() => {
+              close();
+              onHide();
+            })
+          }
+        ) })
+      }
+    )
+  ] });
+}
+
+// src/prompts/register.tsx
+import { jsx as jsx90, jsxs as jsxs80 } from "react/jsx-runtime";
+var PROMPTS_AREA = "composer.actions";
+var HIDDEN_KEY = "promptButtonHidden";
+var SPIN_SEEN_KEY = "promptButtonSpinSeen";
+function registerPrompts(ctx, { fill, viewport, ToggleRow: ToggleRow2 }) {
+  const canHide = typeof ctx.registerSettingsPage === "function";
+  const read = (key) => {
+    try {
+      return ctx.storage?.get(key, false) === true;
+    } catch {
+      return false;
+    }
+  };
+  const write = (key, value) => {
+    try {
+      ctx.storage?.set(key, value);
+    } catch {
+    }
+  };
+  const store2 = {
+    load: () => ctx.rest("/prompts"),
+    save: async (mine) => (await ctx.rest("/prompts/mine", { method: "PUT", body: { mine } })).mine
+  };
+  let spinNext = !read(SPIN_SEEN_KEY);
+  const takeSpin = () => {
+    if (!spinNext) return false;
+    spinNext = false;
+    write(SPIN_SEEN_KEY, true);
+    return true;
+  };
+  let off = null;
+  const show = () => {
+    if (off) return;
+    off = ctx.register({
+      id: "hermes-genui-prompts",
+      area: PROMPTS_AREA,
+      title: "Prompt ideas",
+      render: () => /* @__PURE__ */ jsx90(
+        PromptButton,
+        {
+          store: store2,
+          fill,
+          viewport,
+          spin: takeSpin,
+          onHide: canHide ? () => setShown(false) : void 0
+        }
+      )
+    });
+  };
+  const setShown = (on) => {
+    write(HIDDEN_KEY, !on);
+    if (on) {
+      spinNext = true;
+      show();
+    } else {
+      off?.();
+      off = null;
+    }
+  };
+  if (!(canHide && read(HIDDEN_KEY))) show();
+  ctx.registerSettingsPage?.({
+    id: "settings",
+    title: "Hermes GenUI",
+    icon: "sparkle",
+    render: () => /* @__PURE__ */ jsx90(PromptSettings, { shown: () => off !== null, setShown, ToggleRow: ToggleRow2 })
+  });
+}
+var LABEL2 = "Show \u2726 prompt button";
+var ABOUT = "The \u2726 in the message box: prompt templates and the prompts you saved. This device only.";
+function PromptSettings({ shown, setShown, ToggleRow: ToggleRow2 }) {
+  const [on, setOn] = useState42(shown);
+  const change = (next) => {
+    setShown(next);
+    setOn(next);
+  };
+  if (ToggleRow2) return /* @__PURE__ */ jsx90(ToggleRow2, { checked: on, label: LABEL2, description: ABOUT, onChange: change });
+  return /* @__PURE__ */ jsxs80("label", { className: "hb-prompts-setting", children: [
+    /* @__PURE__ */ jsx90("input", { type: "checkbox", checked: on, onChange: (e) => change(e.target.checked) }),
+    /* @__PURE__ */ jsxs80("span", { children: [
+      LABEL2,
+      /* @__PURE__ */ jsx90("small", { children: ABOUT })
+    ] })
+  ] });
+}
+
 // src/styles/tokens.css
 var tokens_default = `/* Hermes GenUI: every class starts with hb- so nothing leaks into the app.
    Colours come from Hermes's own theme variables, so blocks follow the active theme (built in or installed) and light
@@ -15892,6 +16330,116 @@ var info_default = `/* Details (core/info): the \u24D8 mark an item or a block w
 // src/live/dashboard.css
 var dashboard_default = "/* The Today page: an assembled dashboard. Only its header is the page's own; everything under it is catalog blocks. */\n.hb-dash { box-sizing: border-box; height: 100%; overflow-y: auto; padding: 28px clamp(16px, 4vw, 40px) 48px;\n  background: var(--hb-surface); color: var(--hb-ink); }\n/* The page takes the whole window: no chat-column cap on it or the board inside it. */\n.hb-blocks.hb-dash, .hb-dash > .hb-blocks { max-width: none; }\n.hb-dash-head { margin-bottom: 18px; }\n.hb-dash-date { font-size: 13px; font-weight: 600; color: var(--hb-muted); }\n.hb-dash-head h1 { margin: 6px 0 0; font-size: clamp(28px, 4vw, 36px); line-height: 1.12; font-weight: 700;\n  letter-spacing: -0.025em; }\n.hb-dash-sub { color: var(--hb-muted); }\n/* On the Today page, a row of numbers spans the page's width; in chat it keeps its compact 200px cards. */\n.hb-dash .hb-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }\n/* A lone number (one stock's price) stays a card, not a banner. */\n.hb-dash .hb-kpis:has(> :only-child) { grid-template-columns: minmax(150px, 320px); }\n/* A designed page's snapshot line under the header: label \xB7 updated 09:12 \xB7 (why it failed) \xB7 \u21BB Refresh. */\n.hb-refresh { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: -6px 0 16px; font-size: 13px;\n  color: var(--hb-muted); }\n.hb-refresh-label { font-weight: 700; color: var(--hb-ink-2); }\n.hb-refresh-error { color: var(--hb-warn, #b7791f); }\n.hb-refresh-button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 28px;\n  padding: 0 12px; border-radius: 99px; border: 1px solid var(--hb-line); color: var(--hb-ink); font-weight: 600; }\n.hb-refresh-button:disabled { cursor: default; opacity: .6; }\n.hb-refresh-button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n";
 
+// src/prompts/prompts.css
+var prompts_default = `/* The \u2726 button in the message box and its list (prompts/). It sits outside any board, so it sets its own colours from
+   Hermes's theme variables, with the same fallbacks the blocks use. */
+.hb-prompts-anchor {
+  --hb-pr-ink: var(--ui-text-primary, var(--foreground, #1f2328));
+  --hb-pr-muted: var(--ui-text-tertiary, color-mix(in srgb, var(--hb-pr-ink) 55%, transparent));
+  --hb-pr-line: var(--ui-stroke-tertiary, color-mix(in srgb, var(--hb-pr-ink) 12%, transparent));
+  --hb-pr-hover: var(--ui-bg-quaternary, color-mix(in srgb, var(--hb-pr-ink) 7%, transparent));
+  --hb-pr-bg: var(--ui-bg-elevated, var(--popover, var(--background, Canvas)));
+  --hb-pr-accent: var(--ui-accent, var(--theme-primary, #2f6fed));
+  --hb-pr-danger: var(--ui-danger, var(--dt-destructive, #b42318));
+  display: inline-flex;
+  color: var(--hb-pr-ink);
+  font-family: var(--dt-font-sans, inherit);
+}
+.hb-prompts-anchor button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0; }
+.hb-prompts-anchor button:disabled { opacity: 0.4; cursor: default; }
+.hb-prompts-anchor button:focus-visible,
+.hb-pr-box:focus-visible { outline: 2px solid var(--hb-pr-accent); outline-offset: 1px; }
+
+/* The button: as quiet as the composer's other icons until hovered or open. */
+.hb-prompts-anchor .hb-pr-spark {
+  width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center;
+  color: var(--hb-pr-muted); font-size: 16px; line-height: 1;
+}
+.hb-prompts-anchor .hb-pr-spark:hover { background: var(--hb-pr-hover); color: var(--hb-pr-ink); }
+.hb-prompts-anchor .hb-pr-spark.hb-pr-on { background: var(--hb-pr-hover); color: var(--hb-pr-accent); }
+.hb-prompts-anchor .hb-pr-spark.hb-pr-narrow { width: 40px; height: 40px; }
+.hb-pr-spark > span { display: inline-block; }
+@keyframes hb-pr-turn {
+  from { transform: rotate(0) scale(0.55); color: var(--hb-pr-accent); }
+  70% { color: var(--hb-pr-accent); }
+  to { transform: rotate(360deg) scale(1); }
+}
+.hb-pr-spark > .hb-pr-spin { animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1; }
+@media (prefers-reduced-motion: reduce) { .hb-pr-spark > .hb-pr-spin { animation: none; } }
+
+/* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone. */
+.hb-pr-panel {
+  position: fixed; z-index: 60; display: flex; flex-direction: column; overflow: hidden; outline: none;
+  background: var(--hb-pr-bg); border: 1px solid var(--hb-pr-line); border-radius: 12px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.12); text-align: left;
+}
+.hb-pr-panel.hb-pr-sheet {
+  width: 100vw; max-height: 72vh; border-radius: 18px 18px 0 0; border-width: 1px 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.45); }
+.hb-prompts { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 13px; line-height: 1.4; }
+
+.hb-pr-tabs { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 8px;
+  border-bottom: 1px solid var(--hb-pr-line); }
+.hb-prompts-anchor .hb-pr-tab { padding: 5px 10px; border-radius: 7px; color: var(--hb-pr-muted); }
+.hb-prompts-anchor .hb-pr-tab[aria-selected="true"] { background: var(--hb-pr-hover); color: var(--hb-pr-ink); }
+.hb-pr-count { margin-left: 5px; color: var(--hb-pr-muted); }
+.hb-pr-grow { flex: 1; }
+.hb-prompts-anchor .hb-pr-icon {
+  width: 26px; height: 26px; border-radius: 7px; display: inline-grid; place-items: center; flex: none;
+  color: var(--hb-pr-muted); font-size: 16px; line-height: 1;
+}
+.hb-prompts-anchor .hb-pr-icon:hover:not(:disabled) { background: var(--hb-pr-hover); color: var(--hb-pr-ink); }
+
+.hb-pr-list { overflow-y: auto; padding: 6px; min-height: 0; flex: 1; }
+.hb-pr-row { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
+.hb-pr-row:hover, .hb-pr-row:focus-within { background: var(--hb-pr-hover); }
+.hb-prompts-anchor .hb-pr-pick { flex: 1; min-width: 0; text-align: left; padding: 7px 8px; border-radius: 8px; }
+.hb-pr-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hb-pr-blank { color: var(--hb-pr-accent); }
+.hb-pr-kind { flex: none; margin: 0 6px; padding: 1px 7px; border: 1px solid var(--hb-pr-line); border-radius: 999px;
+  font-size: 10.5px; color: var(--hb-pr-muted); }
+/* On a wide window a saved prompt's pencil and bin show on hover or keyboard focus; on a phone always. */
+.hb-prompts:not(.hb-pr-narrow) .hb-pr-rowact { opacity: 0; }
+.hb-prompts:not(.hb-pr-narrow) .hb-pr-row:hover .hb-pr-rowact,
+.hb-prompts:not(.hb-pr-narrow) .hb-pr-row:focus-within .hb-pr-rowact { opacity: 1; }
+.hb-pr-confirming .hb-pr-pick { opacity: 0.6; }
+
+.hb-pr-empty { padding: 18px 14px 14px; text-align: center; color: var(--hb-pr-muted); }
+.hb-pr-empty .hb-pr-btn { margin-top: 10px; }
+.hb-prompts-anchor .hb-pr-btn { padding: 4px 11px; border-radius: 7px; border: 1px solid var(--hb-pr-line); flex: none; }
+.hb-prompts-anchor .hb-pr-btn:hover:not(:disabled) { background: var(--hb-pr-hover); }
+.hb-prompts-anchor .hb-pr-primary { background: var(--hb-pr-accent); border-color: var(--hb-pr-accent);
+  color: var(--dt-midground-foreground, #fff); font-weight: 600; }
+.hb-prompts-anchor .hb-pr-primary:hover:not(:disabled) { background: var(--hb-pr-accent); }
+.hb-prompts-anchor .hb-pr-danger { border-color: var(--hb-pr-danger); color: var(--hb-pr-danger); margin-right: 4px; }
+
+.hb-pr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px;
+  border-top: 1px solid var(--hb-pr-line); font-size: 12px; color: var(--hb-pr-muted); }
+.hb-prompts-anchor .hb-pr-link { padding: 2px 0; color: var(--hb-pr-ink); text-decoration: underline; }
+.hb-pr-error { padding: 4px 12px; font-size: 12px; color: var(--hb-pr-danger); }
+
+.hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 4px;
+  font-weight: 600; }
+.hb-pr-box { margin: 6px 12px; height: 120px; resize: none; padding: 8px 10px; border-radius: 8px; font: inherit;
+  color: var(--hb-pr-ink); background: var(--background, Canvas); border: 1px solid var(--hb-pr-line); }
+.hb-pr-addfoot { display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px; }
+.hb-pr-hint { flex: 1; font-size: 11.5px; color: var(--hb-pr-muted); }
+.hb-pr-hint kbd { font: 11px ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid var(--hb-pr-line);
+  border-radius: 4px; }
+
+/* A phone: bigger targets, and 16px in the box so the browser does not zoom in. */
+.hb-pr-narrow .hb-pr-tab, .hb-pr-narrow .hb-pr-pick { padding: 10px 12px; font-size: 14px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-icon { width: 38px; height: 38px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { padding: 8px 14px; }
+.hb-pr-narrow .hb-pr-box { height: 104px; font-size: 16px; }
+
+/* Settings \u2192 Plugins, on an app without its own switch row. */
+.hb-prompts-setting { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; cursor: pointer; }
+.hb-prompts-setting small { display: block; margin-top: 2px; opacity: 0.7; }
+`;
+
 // src/styles/index.ts
 var STYLE_PARTS = [
   tokens_default,
@@ -15935,12 +16483,13 @@ var STYLE_PARTS = [
   person_default,
   quote_default,
   info_default,
-  dashboard_default
+  dashboard_default,
+  prompts_default
 ];
 var styles_default = STYLE_PARTS.join("\n");
 
 // src/plugin.tsx
-import { jsx as jsx88 } from "react/jsx-runtime";
+import { jsx as jsx91 } from "react/jsx-runtime";
 var ID4 = "hermes-genui";
 var STYLE_ID = "hermes-genui-css";
 function injectStyles() {
@@ -15977,17 +16526,22 @@ var plugin_default = {
       area: TRANSCRIPT_DIRECTIVE_AREA,
       data: {
         name: "blocks",
-        render: ({ attrs, sessionId, streaming }) => /* @__PURE__ */ jsx88(
+        render: ({ attrs, sessionId, streaming }) => /* @__PURE__ */ jsx91(
           SpokenActions,
           {
             value: { send: sendIn(sessionId), fill: fillIn(sessionId), rest, blockId: attrs?.id, sessionScope: sessionId },
-            children: /* @__PURE__ */ jsx88(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load })
+            children: /* @__PURE__ */ jsx91(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load })
           }
         )
       }
     });
     const open = (text) => openAndFill(text, host ?? {});
     registerLive(ctx, open);
+    registerPrompts(ctx, {
+      fill: (text) => fillIn(host?.state?.focusedSessionId?.get() ?? void 0)(text),
+      viewport: host?.state?.viewport,
+      ToggleRow: sdk.ToggleRow
+    });
   }
 };
 export {

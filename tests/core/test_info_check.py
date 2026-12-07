@@ -398,6 +398,40 @@ def test_a_box_plot_without_x_names_its_groups_like_the_drawing():
     assert point_problems(chart, "North", "Group 2") == []
 
 
+def pie(values: list, kind: str = "pie") -> dict:
+    return {"type": "chart", "kind": kind, "x": [f"s{i}" for i in range(1, len(values) + 1)],
+            "series": [{"name": "Share", "data": values}]}
+
+
+@pytest.mark.parametrize("kind", ["pie", "donut"])
+def test_a_pie_of_8_slices_names_each_and_has_no_other(kind):
+    eight = pie([8, 7, 6, 5, 4, 3, 2, 1], kind)
+    assert point_problems(eight, *[f"s{i}" for i in range(1, 9)]) == []
+    assert point_problems(eight, "Other") == [no_label("Other")]
+
+
+@pytest.mark.parametrize("kind", ["pie", "donut"])
+def test_a_pie_past_8_slices_names_the_7_biggest_and_other_like_the_drawing(kind):
+    # chartData.ts pieSlices: the 7 biggest stay, in their order, and the rest become one "Other" slice.
+    nine = pie([1, 9, 8, 7, 6, 5, 4, 3, 2], kind)  # s1 (1) and s9 (2) are the smallest
+    assert point_problems(nine, "s2", "s3", "s4", "s5", "s6", "s7", "s8", "Other") == []
+    assert point_problems(nine, "s1") == [no_label("s1")]
+    assert point_problems(nine, "s9") == [no_label("s9")]
+    assert info_mod._x_labels(nine) == ["s2", "s3", "s4", "s5", "s6", "s7", "s8", "Other"]
+
+
+def test_a_pie_drops_gaps_and_slices_that_are_not_positive_before_counting():
+    # 9 written, but a gap, a zero, a negative, a word and true are no slices: 4 stay and none merge.
+    chart = pie([5, None, 0, -3, "4", True, 3, 2, 1])
+    assert info_mod._x_labels(chart) == ["s1", "s7", "s8", "s9"]
+    assert point_problems(chart, "s2") == [no_label("s2")]
+    assert point_problems(chart, "Other") == [no_label("Other")]
+    ties = pie([1] * 9)  # equal shares keep the first 7 written, as JS's stable sort does
+    assert info_mod._x_labels(ties) == ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "Other"]
+    short = {**pie([3, 2, 1]), "x": ["a", "b"]}  # a value past the last x label has no slice
+    assert info_mod._x_labels(short) == ["a", "b"]
+
+
 # Blocks without items keep any field named "info" as their own data: only the blocks that have items are walked.
 TRIP = {"type": "widget", "version": 1, "id": "trip", "title": "Trip", "data": {"nightly": 200},
         "state": {"nights": {"type": "number", "label": "Nights", "initial": 4, "min": 1, "max": 10, "step": 1}},

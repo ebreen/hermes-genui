@@ -188,6 +188,30 @@ describe("chart point_info", () => {
     expect((r.blocks[0] as any).pointInfo).toEqual({ [key]: [HI] });
   });
 
+  // The same slices core/info.py names (test_info_check.py, the pie tests): past 8, the 7 biggest and "Other".
+  const pie = (data: (number | null)[]) => ({ type: "chart", kind: "pie", x: data.map((_, i) => `s${i + 1}`),
+    series: [{ name: "Share", data }] });
+
+  it("a pie of 8 slices keys details by each and has no Other", () => {
+    const eight = pie([8, 7, 6, 5, 4, 3, 2, 1]);
+    const all = Object.fromEntries(eight.x.map((label) => [label, [HI]]));
+    const r = one({ ...eight, point_info: { ...all, Other: [HI] } });
+    expect(Object.keys((r.blocks[0] as any).pointInfo)).toEqual(eight.x);
+    expect(r.dropped).toEqual([{ path: "0.point_info.Other", why: "no such x label: Other" }]);
+  });
+
+  it("a pie of 9 slices keys details by the 7 biggest and Other; a merged slice's are dropped", () => {
+    const nine = pie([1, 9, 8, 7, 6, 5, 4, 3, 2]);  // s1 (1) and s9 (2) merge into Other
+    const r = one({ ...nine, point_info: { s2: [HI], Other: [HI], s1: [HI], s9: [HI] } });
+    expect((r.blocks[0] as any).spec.x).toEqual(["s2", "s3", "s4", "s5", "s6", "s7", "s8", "Other"]);
+    expect((r.blocks[0] as any).pointInfo).toEqual({ s2: [HI], Other: [HI] });
+    expect(r.dropped.map((d) => d.path)).toEqual(["0.point_info.s1", "0.point_info.s9"]);
+    // A gap, a zero and a negative are no slices: 9 written, 6 drawn, none merge.
+    const gaps = one({ ...pie([5, null, 0, -3, 4, 3, 2, 1, 6]), point_info: { s2: [HI] } });
+    expect((gaps.blocks[0] as any).spec.x).toEqual(["s1", "s5", "s6", "s7", "s8", "s9"]);
+    expect(gaps.dropped.map((d) => d.path)).toEqual(["0.point_info.s2"]);
+  });
+
   it("keeps details for 12 labels, a tile for each sector of a treemap, and notes the 13th", () => {
     const x = Array.from({ length: 13 }, (_, i) => `S${i + 1}`);
     const tree = { type: "chart", kind: "treemap", x, series: [{ name: "Weight", data: x.map((_, i) => 13 - i) }] };

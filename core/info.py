@@ -34,6 +34,7 @@ MAX_POINT_INFO = 12       # x labels of one chart that carry details: every tile
 INFO_TITLE_MAX = 60
 SCATTER_POINTS = 200      # points of a scatter series the drawing reads (web/src/blocks/chart/read.ts)
 MAX_BOX_GROUPS = 8        # groups a box plot draws (web/src/blocks/chart/chartData.ts maxSeries)
+MAX_PIE_SLICES = 8        # slices a pie draws before the smallest merge into "Other" (chartData.ts MAX_SLICES)
 BUBBLE_LABEL_MAX = 40     # a bubble's label as drawn (web/src/blocks/chart/read.ts readNames)
 POINT_LABEL_MAX = 40      # a scatter or waterfall point label as drawn (read.ts readScatterPoint, readWaterfallPoint)
 # The text the web's Number() reads as a number: a decimal (with an exponent), or a 0x / 0o / 0b whole number.
@@ -192,11 +193,14 @@ def _x_labels(chart: dict) -> list:
     range without x: each point's label (or x), else "Point N";  box: x, else the series' name, else "Group N"
     bubble: each bubble's label, else its x when the x labels are words, else "Point N"
       {"kind": "bubble", "x": [1, 5], "labels": ["Alpha"]} → ["Alpha", "Point 2"]
+    pie, donut: the slices drawn (_pie_names): past 8, the 7 biggest and "Other"
     gauge: none (it has no points to tap)
     """
     kind = chart_kind(chart.get("kind"))
     if kind == "gauge":
         return []
+    if kind in ("pie", "donut"):
+        return _pie_names(chart)
     if kind == "scatter":
         return [label for p in _points(chart)[:SCATTER_POINTS] if isinstance(p, dict) and _is_number(p.get("x"))
                 and (label := _point_label(p.get("label")))]
@@ -215,6 +219,24 @@ def _x_labels(chart: dict) -> list:
     names = [(p.get("label") if p.get("label") is not None else p.get("x")) if isinstance(p, dict) else None
              for p in _points(chart)]
     return [f"Point {i}" if name is None else name for i, name in enumerate(names, start=1)]
+
+
+def _pie_names(chart: dict) -> list:
+    """A pie's slice names, as the drawing gives them (web/src/blocks/chart/chartData.ts pieSlices, on the first series
+    holding a `data` list): only an x label whose value is a positive number has a slice, and past 8 slices the 7
+    biggest stay, in their order (equal ones in the order written), and the rest become one "Other" at the end.
+
+    {"x": ["Rent", "Food", "Fun"], "series": [{"data": [30, 12, 0]}]} → ["Rent", "Food"]
+    10 slices of 10, 9, 8 … 1 → the x labels of 10 … 4, then "Other"
+    """
+    x = chart.get("x") if isinstance(chart.get("x"), list) else []
+    series = chart.get("series") if isinstance(chart.get("series"), list) else []
+    data = next((s["data"] for s in series if isinstance(s, dict) and isinstance(s.get("data"), list)), [])
+    slices = [(x[i], v) for i, v in enumerate(data) if _is_number(v) and v > 0 and i < len(x)]
+    if len(slices) <= MAX_PIE_SLICES:
+        return [label for label, _ in slices]
+    kept = set(sorted(range(len(slices)), key=lambda k: -slices[k][1])[:MAX_PIE_SLICES - 1])
+    return [label for k, (label, _) in enumerate(slices) if k in kept] + ["Other"]
 
 
 def _points(chart: dict) -> list:

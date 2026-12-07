@@ -253,6 +253,33 @@ describe("a structured table row with details", () => {
     expect(container.querySelector("tr.hb-info-peek-row td")!.getAttribute("colspan")).toBe("3");
   });
 
+  it("open details stay with their row when a live update reorders the rows", () => {
+    const a = { shop: "A", info: [text("A info")] };
+    const b = { shop: "B" };
+    const c = { shop: "C", info: [text("C info")] };
+    const redraw = (view: ReturnType<typeof draw>, next: object[]) => view.rerender(
+      <BlockActions.Provider value={{ send, fill }}><Blocks blocks={readBlocks(table(next))} /></BlockActions.Provider>,
+    );
+    const openA = () => screen.getByRole("region", { name: "Details: A" }).textContent;
+    // A moves to the end, and C (with details of its own) takes A's old place.
+    let view = draw(table([a, b, c]));
+    fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
+    redraw(view, [c, b, a]);
+    expect(regions()).toHaveLength(1);
+    expect(openA()).toContain("A info");
+    // A moves up a place.
+    redraw(view, [c, a, b]);
+    expect(regions()).toHaveLength(1);
+    expect(openA()).toContain("A info");
+    cleanup();
+    // A moves down, and B (no details) takes its place: A's details stay open.
+    view = draw(table([a, b, c]));
+    fireEvent.click(screen.getByRole("button", { name: "Details: A" }));
+    redraw(view, [b, a, c]);
+    expect(regions()).toHaveLength(1);
+    expect(openA()).toContain("A info");
+  });
+
   it("keeps its mark node when its details open", () => {
     draw(table(rows));
     const mark = marks()[0];

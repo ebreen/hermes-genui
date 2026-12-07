@@ -5,12 +5,17 @@
 // Placing it: it is drawn hidden first, measured, and placed by placePanel (place.ts) before the board paints, so it
 // never flashes in the wrong place. With no room beside, below or above the ⓘ, the details open inline instead (the
 // peek). It is placed again after every draw of the board (a live update may move its ⓘ, a resize may narrow the
-// board), and draws its item's current details (useInfo keeps the board's open details up to date).
+// board), when something inside the board scrolls (an Up next row or a table slides its ⓘ along), and when the
+// window is resized (a shorter window may leave it hanging below the foot). A scroll of the page or the chat moves
+// the board and the panel together, so it is left alone. It draws its item's current details (useInfo keeps the
+// board's open details up to date).
 //   900px board, Kempty's ⓘ at x 40 → a 340px panel right of the ⓘ;  the same board 200px tall → the inline peek
 // A non-modal dialog named by its title: focus moves to the title when it opens and back to the ⓘ when it closes.
 // It holds an overlay layer (core/overlays.ts) while it is up, so Esc closes it only when nothing sits over it (a
 // photo opened large from it closes first). A press anywhere outside the panel and its ⓘ closes it.
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useContext, useEffect, useId, useLayoutEffect, useReducer, useRef, useState, type CSSProperties,
+} from "react";
 import { BlockSlot } from "../blockState";
 import { isTopLayer, popLayer, pushLayer } from "../overlays";
 import { BoardWidth, InfoBoardContext, type OpenInfo } from "./InfoBoard";
@@ -77,6 +82,23 @@ function InfoPanel({ open, onClose, onNoRoom }: {
     const next = { ...spot, notch: clamp(notch, NOTCH_INSET, (sideways ? p.height : p.width) - NOTCH_INSET) };
     setAt((cur) => (cur && samePlace(cur, next) ? cur : next));
   });
+
+  // A scroll inside the board, or a window resize, moves the ⓘ or the window without a draw: draw again, so the
+  // effect above places the panel afresh. Scroll events do not bubble, so the window listens in the capture phase.
+  //   the Up next row slides the card 40px left → the panel follows;  the chat scrolls → nothing (both move as one)
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const board = root.current?.parentElement;
+      if (board && e.target instanceof Node && board.contains(e.target)) again();
+    };
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", again);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", again);
+    };
+  }, []);
 
   // Focus moves in once the panel shows (a hidden element takes no focus) …
   const shown = at !== null;

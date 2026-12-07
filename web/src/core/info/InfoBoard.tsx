@@ -7,9 +7,13 @@
 //   a narrow board: the same tap → mode "peek"; the board widens past 560px → mode "panel" (placed afresh)
 //   Kempty open, tap Sahastradhara's ⓘ → open = Sahastradhara (Kempty closes)
 //   a live update changes Kempty's details (or draws its ⓘ afresh) → open follows them (useInfo calls update)
+//   a live update reorders the rows → open stays with Kempty's ⓘ, not with whatever now holds its old place
 //   a live update takes Kempty off the board (its ⓘ leaves the page), or its details away → open = null
+//   a tab switched with the arrow keys takes Kempty's ⓘ away (only the tabs redraw) → Kempty's item asks for a
+//   recheck as it leaves → open = null
 import {
-  createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject,
+  createContext, useCallback, useContext, useLayoutEffect, useMemo, useReducer, useState, type ReactNode,
+  type RefObject,
 } from "react";
 import type { Block } from "../../registry";
 
@@ -28,10 +32,14 @@ export type InfoBoardValue = {
   toggle(o: Omit<OpenInfo, "mode">): void;
   close(): void;
   /** Brings the open details up to date with their item (new details, title, time, ⓘ, or id) when they are the
-   *  ones open (the same id, or the same ⓘ); nothing changes when they already match. */
+   *  ones open (see isOpenFor); nothing changes when they already match. */
   update(o: Omit<OpenInfo, "mode">): void;
   /** Shows the open details inline when they are the ones open (a panel that found no room falls back to this). */
   showPeek(id: string): void;
+  /** Checks again, after this draw, that the open details' ⓘ is still on the page (closing them when it is not). An
+   *  item with details asks for it as it leaves: when only a part of the board redraws (a tab switch), the board's
+   *  own check would not run. */
+  recheck(): void;
 };
 
 /** The board an item sits on, or null for a block drawn outside one (a bare component in a test). */
@@ -42,7 +50,7 @@ export const InfoBoardContext = createContext<InfoBoardValue | null>(null);
 export const BoardWidth = createContext(0);
 
 const NO_BOARD: InfoBoardValue = {
-  wide: false, open: null, toggle: () => {}, close: () => {}, update: () => {}, showPeek: () => {},
+  wide: false, open: null, toggle: () => {}, close: () => {}, update: () => {}, showPeek: () => {}, recheck: () => {},
 };
 
 /** The board's details state; outside a board, a board where nothing ever opens. */
@@ -61,8 +69,7 @@ export function InfoBoard({ boardRef, children }: { boardRef: RefObject<HTMLElem
   }, [wide]);
   const close = useCallback(() => setOpen(null), []);
   const update = useCallback((o: Omit<OpenInfo, "mode">) => {
-    setOpen((cur) => (cur && (cur.id === o.id || cur.anchor === o.anchor) && !sameItem(cur, o)
-      ? { ...o, mode: cur.mode } : cur));
+    setOpen((cur) => (cur && isOpenFor(cur, o.id, o.anchor) && !sameItem(cur, o) ? { ...o, mode: cur.mode } : cur));
   }, []);
   const showPeek = useCallback((id: string) => {
     setOpen((cur) => (cur && cur.id === id && cur.mode !== "peek" ? { ...cur, mode: "peek" } : cur));
@@ -74,17 +81,29 @@ export function InfoBoard({ boardRef, children }: { boardRef: RefObject<HTMLElem
     setOpen((cur) => (cur && cur.mode !== mode ? { ...cur, mode } : cur));
   }, [wide]);
   // Open details keep the ⓘ they were opened from. When an update takes that ⓘ off the page (its item was replaced
-  // or removed), they close rather than show what is no longer on the board. Checked after every draw of the board.
+  // or removed), they close rather than show what is no longer on the board. Checked after every draw of the board,
+  // and after a recheck: that draws the board again, which skips its unchanged children but runs this check (after
+  // the children's own effects, so a redrawn ⓘ has handed itself over first).
+  const [, recheck] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
     setOpen((cur) => (cur && !cur.anchor.isConnected ? null : cur));
   });
-  const value = useMemo(() => ({ wide, open, toggle, close, update, showPeek }),
+  const value = useMemo(() => ({ wide, open, toggle, close, update, showPeek, recheck }),
     [wide, open, toggle, close, update, showPeek]);
   return (
     <InfoBoardContext.Provider value={value}>
       <BoardWidth.Provider value={width}>{children}</BoardWidth.Provider>
     </InfoBoardContext.Provider>
   );
+}
+
+/** Whether the open details are the item's with this id and ⓘ (`anchor`, null when it draws none). The ⓘ decides
+ *  while it is still on the page; the id counts only once that ⓘ is gone (the item drew it afresh). An id is an index
+ *  path, so after rows are reordered another row may hold the open one's id, while the ⓘ moved with its own row.
+ *    open A's ⓘ as "table:0#rows.0", rows reordered [A, B] → [B, A]: B at rows.0 (another ⓘ, or none) → false;
+ *    A at rows.1 (the same ⓘ) → true;  A's ⓘ drawn afresh at rows.0 (the old one gone) → true */
+export function isOpenFor(open: OpenInfo, id: string, anchor: HTMLElement | null): boolean {
+  return open.anchor === anchor || (open.id === id && !open.anchor.isConnected);
 }
 
 /** Whether open details already show what their item says now. Details compare by content, so an item that

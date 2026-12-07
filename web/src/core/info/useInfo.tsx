@@ -10,7 +10,7 @@ import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Block } from "../../registry";
 import { BlockSlot } from "../blockState";
 import { DrawBlocks, InInfo } from "./context";
-import { InfoBoardContext } from "./InfoBoard";
+import { InfoBoardContext, isOpenFor } from "./InfoBoard";
 import { InfoMark } from "./InfoMark";
 import { InfoPeek } from "./InfoPeek";
 
@@ -36,13 +36,20 @@ export function useInfo({ info, title, meta, id }: { info?: Block[]; title: stri
   const key = `${slot ?? ""}#${id}`;
   // While its details are open, the item keeps them current after every draw: a live update that changes its
   // details, title or time, draws its ⓘ afresh, or renames the item (its ⓘ stays, its id changes) reaches the open
-  // panel at once (the board skips what is unchanged). Details that went away close.
+  // panel at once (the board skips what is unchanged). Details that went away close. The ⓘ says which item is open
+  // (isOpenFor): rows reordered by an update keep their details, never handing them to what took their place.
   useLayoutEffect(() => {
     const anchor = markRef.current;
-    if (inInfo || !board || !draw || !board.open || (board.open.id !== key && board.open.anchor !== anchor)) return;
+    if (inInfo || !board || !draw || !board.open || !isOpenFor(board.open, key, anchor)) return;
     if (!info?.length || !anchor) board.close();
     else board.update({ id: key, info, title, ...(meta ? { meta } : {}), anchor });
   });
+  // Leaving the page, the item asks the board to check its open details again: when only a part of the board redraws
+  // (a tab switched with the arrow keys), the board's own check would not run, and its panel would stay tied to an ⓘ
+  // that is gone. Never a close from here: an item whose ⓘ is drawn afresh leaves before the new one hands itself over.
+  const recheck = useRef(board?.recheck);
+  recheck.current = board?.recheck;
+  useLayoutEffect(() => () => recheck.current?.(), []);
   if (!info?.length || inInfo || !board || !draw) return NOTHING;
 
   const isOpen = board.open?.id === key;

@@ -179,6 +179,50 @@ describe("on a wide board", () => {
     expect(screen.getByRole("dialog").dataset.side).toBe("left");
   });
 
+  it("follows its ⓘ when a strip inside the board scrolls, but not on a scroll outside the board", () => {
+    const { container } = draw([{ type: "upnext", items: [
+      { date: "2026-12-10", title: "Flight", info: [text("Seat 4A")] },
+      { date: "2026-12-12", title: "Dentist" },
+    ] }]);
+    fireEvent.click(theMark());
+    expect(screen.getByRole("dialog").style.top).toBe(`${111 - 24}px`);
+    mark = { left: 40, top: 300 };
+    fireEvent.scroll(container.querySelector(".hb-up-row")!);
+    expect(screen.getByRole("dialog").style.top).toBe(`${311 - 24}px`);
+    // A page or chat scroll moves the board and the panel together: nothing to place again.
+    mark = { left: 40, top: 500 };
+    fireEvent.scroll(document);
+    expect(screen.getByRole("dialog").style.top).toBe(`${311 - 24}px`);
+  });
+
+  it("is placed again when the window's height changes, so it stays inside the window", () => {
+    const tall = window.innerHeight;
+    try {
+      mark = { left: 40, top: 300 };
+      draw([noted("Hello", [text("x")])]);
+      fireEvent.click(theMark());
+      expect(screen.getByRole("dialog").style.top).toBe(`${311 - 24}px`);
+      window.innerHeight = 500;
+      act(() => { window.dispatchEvent(new Event("resize")); });
+      // A 300px panel, 8px clear of the window's foot: 500 - 8 - 300.
+      expect(screen.getByRole("dialog").style.top).toBe("192px");
+    } finally {
+      window.innerHeight = tall;
+    }
+  });
+
+  it("closes when a tab switch from the keyboard takes its ⓘ off the page", () => {
+    draw([{ type: "tabs", tabs: [
+      { label: "One", blocks: [{ type: "list", items: [{ title: "Kempty Falls", info: [text("Entry free")] }] }] },
+      { label: "Two", blocks: [text("Other")] },
+    ] }]);
+    fireEvent.click(theMark());
+    expect(dialogs()).toHaveLength(1);
+    fireEvent.keyDown(screen.getByRole("tablist"), { key: "ArrowRight" });
+    expect(screen.getByText("Other")).toBeTruthy();
+    expect(dialogs()).toEqual([]);
+  });
+
   it("closes when a live update takes its item off the board, and never places against it", () => {
     const view = draw([noted("Hello", [text("x")])]);
     fireEvent.click(theMark());

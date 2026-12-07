@@ -16,6 +16,16 @@ const stocks = (rows = [["GOOGL", "$279.84", "-18.67%"], ["MSFT", "$521.91", "+1
 const threeStocks = [["GOOGL", "$279.84", "-18.67%"], ["MSFT", "$521.91", "+1.76%"], ["AAPL", "$230.10", "+9.34%"]];
 
 describe("Table", () => {
+  it("a facts table with blank headers draws no header row, only its rows", () => {
+    const { container } = render(<Blocks blocks={readBlocks([{ type: "table", columns: ["", " "],
+      rows: [["Entry", "Free"], ["Hours", "08:00–17:00"]] }])} />);
+    expect(container.querySelector("thead")).toBeNull();
+    expect([...container.querySelectorAll("tbody tr")].map((r) => r.textContent)).toEqual(["EntryFree", "Hours08:00–17:00"]);
+  });
+  it("one named header keeps the header row", () => {
+    const { container } = render(<Blocks blocks={readBlocks([{ type: "table", columns: ["", "Price"], rows: [["Pixel", "44999"]] }])} />);
+    expect(container.querySelectorAll("thead th").length).toBe(2);
+  });
   it("draws the caption, headers and a Best chip on the highlighted row", () => {
     const { container } = render(<Blocks blocks={stocks()} />);
     expect(screen.getByText("1 month")).toBeTruthy();

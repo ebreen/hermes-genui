@@ -8,7 +8,7 @@ Details open from an item, block or chart point. Rules:
   row, section, grid, columns, tabs, heading, text, divider, badge, include take none.
 - Photos only from `find_photos` or `image_generate`, URL
   copied exactly. A `quote` only from a page fetched this turn, with `source`.
-- chart `point_info`: {"<x label>": [blocks]}, ≤6 of its own x labels.
+- chart `point_info`: {"<x label>": [blocks]}, ≤12 of its own x labels.
 - The panel shows the item's title: no heading repeating it. calendar_add draws its own Add button: no `button` that adds the same event.
 
 A stop:

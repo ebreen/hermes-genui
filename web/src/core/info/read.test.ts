@@ -157,6 +157,15 @@ describe("chart point_info", () => {
     expect(r.dropped).toEqual([{ path: "0.point_info.Other", why: "no such x label: Other" }]);
   });
 
+  it("keeps details for 12 labels, a tile for each sector of a treemap, and notes the 13th", () => {
+    const x = Array.from({ length: 13 }, (_, i) => `S${i + 1}`);
+    const tree = { type: "chart", kind: "treemap", x, series: [{ name: "Weight", data: x.map((_, i) => 13 - i) }] };
+    const r = one({ ...tree, point_info: Object.fromEntries(x.map((label) => [label, [HI]])) });
+    expect(Object.keys((r.blocks[0] as any).pointInfo)).toEqual(x.slice(0, 12));
+    expect(r.dropped.length).toBe(1);
+    expect(r.dropped[0].path).toBe("0.point_info");
+  });
+
   it("a chart with no point_info reads as it always did", () => {
     expect(Object.keys(one(chart).blocks[0])).toEqual(["type", "spec"]);
   });

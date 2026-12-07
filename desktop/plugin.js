@@ -209,10 +209,10 @@ function composerActions(composer, sessionId) {
 }
 
 // src/host/BlockTag.tsx
-import { useContext as useContext38, useEffect as useEffect15, useLayoutEffect as useLayoutEffect12, useReducer, useRef as useRef26, useState as useState36 } from "react";
+import { useContext as useContext39, useEffect as useEffect15, useLayoutEffect as useLayoutEffect12, useReducer, useRef as useRef26, useState as useState36 } from "react";
 
 // src/core/Blocks.tsx
-import { Component as ReactComponent, Fragment as Fragment31, useContext as useContext35, useEffect as useEffect12, useRef as useRef24 } from "react";
+import { Component as ReactComponent, Fragment as Fragment31, useContext as useContext36, useEffect as useEffect12, useRef as useRef24 } from "react";
 
 // src/host/wheel.ts
 var LINE = 16;
@@ -1868,7 +1868,7 @@ function tryParse(formula) {
 }
 
 // src/blocks/chart/Chart.tsx
-import { useContext as useContext12, useId, useMemo as useMemo6, useRef as useRef9, useState as useState11 } from "react";
+import { useContext as useContext13, useId, useMemo as useMemo6, useRef as useRef9, useState as useState11 } from "react";
 
 // src/core/info/context.ts
 import { createContext as createContext4 } from "react";
@@ -2296,49 +2296,20 @@ function pickKeys(n, at2, pick, rows = false, activate) {
 }
 
 // src/blocks/chart/ChartTip.tsx
-import { useLayoutEffect as useLayoutEffect2, useRef as useRef2, useState as useState5 } from "react";
-import { Fragment as Fragment2, jsx as jsx6, jsxs as jsxs3 } from "react/jsx-runtime";
-var GAP = 12;
-function tipPlace(x, y, tipWidth, tipHeight, boxWidth) {
-  let left = x + GAP;
-  if (left + tipWidth > boxWidth - 2) left = Math.max(2, x - GAP - tipWidth);
-  let top = y - tipHeight - GAP;
-  if (top < -8) top = y + 14;
-  return { left, top };
-}
-function ChartTip({ tip }) {
-  const card = useRef2(null);
-  const [kept, setKept] = useState5(tip);
-  if (tip && tip !== kept) setKept(tip);
-  const shown = tip ?? kept;
-  useLayoutEffect2(() => {
-    const el = card.current;
-    if (!el || !tip) return;
-    const box = el.offsetParent;
-    const { left, top } = tipPlace(tip.x, tip.y, el.offsetWidth, el.offsetHeight, box?.clientWidth ?? 0);
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-  }, [tip]);
-  return /* @__PURE__ */ jsx6("div", { ref: card, className: `hb-tip${tip ? " hb-tip-on" : ""}`, role: "status", "aria-live": "polite", children: shown && /* @__PURE__ */ jsxs3(Fragment2, { children: [
-    /* @__PURE__ */ jsx6("div", { className: "hb-tip-title", children: shown.title }),
-    shown.rows.map((row, k) => /* @__PURE__ */ jsxs3("div", { className: "hb-tip-row", children: [
-      /* @__PURE__ */ jsx6("i", { style: { background: row.colour } }),
-      /* @__PURE__ */ jsx6("span", { className: "hb-tip-name", children: row.name }),
-      /* @__PURE__ */ jsx6("b", { className: "hb-tip-value", children: row.value })
-    ] }, k)),
-    shown.note && /* @__PURE__ */ jsx6("div", { className: "hb-tip-note", children: shown.note })
-  ] }) });
-}
+import { useContext as useContext7, useLayoutEffect as useLayoutEffect2, useRef as useRef3, useState as useState5 } from "react";
+
+// src/blocks/chart/PointDetail.tsx
+import { createContext as createContext6, useContext as useContext6 } from "react";
 
 // src/blocks/chart/ChartDetail.tsx
-import { useContext as useContext5, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef3 } from "react";
+import { useContext as useContext5, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2 } from "react";
 
 // src/core/boardAlign.tsx
 import { createContext as createContext5, useContext as useContext4 } from "react";
-import { jsx as jsx7 } from "react/jsx-runtime";
+import { jsx as jsx6 } from "react/jsx-runtime";
 var AlignScope = createContext5({ board: void 0, text: void 0 });
 function BoardAlign({ board, text, children }) {
-  return /* @__PURE__ */ jsx7(AlignScope.Provider, { value: { board, text }, children });
+  return /* @__PURE__ */ jsx6(AlignScope.Provider, { value: { board, text }, children });
 }
 function useBoardAlign() {
   return useContext4(AlignScope);
@@ -2435,7 +2406,7 @@ function isTopLayer(id) {
 }
 
 // src/blocks/chart/ChartDetail.tsx
-import { jsx as jsx8, jsxs as jsxs4 } from "react/jsx-runtime";
+import { jsx as jsx7, jsxs as jsxs3 } from "react/jsx-runtime";
 var KIND_WORDS = {
   line: "Point",
   bar: "Column",
@@ -2461,13 +2432,13 @@ var KIND_WORDS = {
 };
 var STOPS = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 function ChartDetail({ detail, onClose, info, ask }) {
-  const close = useRef3(null);
-  const dialog = useRef3(null);
+  const close = useRef2(null);
+  const dialog = useRef2(null);
   const draw = useContext5(DrawBlocks);
   const caps = useContext5(HostCapsContext);
   const shown = useMemo2(() => info ? showable(info, caps) : void 0, [info, caps]);
   const { fill } = useContext5(BlockActions);
-  const layer = useRef3(0);
+  const layer = useRef2(0);
   useEffect2(() => {
     const id = pushLayer();
     layer.current = id;
@@ -2493,7 +2464,7 @@ function ChartDetail({ detail, onClose, info, ask }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return /* @__PURE__ */ jsxs4(
+  return /* @__PURE__ */ jsxs3(
     "div",
     {
       ref: dialog,
@@ -2503,7 +2474,7 @@ function ChartDetail({ detail, onClose, info, ask }) {
       "aria-label": `Chart details: ${detail.datum}`,
       onClick: (e) => e.target === e.currentTarget && onClose(),
       children: [
-        /* @__PURE__ */ jsx8("button", { ref: close, type: "button", className: "hb-overlay-close", "aria-label": "Close chart details", onClick: onClose, children: /* @__PURE__ */ jsx8(
+        /* @__PURE__ */ jsx7("button", { ref: close, type: "button", className: "hb-overlay-close", "aria-label": "Close chart details", onClick: onClose, children: /* @__PURE__ */ jsx7(
           "svg",
           {
             width: "16",
@@ -2514,52 +2485,105 @@ function ChartDetail({ detail, onClose, info, ask }) {
             strokeWidth: "2",
             strokeLinecap: "round",
             "aria-hidden": "true",
-            children: /* @__PURE__ */ jsx8("path", { d: "M6 6l12 12M18 6L6 18" })
+            children: /* @__PURE__ */ jsx7("path", { d: "M6 6l12 12M18 6L6 18" })
           }
         ) }),
-        /* @__PURE__ */ jsxs4("div", { className: "hb-chart-detail-card", children: [
-          /* @__PURE__ */ jsxs4("div", { className: "hb-chart-detail-where", children: [
+        /* @__PURE__ */ jsxs3("div", { className: "hb-chart-detail-card", children: [
+          /* @__PURE__ */ jsxs3("div", { className: "hb-chart-detail-where", children: [
             detail.kind,
             detail.chartTitle ? ` \xB7 ${detail.chartTitle}` : ""
           ] }),
-          /* @__PURE__ */ jsx8("div", { className: "hb-chart-detail-title", children: detail.datum }),
-          detail.rows.map((row, k) => /* @__PURE__ */ jsxs4("div", { className: "hb-detail-row", children: [
-            /* @__PURE__ */ jsx8("i", { style: { background: row.colour } }),
-            /* @__PURE__ */ jsx8("span", { className: "hb-detail-name", children: row.name }),
-            /* @__PURE__ */ jsx8("b", { className: "hb-detail-value", children: row.value })
+          /* @__PURE__ */ jsx7("div", { className: "hb-chart-detail-title", children: detail.datum }),
+          detail.rows.map((row, k) => /* @__PURE__ */ jsxs3("div", { className: "hb-detail-row", children: [
+            /* @__PURE__ */ jsx7("i", { style: { background: row.colour } }),
+            /* @__PURE__ */ jsx7("span", { className: "hb-detail-name", children: row.name }),
+            /* @__PURE__ */ jsx7("b", { className: "hb-detail-value", children: row.value })
           ] }, k)),
-          detail.note && /* @__PURE__ */ jsx8("div", { className: "hb-detail-note", children: detail.note }),
-          shown && draw && (shown.blocks.length > 0 || shown.captions.length > 0) && /* @__PURE__ */ jsx8("div", { className: "hb-chart-detail-info", children: /* @__PURE__ */ jsx8(BoardAlign, { children: /* @__PURE__ */ jsxs4(InInfo.Provider, { value: true, children: [
-            shown.captions.length > 0 && /* @__PURE__ */ jsx8("p", { className: "hb-info-captions", children: shown.captions.join(" \xB7 ") }),
+          detail.note && /* @__PURE__ */ jsx7("div", { className: "hb-detail-note", children: detail.note }),
+          shown && draw && (shown.blocks.length > 0 || shown.captions.length > 0) && /* @__PURE__ */ jsx7("div", { className: "hb-chart-detail-info", children: /* @__PURE__ */ jsx7(BoardAlign, { children: /* @__PURE__ */ jsxs3(InInfo.Provider, { value: true, children: [
+            shown.captions.length > 0 && /* @__PURE__ */ jsx7("p", { className: "hb-info-captions", children: shown.captions.join(" \xB7 ") }),
             draw(shown.blocks)
           ] }) }) }),
-          ask && /* @__PURE__ */ jsx8("button", { type: "button", className: "hb-pill hb-chart-detail-ask", onClick: () => {
+          ask && /* @__PURE__ */ jsx7("button", { type: "button", className: "hb-pill hb-chart-detail-ask", onClick: () => {
             fill(ask);
             onClose();
           }, children: "Ask about this point" }),
-          detail.source && /* @__PURE__ */ jsx8("div", { className: "hb-detail-source", children: detail.source })
+          detail.source && /* @__PURE__ */ jsx7("div", { className: "hb-detail-source", children: detail.source })
         ] })
       ]
     }
   );
 }
 
+// src/blocks/chart/PointDetail.tsx
+import { jsx as jsx8 } from "react/jsx-runtime";
+var PointInfo = createContext6(void 0);
+var askAbout = (datum, chartTitle) => `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
+function PointDetail({ detail, onClose }) {
+  const pointInfo = useContext6(PointInfo);
+  const key = detail.x;
+  const info = pointInfo && key !== void 0 && Object.hasOwn(pointInfo, key) ? pointInfo[key] : void 0;
+  const ask = pointInfo && key !== void 0 && !info ? askAbout(detail.datum, detail.chartTitle) : void 0;
+  return /* @__PURE__ */ jsx8(ChartDetail, { detail, onClose, info, ask });
+}
+
+// src/blocks/chart/ChartTip.tsx
+import { Fragment as Fragment2, jsx as jsx9, jsxs as jsxs4 } from "react/jsx-runtime";
+var GAP = 12;
+function tipPlace(x, y, tipWidth, tipHeight, boxWidth) {
+  let left = x + GAP;
+  if (left + tipWidth > boxWidth - 2) left = Math.max(2, x - GAP - tipWidth);
+  let top = y - tipHeight - GAP;
+  if (top < -8) top = y + 14;
+  return { left, top };
+}
+function ChartTip({ tip }) {
+  const card = useRef3(null);
+  const [kept, setKept] = useState5(tip);
+  if (tip && tip !== kept) setKept(tip);
+  const shown = tip ?? kept;
+  const pointInfo = useContext7(PointInfo);
+  const inInfo = useContext7(InInfo);
+  const more = !inInfo && !!pointInfo && shown?.key !== void 0 && Object.hasOwn(pointInfo, shown.key);
+  useLayoutEffect2(() => {
+    const el = card.current;
+    if (!el || !tip) return;
+    const box = el.offsetParent;
+    const { left, top } = tipPlace(tip.x, tip.y, el.offsetWidth, el.offsetHeight, box?.clientWidth ?? 0);
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+  }, [tip]);
+  return /* @__PURE__ */ jsx9("div", { ref: card, className: `hb-tip${tip ? " hb-tip-on" : ""}`, role: "status", "aria-live": "polite", children: shown && /* @__PURE__ */ jsxs4(Fragment2, { children: [
+    /* @__PURE__ */ jsx9("div", { className: "hb-tip-title", children: shown.title }),
+    shown.rows.map((row, k) => /* @__PURE__ */ jsxs4("div", { className: "hb-tip-row", children: [
+      /* @__PURE__ */ jsx9("i", { style: { background: row.colour } }),
+      /* @__PURE__ */ jsx9("span", { className: "hb-tip-name", children: row.name }),
+      /* @__PURE__ */ jsx9("b", { className: "hb-tip-value", children: row.value })
+    ] }, k)),
+    shown.note && /* @__PURE__ */ jsx9("div", { className: "hb-tip-note", children: shown.note }),
+    more && /* @__PURE__ */ jsxs4("div", { className: "hb-tip-more", children: [
+      /* @__PURE__ */ jsx9("span", { className: "hb-tip-tap", children: "Tap for details" }),
+      /* @__PURE__ */ jsx9("span", { className: "hb-tip-click", children: "Click for details" })
+    ] })
+  ] }) });
+}
+
 // src/blocks/chart/Legend.tsx
-import { jsx as jsx9, jsxs as jsxs5 } from "react/jsx-runtime";
+import { jsx as jsx10, jsxs as jsxs5 } from "react/jsx-runtime";
 function ChartLegend({ series, at: at2, unit }) {
-  return /* @__PURE__ */ jsx9("div", { className: "hb-legend", children: series.map((s, k) => {
+  return /* @__PURE__ */ jsx10("div", { className: "hb-legend", children: series.map((s, k) => {
     const value = at2 === void 0 ? null : s.data[at2] ?? null;
     return /* @__PURE__ */ jsxs5("span", { className: "hb-legend-item", children: [
-      /* @__PURE__ */ jsx9("i", { className: "hb-legend-dot", style: { background: partColour(k) } }),
+      /* @__PURE__ */ jsx10("i", { className: "hb-legend-dot", style: { background: partColour(k) } }),
       seriesName(series, k),
-      value !== null && /* @__PURE__ */ jsx9("span", { className: "hb-legend-value", children: fmt(value, s.unit ?? unit) }),
-      s.right && /* @__PURE__ */ jsx9("span", { className: "hb-legend-note", children: "(right scale)" })
+      value !== null && /* @__PURE__ */ jsx10("span", { className: "hb-legend-value", children: fmt(value, s.unit ?? unit) }),
+      s.right && /* @__PURE__ */ jsx10("span", { className: "hb-legend-note", children: "(right scale)" })
     ] }, k);
   }) });
 }
 
 // src/blocks/chart/LineMarks.tsx
-import { jsx as jsx10, jsxs as jsxs6 } from "react/jsx-runtime";
+import { jsx as jsx11, jsxs as jsxs6 } from "react/jsx-runtime";
 function LineMarks({ spec, layout, gid, hover }) {
   const { xAt, yAt, left, right, top, base } = layout;
   const one = spec.series.length === 1;
@@ -2567,16 +2591,16 @@ function LineMarks({ spec, layout, gid, hover }) {
   const zero = yAt(0);
   const showZero = !one && zero > top && zero < base;
   return /* @__PURE__ */ jsxs6("g", { children: [
-    layout.ticks.length ? /* @__PURE__ */ jsx10(Gridlines, { spec, layout }) : /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
-    showZero && /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: zero, y2: zero, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
-    start !== null && /* @__PURE__ */ jsx10(StartMark, { spec, layout, gid, start }),
+    layout.ticks.length ? /* @__PURE__ */ jsx11(Gridlines, { spec, layout }) : /* @__PURE__ */ jsx11("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
+    showZero && /* @__PURE__ */ jsx11("line", { x1: left, x2: right, y1: zero, y2: zero, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
+    start !== null && /* @__PURE__ */ jsx11(StartMark, { spec, layout, gid, start }),
     spec.series.map((s, k) => {
       const runs = lineRuns(slotsOf(s.data, layout));
       if (!runs.length) return null;
       const stroke = start !== null ? `url(#change-${gid})` : partColour(k);
       const end = seriesEnds(s.data).last;
       return /* @__PURE__ */ jsxs6("g", { children: [
-        runs.filter((r) => r.pts.length > 1).map((r, j) => /* @__PURE__ */ jsx10(
+        runs.filter((r) => r.pts.length > 1).map((r, j) => /* @__PURE__ */ jsx11(
           "path",
           {
             d: linePath(r.pts, spec.stepped),
@@ -2592,27 +2616,27 @@ function LineMarks({ spec, layout, gid, hover }) {
           },
           j
         )),
-        runs.filter((r) => r.pts.length === 1 && r.from !== end).map((r, j) => /* @__PURE__ */ jsx10("circle", { cx: r.pts[0][0], cy: r.pts[0][1], r: "2.5", fill: stroke, className: "hb-chart-dot" }, j))
+        runs.filter((r) => r.pts.length === 1 && r.from !== end).map((r, j) => /* @__PURE__ */ jsx11("circle", { cx: r.pts[0][0], cy: r.pts[0][1], r: "2.5", fill: stroke, className: "hb-chart-dot" }, j))
       ] }, k);
     }),
     layout.ends.map((e) => /* @__PURE__ */ jsxs6("g", { children: [
-      /* @__PURE__ */ jsx10("circle", { cx: xAt(e.at), cy: e.dotY, r: "3.5", fill: e.dot, className: "hb-chart-dot" }),
-      /* @__PURE__ */ jsx10("text", { x: xAt(e.at) + 8, y: e.y + 4, className: "hb-chart-end", style: { fill: e.ink }, children: e.text })
+      /* @__PURE__ */ jsx11("circle", { cx: xAt(e.at), cy: e.dotY, r: "3.5", fill: e.dot, className: "hb-chart-dot" }),
+      /* @__PURE__ */ jsx11("text", { x: xAt(e.at) + 8, y: e.y + 4, className: "hb-chart-end", style: { fill: e.ink }, children: e.text })
     ] }, e.series)),
     hover !== null && /* @__PURE__ */ jsxs6("g", { children: [
-      /* @__PURE__ */ jsx10(Crosshair, { layout, at: hover }),
+      /* @__PURE__ */ jsx11(Crosshair, { layout, at: hover }),
       spec.series.map((s, k) => {
         const v = s.data[hover] ?? null;
-        return v === null ? null : /* @__PURE__ */ jsx10("circle", { cx: xAt(hover), cy: yAt(v), r: "4", fill: valueColour(spec, k, v), className: "hb-chart-dot" }, k);
+        return v === null ? null : /* @__PURE__ */ jsx11("circle", { cx: xAt(hover), cy: yAt(v), r: "4", fill: valueColour(spec, k, v), className: "hb-chart-dot" }, k);
       })
     ] })
   ] });
 }
 function Gridlines({ spec, layout }) {
   const { left, right, yAt } = layout;
-  return /* @__PURE__ */ jsx10("g", { children: layout.ticks.map((t) => /* @__PURE__ */ jsxs6("g", { children: [
-    /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: yAt(t), y2: yAt(t), className: "hb-chart-rule" }),
-    /* @__PURE__ */ jsx10("text", { x: left - TICK_GAP, y: yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
+  return /* @__PURE__ */ jsx11("g", { children: layout.ticks.map((t) => /* @__PURE__ */ jsxs6("g", { children: [
+    /* @__PURE__ */ jsx11("line", { x1: left, x2: right, y1: yAt(t), y2: yAt(t), className: "hb-chart-rule" }),
+    /* @__PURE__ */ jsx11("text", { x: left - TICK_GAP, y: yAt(t) + 4, textAnchor: "end", className: "hb-chart-tick", children: fmt(t, spec.unit) })
   ] }, t)) });
 }
 function pointsOf(data, { xAt, yAt }) {
@@ -2628,30 +2652,30 @@ function StartMark({ spec, layout, gid, start }) {
   const label2 = `Start ${fmt(start, spec.series[0].unit ?? spec.unit)}`;
   const labelY = startLabelY(pointsOf(spec.series[0].data, layout), left, left + 2 + textWidth(label2), y, base);
   return /* @__PURE__ */ jsxs6("g", { children: [
-    /* @__PURE__ */ jsx10("defs", { children: /* @__PURE__ */ jsxs6("linearGradient", { id: `change-${gid}`, gradientUnits: "userSpaceOnUse", x1: "0", x2: "0", y1: top, y2: base, children: [
-      /* @__PURE__ */ jsx10("stop", { offset: at2, style: { stopColor: "var(--hb-good)" } }),
-      /* @__PURE__ */ jsx10("stop", { offset: at2, style: { stopColor: "var(--hb-warn)" } })
+    /* @__PURE__ */ jsx11("defs", { children: /* @__PURE__ */ jsxs6("linearGradient", { id: `change-${gid}`, gradientUnits: "userSpaceOnUse", x1: "0", x2: "0", y1: top, y2: base, children: [
+      /* @__PURE__ */ jsx11("stop", { offset: at2, style: { stopColor: "var(--hb-good)" } }),
+      /* @__PURE__ */ jsx11("stop", { offset: at2, style: { stopColor: "var(--hb-warn)" } })
     ] }) }),
-    /* @__PURE__ */ jsx10("line", { x1: left, x2: right, y1: y, y2: y, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
-    /* @__PURE__ */ jsx10("text", { x: left + 2, y: labelY, className: "hb-chart-axis hb-chart-halo", children: label2 })
+    /* @__PURE__ */ jsx11("line", { x1: left, x2: right, y1: y, y2: y, className: "hb-chart-rule-strong", strokeDasharray: "3 3" }),
+    /* @__PURE__ */ jsx11("text", { x: left + 2, y: labelY, className: "hb-chart-axis hb-chart-halo", children: label2 })
   ] });
 }
 function Crosshair({ layout, at: at2 }) {
   const x = layout.xAt(at2);
-  return /* @__PURE__ */ jsx10("line", { x1: x, x2: x, y1: layout.top, y2: layout.base, className: "hb-chart-rule-strong" });
+  return /* @__PURE__ */ jsx11("line", { x1: x, x2: x, y1: layout.top, y2: layout.base, className: "hb-chart-rule-strong" });
 }
 
 // src/blocks/chart/ColumnMarks.tsx
-import { jsx as jsx11, jsxs as jsxs7 } from "react/jsx-runtime";
+import { jsx as jsx12, jsxs as jsxs7 } from "react/jsx-runtime";
 var SERIES_GAP = 2;
 var shade = (hover, i) => hover === null || hover === i ? 1 : 0.55;
 function GapTick({ x, width, zero }) {
   const w = Math.min(4, width);
-  return /* @__PURE__ */ jsx11("rect", { x: x + (width - w) / 2, y: zero - 4, width: w, height: 8, rx: "1", className: "hb-chart-gap" });
+  return /* @__PURE__ */ jsx12("rect", { x: x + (width - w) / 2, y: zero - 4, width: w, height: 8, rx: "1", className: "hb-chart-gap" });
 }
 function Baseline({ layout }) {
   const y = layout.yAt(0);
-  return /* @__PURE__ */ jsx11("line", { x1: layout.left, x2: layout.right, y1: y, y2: y, className: "hb-chart-rule-strong" });
+  return /* @__PURE__ */ jsx12("line", { x1: layout.left, x2: layout.right, y1: y, y2: y, className: "hb-chart-rule-strong" });
 }
 function BarMarks({ spec, layout, hover }) {
   const { xAt, yAt, bar } = layout;
@@ -2662,21 +2686,21 @@ function BarMarks({ spec, layout, hover }) {
       const x = xAt(i) - bar * count2 / 2 + k * bar;
       const width = count2 > 1 ? bar - SERIES_GAP : bar;
       if (v === null) {
-        return /* @__PURE__ */ jsx11("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx11(GapTick, { x, width, zero }) }, `${k}-${i}`);
+        return /* @__PURE__ */ jsx12("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx12(GapTick, { x, width, zero }) }, `${k}-${i}`);
       }
       const end = yAt(v);
       return /* @__PURE__ */ jsxs7("g", { opacity: shade(hover, i), children: [
-        /* @__PURE__ */ jsx11("path", { d: barPath(x, width, zero, end), fill: partColour(k), className: "hb-chart-bar" }),
-        layout.valueLabels && /* @__PURE__ */ jsx11("text", { x: x + width / 2, y: v < 0 ? end + 14 : end - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, s.unit ?? spec.unit) })
+        /* @__PURE__ */ jsx12("path", { d: barPath(x, width, zero, end), fill: partColour(k), className: "hb-chart-bar" }),
+        layout.valueLabels && /* @__PURE__ */ jsx12("text", { x: x + width / 2, y: v < 0 ? end + 14 : end - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, s.unit ?? spec.unit) })
       ] }, `${k}-${i}`);
     })),
-    /* @__PURE__ */ jsx11(Baseline, { layout })
+    /* @__PURE__ */ jsx12(Baseline, { layout })
   ] });
 }
 function StackMarks({ bands, layout, hover }) {
   const { xAt, yAt, bar } = layout;
   return /* @__PURE__ */ jsxs7("g", { children: [
-    bands.map((partBands, k) => partBands.map((b, i) => b === null || b.from === b.to ? null : /* @__PURE__ */ jsx11(
+    bands.map((partBands, k) => partBands.map((b, i) => b === null || b.from === b.to ? null : /* @__PURE__ */ jsx12(
       "rect",
       {
         x: xAt(i) - bar / 2,
@@ -2689,15 +2713,15 @@ function StackMarks({ bands, layout, hover }) {
       },
       `${k}-${i}`
     ))),
-    /* @__PURE__ */ jsx11(Baseline, { layout })
+    /* @__PURE__ */ jsx12(Baseline, { layout })
   ] });
 }
 function ComboMarks({ spec, layout, hover }) {
   const { xAt, yAt, bar } = layout;
   const zero = yAt(0);
   return /* @__PURE__ */ jsxs7("g", { children: [
-    spec.series[0].data.map((v, i) => v === null ? /* @__PURE__ */ jsx11("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx11(GapTick, { x: xAt(i) - bar / 2, width: bar, zero }) }, i) : /* @__PURE__ */ jsx11("path", { d: barPath(xAt(i) - bar / 2, bar, zero, yAt(v)), fill: partColour(0), opacity: shade(hover, i), className: "hb-chart-bar" }, i)),
-    /* @__PURE__ */ jsx11(Baseline, { layout }),
+    spec.series[0].data.map((v, i) => v === null ? /* @__PURE__ */ jsx12("g", { opacity: shade(hover, i), children: /* @__PURE__ */ jsx12(GapTick, { x: xAt(i) - bar / 2, width: bar, zero }) }, i) : /* @__PURE__ */ jsx12("path", { d: barPath(xAt(i) - bar / 2, bar, zero, yAt(v)), fill: partColour(0), opacity: shade(hover, i), className: "hb-chart-bar" }, i)),
+    /* @__PURE__ */ jsx12(Baseline, { layout }),
     spec.series.slice(1).map((s, j) => {
       const y = layout.yOf(s);
       const slots = s.data.map((v, i) => v === null ? null : [xAt(i), y(v)]);
@@ -2705,8 +2729,8 @@ function ComboMarks({ spec, layout, hover }) {
       if (!runs.length) return null;
       const colour = partColour(j + 1);
       return /* @__PURE__ */ jsxs7("g", { children: [
-        runs.filter((r) => r.pts.length > 1).map((r, x) => /* @__PURE__ */ jsx11("path", { d: linePath(r.pts, spec.stepped), fill: "none", stroke: colour, strokeWidth: "2.25", strokeLinejoin: "round", strokeLinecap: "round" }, x)),
-        runs.flatMap((r) => r.pts).map(([cx, cy], i) => /* @__PURE__ */ jsx11("circle", { cx, cy, r: "3.5", fill: colour, className: "hb-chart-dot" }, i))
+        runs.filter((r) => r.pts.length > 1).map((r, x) => /* @__PURE__ */ jsx12("path", { d: linePath(r.pts, spec.stepped), fill: "none", stroke: colour, strokeWidth: "2.25", strokeLinejoin: "round", strokeLinecap: "round" }, x)),
+        runs.flatMap((r) => r.pts).map(([cx, cy], i) => /* @__PURE__ */ jsx12("circle", { cx, cy, r: "3.5", fill: colour, className: "hb-chart-dot" }, i))
       ] }, j);
     })
   ] });
@@ -2718,7 +2742,7 @@ function HistogramMarks({ spec, layout, hover }) {
   const unit = spec.series[0].unit ?? spec.unit;
   return /* @__PURE__ */ jsxs7("g", { children: [
     spec.series[0].data.map((v, i) => v === null ? null : /* @__PURE__ */ jsxs7("g", { opacity: shade(hover, i), children: [
-      v !== 0 && /* @__PURE__ */ jsx11(
+      v !== 0 && /* @__PURE__ */ jsx12(
         "rect",
         {
           x: xAt(i) - width / 2,
@@ -2730,21 +2754,21 @@ function HistogramMarks({ spec, layout, hover }) {
           className: "hb-chart-bar"
         }
       ),
-      layout.valueLabels && /* @__PURE__ */ jsx11("text", { x: xAt(i), y: yAt(v) - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, unit) })
+      layout.valueLabels && /* @__PURE__ */ jsx12("text", { x: xAt(i), y: yAt(v) - 6, textAnchor: "middle", className: "hb-chart-value", children: fmt(v, unit) })
     ] }, i)),
-    /* @__PURE__ */ jsx11(Baseline, { layout })
+    /* @__PURE__ */ jsx12(Baseline, { layout })
   ] });
 }
 function RangeMarks({ spec, layout, hover }) {
   const { xAt, yAt, bar, left, right, base } = layout;
   return /* @__PURE__ */ jsxs7("g", { children: [
-    /* @__PURE__ */ jsx11("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
+    /* @__PURE__ */ jsx12("line", { x1: left, x2: right, y1: base, y2: base, className: "hb-chart-rule" }),
     (spec.series[0].span ?? []).map((w, i) => {
       if (!w || w.low === null && w.high === null && w.now === null) return null;
       const cx = xAt(i);
       const low = w.low, high = w.high;
       return /* @__PURE__ */ jsxs7("g", { opacity: shade(hover, i), children: [
-        low !== null && high !== null && /* @__PURE__ */ jsx11(
+        low !== null && high !== null && /* @__PURE__ */ jsx12(
           "rect",
           {
             x: cx - bar / 2,
@@ -2756,35 +2780,35 @@ function RangeMarks({ spec, layout, hover }) {
             className: "hb-chart-band"
           }
         ),
-        w.now !== null && /* @__PURE__ */ jsx11("circle", { cx, cy: yAt(w.now), r: "4", fill: partColour(0), className: "hb-chart-dot" })
+        w.now !== null && /* @__PURE__ */ jsx12("circle", { cx, cy: yAt(w.now), r: "4", fill: partColour(0), className: "hb-chart-dot" })
       ] }, i);
     })
   ] });
 }
 
 // src/blocks/chart/AreaMarks.tsx
-import { jsx as jsx12, jsxs as jsxs8 } from "react/jsx-runtime";
+import { jsx as jsx13, jsxs as jsxs8 } from "react/jsx-runtime";
 function AreaMarks({ bands, layout }) {
   return /* @__PURE__ */ jsxs8("g", { children: [
-    /* @__PURE__ */ jsx12("line", { x1: layout.left, x2: layout.right, y1: layout.base, y2: layout.base, className: "hb-chart-rule" }),
-    bands.map((partBands, k) => /* @__PURE__ */ jsx12(Area, { bands: partBands, layout, colour: partColour(k) }, k))
+    /* @__PURE__ */ jsx13("line", { x1: layout.left, x2: layout.right, y1: layout.base, y2: layout.base, className: "hb-chart-rule" }),
+    bands.map((partBands, k) => /* @__PURE__ */ jsx13(Area, { bands: partBands, layout, colour: partColour(k) }, k))
   ] });
 }
 function Area({ bands, layout, colour }) {
   const tops = bands.map((b, i) => b === null ? null : [layout.xAt(i), layout.yAt(b.to)]);
-  return /* @__PURE__ */ jsx12("g", { children: lineRuns(tops).filter((run) => run.pts.length > 1).map((run, j) => {
+  return /* @__PURE__ */ jsx13("g", { children: lineRuns(tops).filter((run) => run.pts.length > 1).map((run, j) => {
     const bottoms = run.pts.map((_, k) => layout.yAt(bands[run.from + k].from));
     const backAlongBottom = linePath(run.pts.map(([x], k) => [x, bottoms[k]]).reverse()).replace(/^M/, "L");
     const topEdge = linePath(run.pts);
     return /* @__PURE__ */ jsxs8("g", { children: [
-      /* @__PURE__ */ jsx12("path", { d: `${topEdge} ${backAlongBottom} Z`, fill: colour, fillOpacity: ".3" }),
-      /* @__PURE__ */ jsx12("path", { d: topEdge, fill: "none", stroke: colour, strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" })
+      /* @__PURE__ */ jsx13("path", { d: `${topEdge} ${backAlongBottom} Z`, fill: colour, fillOpacity: ".3" }),
+      /* @__PURE__ */ jsx13("path", { d: topEdge, fill: "none", stroke: colour, strokeWidth: "2", strokeLinejoin: "round", strokeLinecap: "round" })
     ] }, j);
   }) });
 }
 
 // src/blocks/chart/HBarChart.tsx
-import { Fragment as Fragment3, useContext as useContext7, useRef as useRef4, useState as useState6 } from "react";
+import { Fragment as Fragment3, useContext as useContext8, useRef as useRef4, useState as useState6 } from "react";
 
 // src/blocks/chart/hbarLayout.ts
 function hbarSpan(spec) {
@@ -2799,26 +2823,13 @@ function hbarBarOf(v, span, zeroAt) {
   return { left: v < 0 ? zeroAt - width : zeroAt, width };
 }
 
-// src/blocks/chart/PointDetail.tsx
-import { createContext as createContext6, useContext as useContext6 } from "react";
-import { jsx as jsx13 } from "react/jsx-runtime";
-var PointInfo = createContext6(void 0);
-var askAbout = (datum, chartTitle) => `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
-function PointDetail({ detail, onClose }) {
-  const pointInfo = useContext6(PointInfo);
-  const key = detail.x;
-  const info = pointInfo && key !== void 0 && Object.hasOwn(pointInfo, key) ? pointInfo[key] : void 0;
-  const ask = pointInfo && key !== void 0 && !info ? askAbout(detail.datum, detail.chartTitle) : void 0;
-  return /* @__PURE__ */ jsx13(ChartDetail, { detail, onClose, info, ask });
-}
-
 // src/blocks/chart/HBarChart.tsx
 import { Fragment as Fragment4, jsx as jsx14, jsxs as jsxs9 } from "react/jsx-runtime";
 function HBarChart({ spec }) {
   const [tip, setTip] = useState6(null);
   const [picked, setPicked] = useState6(null);
   const [drill, setDrill] = useState6(null);
-  const inInfo = useContext7(InInfo);
+  const inInfo = useContext8(InInfo);
   const box = useRef4(null);
   const grid = useRef4(null);
   const tracks = useRef4([]);
@@ -2853,7 +2864,13 @@ function HBarChart({ spec }) {
     });
     const t = track.getBoundingClientRect();
     const b = box.current.getBoundingClientRect();
-    setTip({ x: t.left - b.left + t.width * end / 100, y: t.top - b.top, title: String(spec.x[i]), rows: rowsAt(i) });
+    setTip({
+      x: t.left - b.left + t.width * end / 100,
+      y: t.top - b.top,
+      title: String(spec.x[i]),
+      rows: rowsAt(i),
+      key: String(spec.x[i])
+    });
   }
   function open(i) {
     pick(i);
@@ -3337,7 +3354,7 @@ function treemapLayout(spec, W) {
 }
 
 // src/blocks/chart/StatFrame.tsx
-import { useContext as useContext8, useMemo as useMemo3, useRef as useRef5, useState as useState7 } from "react";
+import { useContext as useContext9, useMemo as useMemo3, useRef as useRef5, useState as useState7 } from "react";
 import { Fragment as Fragment5, jsx as jsx15, jsxs as jsxs10 } from "react/jsx-runtime";
 function useStatFrame(spec, build) {
   const plot = useRef5(null);
@@ -3345,7 +3362,7 @@ function useStatFrame(spec, build) {
   const width = useWidth(plot);
   const [hover, setHover] = useState7(null);
   const [drill, setDrill] = useState7(null);
-  const inInfo = useContext8(InInfo);
+  const inInfo = useContext9(InInfo);
   const down = useRef5(null);
   const p = useMemo3(() => build(width), [spec, width]);
   const at2 = (e) => {
@@ -3353,12 +3370,16 @@ function useStatFrame(spec, build) {
     if (!r || !r.width || !r.height) return null;
     return p.locate((e.clientX - r.left) / r.width * width, (e.clientY - r.top) / r.height * p.H);
   };
-  const tip = hover === null ? null : p.tip(hover);
-  const detailOf = (i) => {
+  const tipAt = (i) => {
     const t = p.tip(i);
+    return t && { ...t, key: spec.x.includes(t.title) ? t.title : void 0 };
+  };
+  const tip = hover === null ? null : tipAt(hover);
+  const detailOf = (i) => {
+    const t = tipAt(i);
     return t && {
       datum: t.title,
-      x: spec.x.includes(t.title) ? t.title : void 0,
+      x: t.key,
       chartTitle: spec.title,
       kind: KIND_WORDS[spec.type],
       rows: t.rows,
@@ -4104,7 +4125,7 @@ function Treemap({ spec }) {
 }
 
 // src/blocks/chart/PieChart.tsx
-import { useContext as useContext9, useRef as useRef6, useState as useState8 } from "react";
+import { useContext as useContext10, useRef as useRef6, useState as useState8 } from "react";
 import { Fragment as Fragment6, jsx as jsx25, jsxs as jsxs20 } from "react/jsx-runtime";
 var BOX = 168;
 var C = BOX / 2;
@@ -4136,7 +4157,7 @@ function PieChart({ spec }) {
   const [picked, setPicked] = useState8(null);
   const [tip, setTip] = useState8(null);
   const [drill, setDrill] = useState8(null);
-  const inInfo = useContext9(InInfo);
+  const inInfo = useContext10(InInfo);
   const svg = useRef6(null);
   const box = spec.height ?? BOX;
   const scale = box / BOX;
@@ -4171,7 +4192,8 @@ function PieChart({ spec }) {
       y: drawing.top - around.top + y * scale,
       title: String(spec.x[i]),
       rows: sliceRows(i),
-      note: valuesAreShares ? void 0 : shareNote(values, values[i])
+      note: valuesAreShares ? void 0 : shareNote(values, values[i]),
+      key: String(spec.x[i])
     });
   }
   function open(i) {
@@ -4256,7 +4278,7 @@ function PieChart({ spec }) {
 }
 
 // src/blocks/chart/ScatterChart.tsx
-import { useContext as useContext10, useMemo as useMemo4, useRef as useRef7, useState as useState9 } from "react";
+import { useContext as useContext11, useMemo as useMemo4, useRef as useRef7, useState as useState9 } from "react";
 import { Fragment as Fragment7, jsx as jsx26, jsxs as jsxs21 } from "react/jsx-runtime";
 var PICK_RADIUS = 28;
 function ScatterChart({ spec }) {
@@ -4265,14 +4287,11 @@ function ScatterChart({ spec }) {
   const width = useWidth(plot);
   const [hover, setHover] = useState9(null);
   const [drill, setDrill] = useState9(null);
-  const inInfo = useContext10(InInfo);
+  const inInfo = useContext11(InInfo);
   const down = useRef7(null);
   const scales = useMemo4(() => chartScales(spec, null), [spec]);
   const layout = useMemo4(() => scatterLayout(spec, width, scales), [spec, width, scales]);
-  const tip = useMemo4(
-    () => hover === null || !layout.dots[hover] ? null : scatterTip(spec, hover, layout),
-    [spec, hover, layout]
-  );
+  const tip = useMemo4(() => hover === null || !layout.dots[hover] ? null : { ...scatterTip(spec, hover, layout), key: dotKey(layout.dots[hover]) }, [spec, hover, layout]);
   function pickAt(e) {
     const r = svg.current?.getBoundingClientRect();
     if (!r || !r.width) return;
@@ -4288,10 +4307,9 @@ function ScatterChart({ spec }) {
   }
   function detailAt(i) {
     const t = scatterTip(spec, i, layout);
-    const dot = layout.dots[i];
     return {
       datum: t.title,
-      x: dot.series === 0 ? dot.point.label : void 0,
+      x: dotKey(layout.dots[i]),
       chartTitle: spec.title,
       kind: KIND_WORDS.scatter,
       rows: t.rows,
@@ -4368,6 +4386,9 @@ function Axis({ spec, layout }) {
     layout.xTicks.map((t) => /* @__PURE__ */ jsx26("text", { x: layout.xAt(t), y: layout.H - 8, textAnchor: "middle", className: "hb-chart-axis", children: fmt(t) }, t))
   ] });
 }
+function dotKey(dot) {
+  return dot.series === 0 ? dot.point.label : void 0;
+}
 function dotText(spec, dot) {
   const names = axisNames(spec.title);
   const where = `${names.x ?? "x"} ${fmt(dot.x)}, ${names.y ?? "y"} ${fmt(dot.y)}`;
@@ -4387,7 +4408,7 @@ function nameOf(spec, layout) {
 }
 
 // src/blocks/chart/WaterfallChart.tsx
-import { useContext as useContext11, useMemo as useMemo5, useRef as useRef8, useState as useState10 } from "react";
+import { useContext as useContext12, useMemo as useMemo5, useRef as useRef8, useState as useState10 } from "react";
 import { Fragment as Fragment8, jsx as jsx27, jsxs as jsxs22 } from "react/jsx-runtime";
 function WaterfallChart({ spec }) {
   const plot = useRef8(null);
@@ -4395,10 +4416,10 @@ function WaterfallChart({ spec }) {
   const width = useWidth(plot);
   const [hover, setHover] = useState10(null);
   const [drill, setDrill] = useState10(null);
-  const inInfo = useContext11(InInfo);
+  const inInfo = useContext12(InInfo);
   const down = useRef8(null);
   const layout = useMemo5(() => waterfallLayout(spec, width), [spec, width]);
-  const tip = hover === null || !layout.bars[hover] ? null : waterfallTip(spec, hover, layout);
+  const tip = hover === null || !layout.bars[hover] ? null : { ...waterfallTip(spec, hover, layout), key: String(spec.x[hover]) };
   const unit = spec.series[0]?.unit ?? spec.unit;
   const last = layout.bars.length - 1;
   const shown = hover ?? (layout.bars[last] ? last : null);
@@ -4567,14 +4588,17 @@ function XYChart({ spec }) {
   const [hover, setHover] = useState11(null);
   const [drill, setDrill] = useState11(null);
   const down = useRef9(null);
-  const inInfo = useContext12(InInfo);
+  const inInfo = useContext13(InInfo);
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const n = spec.x.length;
   const piled = spec.type === "stacked" || spec.type === "area";
   const bands = useMemo6(() => piled ? stackSeries(spec.series, n) : null, [spec, n, piled]);
   const scales = useMemo6(() => chartScales(spec, bands), [spec, bands]);
   const layout = useMemo6(() => xyLayout(spec, width, scales), [spec, width, scales]);
-  const tip = useMemo6(() => hover === null ? null : xyTip(spec, hover, layout), [spec, hover, layout]);
+  const tip = useMemo6(
+    () => hover === null ? null : { ...xyTip(spec, hover, layout), key: String(spec.x[hover]) },
+    [spec, hover, layout]
+  );
   function pickAt(e) {
     const r = svg.current?.getBoundingClientRect();
     if (!r || !r.width) return;
@@ -4850,13 +4874,13 @@ function niceStep(rough) {
 }
 
 // src/blocks/calendar/Calendar.tsx
-import { useContext as useContext18 } from "react";
+import { useContext as useContext19 } from "react";
 
 // src/core/info/ItemPeek.tsx
 import {
   createContext as createContext7,
   useCallback as useCallback2,
-  useContext as useContext13,
+  useContext as useContext14,
   useId as useId2,
   useLayoutEffect as useLayoutEffect3,
   useState as useState12
@@ -4874,7 +4898,7 @@ function StripPeeks({ has, children }) {
   ] });
 }
 function ItemPeek({ peek }) {
-  const hand = useContext13(PeekHost);
+  const hand = useContext14(PeekHost);
   const owner = useId2();
   useLayoutEffect3(() => {
     hand?.(owner, peek);
@@ -4885,13 +4909,13 @@ function ItemPeek({ peek }) {
 }
 
 // src/core/info/useInfo.tsx
-import { useContext as useContext17, useLayoutEffect as useLayoutEffect7, useRef as useRef12 } from "react";
+import { useContext as useContext18, useLayoutEffect as useLayoutEffect7, useRef as useRef12 } from "react";
 
 // src/core/info/InfoBoard.tsx
 import {
   createContext as createContext8,
   useCallback as useCallback3,
-  useContext as useContext14,
+  useContext as useContext15,
   useLayoutEffect as useLayoutEffect4,
   useMemo as useMemo8,
   useState as useState13
@@ -4992,10 +5016,10 @@ function InfoMark({ title, expanded, onToggle, ref }) {
 }
 
 // src/core/info/InfoPeek.tsx
-import { useContext as useContext16, useEffect as useEffect4, useLayoutEffect as useLayoutEffect6, useRef as useRef11 } from "react";
+import { useContext as useContext17, useEffect as useEffect4, useLayoutEffect as useLayoutEffect6, useRef as useRef11 } from "react";
 
 // src/core/info/InfoContent.tsx
-import { useContext as useContext15, useMemo as useMemo9 } from "react";
+import { useContext as useContext16, useMemo as useMemo9 } from "react";
 
 // src/core/info/Collage.tsx
 import { useCallback as useCallback4, useLayoutEffect as useLayoutEffect5, useRef as useRef10, useState as useState15 } from "react";
@@ -5186,8 +5210,8 @@ function InfoHead({ title, meta, onClose, titleId, titleRef }) {
 // src/core/info/InfoContent.tsx
 import { Fragment as Fragment11, jsx as jsx36, jsxs as jsxs30 } from "react/jsx-runtime";
 function InfoContent({ title, meta, info, compact, onClose, titleId, titleRef }) {
-  const draw = useContext15(DrawBlocks);
-  const caps = useContext15(HostCapsContext);
+  const draw = useContext16(DrawBlocks);
+  const caps = useContext16(HostCapsContext);
   const { collage, captions, facts, factsAt, body, actions } = useMemo9(() => arrangeInfo(info, caps), [info, caps]);
   const drawn2 = draw ? draw([...body, ...actions]) : [];
   const split = factsAt ?? body.length;
@@ -5215,7 +5239,7 @@ import { jsx as jsx37, jsxs as jsxs31 } from "react/jsx-runtime";
 var NOTCH_MARGIN = 14;
 function InfoPeek({ title, meta, info, onClose }) {
   const root = useRef11(null);
-  const anchor = useContext16(InfoBoardContext)?.open?.anchor;
+  const anchor = useContext17(InfoBoardContext)?.open?.anchor;
   const mark = useRef11(anchor);
   mark.current = anchor;
   const place2 = () => {
@@ -5241,6 +5265,21 @@ function InfoPeek({ title, meta, info, onClose }) {
       watcher?.disconnect();
     };
   }, []);
+  const close = useRef11(onClose);
+  close.current = onClose;
+  useEffect4(() => {
+    const layer = pushLayer();
+    const onKey = (e) => {
+      if (e.key !== "Escape" || !isTopLayer(layer)) return;
+      e.stopImmediatePropagation();
+      close.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      popLayer(layer);
+    };
+  }, []);
   useEffect4(() => {
     const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
@@ -5256,10 +5295,10 @@ import { jsx as jsx38 } from "react/jsx-runtime";
 var NOTHING = { has: false, mark: null, peek: null, open: () => {
 } };
 function useInfo({ info, title, meta, id }) {
-  const inInfo = useContext17(InInfo);
-  const draw = useContext17(DrawBlocks);
-  const slot = useContext17(BlockSlot);
-  const board = useContext17(InfoBoardContext);
+  const inInfo = useContext18(InInfo);
+  const draw = useContext18(DrawBlocks);
+  const slot = useContext18(BlockSlot);
+  const board = useContext18(InfoBoardContext);
   const markRef = useRef12(null);
   const key = `${slot ?? ""}#${id}`;
   useLayoutEffect7(() => {
@@ -5327,7 +5366,7 @@ function Event({ event: e, id }) {
   ] });
 }
 function Calendar({ date, title, events, week, ask }) {
-  const { fill } = useContext18(BlockActions);
+  const { fill } = useContext19(BlockActions);
   const now = /* @__PURE__ */ new Date();
   const day = parts(date);
   const next = nextEvent(events, date, now);
@@ -5415,7 +5454,7 @@ function infoOf(block) {
 
 // src/core/info/read.ts
 var MAX_BLOCKS = 6;
-var MAX_LABELS = 6;
+var MAX_LABELS = 12;
 var TITLE_MAX = 60;
 var insideInfo = 0;
 function insideDetails() {
@@ -5536,7 +5575,7 @@ function readCalendar(raw, here, depth, readChild) {
 }
 
 // src/blocks/calendar_add/CalendarAdd.tsx
-import { useContext as useContext19 } from "react";
+import { useContext as useContext20 } from "react";
 
 // src/lib/csv.ts
 function csvCell(value) {
@@ -5967,7 +6006,7 @@ function fileName(title) {
   return `${title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim() || "event"}.ics`;
 }
 function CalendarAdd(block) {
-  const { openOutside } = useContext19(HostCapsContext);
+  const { openOutside } = useContext20(HostCapsContext);
   if (!openOutside) return null;
   const ev = { type: "calendar_add", ...block };
   const save = () => {
@@ -6025,7 +6064,7 @@ function endsBefore(start, end) {
 }
 
 // src/blocks/person/Person.tsx
-import { useContext as useContext20, useState as useState16 } from "react";
+import { useContext as useContext21, useState as useState16 } from "react";
 import { jsx as jsx41, jsxs as jsxs34 } from "react/jsx-runtime";
 function initialsOf(name) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -6034,7 +6073,7 @@ function initialsOf(name) {
   return (first + last).toLocaleUpperCase();
 }
 function Person({ name, role, image, url }) {
-  const { remoteImages, openOutside } = useContext20(HostCapsContext);
+  const { remoteImages, openOutside } = useContext21(HostCapsContext);
   const [failed, setFailed] = useState16(false);
   const photo = image && remoteImages && !failed;
   return /* @__PURE__ */ jsxs34("div", { className: "hb-person", children: [
@@ -6060,14 +6099,14 @@ function readPerson(raw, here) {
 }
 
 // src/blocks/quote/Quote.tsx
-import { useContext as useContext21 } from "react";
+import { useContext as useContext22 } from "react";
 import { Fragment as Fragment13, jsx as jsx42, jsxs as jsxs35 } from "react/jsx-runtime";
 var STAR_COUNT = 5;
 function ratingLabel(rating) {
   return `Rated ${Math.round(rating * 10) / 10} of ${STAR_COUNT}`;
 }
 function Quote({ text, source, author, rating, url }) {
-  const { openOutside } = useContext21(HostCapsContext);
+  const { openOutside } = useContext22(HostCapsContext);
   const from = url && openOutside ? /* @__PURE__ */ jsx42("a", { href: url, target: "_blank", rel: "noreferrer", children: source }) : source;
   return /* @__PURE__ */ jsxs35("figure", { className: "hb-quote", children: [
     /* @__PURE__ */ jsx42("blockquote", { className: "hb-quote-text", children: `\u201C${text}\u201D` }),
@@ -6124,7 +6163,7 @@ function Callout({ tone: tone4, title, text }) {
 }
 
 // src/blocks/upnext/UpNext.tsx
-import { useContext as useContext22 } from "react";
+import { useContext as useContext23 } from "react";
 
 // src/lib/EventArt.tsx
 import { useId as useId3 } from "react";
@@ -6346,7 +6385,7 @@ var dayOf2 = (iso) => {
   return new Date(y, m - 1, d);
 };
 function Card({ item, compact, id }) {
-  const { fill } = useContext22(BlockActions);
+  const { fill } = useContext23(BlockActions);
   const details2 = useInfo({ info: item.info, title: item.infoTitle ?? item.title, meta: item.time ?? item.amount, id });
   const day = dayOf2(item.date);
   const card = /* @__PURE__ */ jsxs38(
@@ -6485,7 +6524,7 @@ function readWeather(raw, here) {
 }
 
 // src/blocks/widget/Widget.tsx
-import { Fragment as Fragment16, useContext as useContext24, useId as useId4, useMemo as useMemo11, useState as useState19 } from "react";
+import { Fragment as Fragment16, useContext as useContext25, useId as useId4, useMemo as useMemo11, useState as useState19 } from "react";
 
 // src/blocks/kpis/Kpis.tsx
 import { Fragment as Fragment14, jsx as jsx47, jsxs as jsxs40 } from "react/jsx-runtime";
@@ -6598,7 +6637,7 @@ function Source({ text, url, title, items }) {
 import { useState as useState18 } from "react";
 
 // src/blocks/table/StructuredTable.tsx
-import { useContext as useContext23, useMemo as useMemo10, useRef as useRef13, useState as useState17 } from "react";
+import { useContext as useContext24, useMemo as useMemo10, useRef as useRef13, useState as useState17 } from "react";
 
 // src/blocks/table/sort.ts
 var GAP2 = "\u2013";
@@ -6759,7 +6798,7 @@ function StructuredTable({ caption: caption2, columns, rows, filterable, page, a
   const [picked, setPicked] = useState17([]);
   const [answer, setAnswer] = useState17(null);
   const taps = useRef13(0);
-  const { send } = useContext23(BlockActions);
+  const { send } = useContext24(BlockActions);
   const live = livePicks(rows, columns, picked);
   if (live.length !== picked.length) setPicked(live);
   const searching = filterable || interactive;
@@ -6785,51 +6824,61 @@ function StructuredTable({ caption: caption2, columns, rows, filterable, page, a
   const message = pickedMessage(caption2, columns, rows, picked);
   const span = columns.length + (interactive ? 1 : 0);
   const anyInfo = rows.some((r) => r.info?.length);
+  const scroller = useRef13(null);
+  const view = useWidth(scroller);
   return /* @__PURE__ */ jsxs42("div", { className: `hb-card hb-table-card hb-table hb-table-structured${interactive ? " hb-table-interactive" : ""}`, children: [
-    /* @__PURE__ */ jsxs42("table", { className: "hb-table-grid", children: [
-      caption2 && /* @__PURE__ */ jsx49("caption", { className: "hb-table-caption", children: caption2 }),
-      /* @__PURE__ */ jsx49("thead", { children: /* @__PURE__ */ jsxs42("tr", { children: [
-        interactive && /* @__PURE__ */ jsx49("th", { className: "hb-pick", scope: "col", "aria-label": "Select" }),
-        columns.map((c, ci) => /* @__PURE__ */ jsx49("th", { scope: "col", className: cellClass(c.align, anyInfo && ci === 0), children: c.label }, c.id))
-      ] }) }),
-      /* @__PURE__ */ jsxs42("tbody", { children: [
-        slice.map((row, i) => {
-          const key = rowKey(row, columns);
-          const first = columns[0] ? shownCell(row.cells[columns[0].id], columns[0]) : "";
-          return /* @__PURE__ */ jsx49(
-            TableRow,
-            {
-              row,
-              rows,
-              columns,
-              id: `rows.${rows.indexOf(row)}`,
-              first,
-              span,
-              sticky: anyInfo,
-              pick: interactive ? {
-                checked: picked.includes(key),
-                onChange: () => setPicked((p) => p.includes(key) ? p.filter((x) => x !== key) : [...p, key]),
-                label: `Select row ${first || `#${(current - 1) * PAGE2 + i + 1}`}`
-              } : null
-            },
-            rowKeys.get(row) ?? rowKey(row, columns)
-          );
-        }),
-        !slice.length && /* @__PURE__ */ jsx49("tr", { children: /* @__PURE__ */ jsx49("td", { colSpan: span, className: "hb-table-empty-cell", children: searching && query.trim() ? `Nothing matches \u201C${query.trim()}\u201D.` : "No rows match." }) })
-      ] }),
-      aggregates.length > 0 && /* @__PURE__ */ jsx49("tfoot", { children: /* @__PURE__ */ jsxs42("tr", { children: [
-        interactive && /* @__PURE__ */ jsx49("td", { className: "hb-pick" }),
-        columns.map((column, ci) => {
-          const a = aggregates.find((item) => item.column === column.id);
-          if (!a) return /* @__PURE__ */ jsx49("td", {}, column.id);
-          const value = aggregateValue(filtered, a);
-          return /* @__PURE__ */ jsxs42("td", { children: [
-            /* @__PURE__ */ jsx49("span", { className: "hb-table-aggregate-label", children: ci === 0 ? a.label : aggregateLabel(a.op) }),
-            value !== null ? ` ${formatNumber(value)}` : ` ${shownCell(void 0, column)}`
-          ] }, column.id);
-        })
-      ] }) })
-    ] }),
+    /* @__PURE__ */ jsx49(
+      "div",
+      {
+        ref: scroller,
+        className: "hb-table-x",
+        style: anyInfo ? { "--hb-table-view": `${view}px` } : void 0,
+        children: /* @__PURE__ */ jsxs42("table", { className: "hb-table-grid", children: [
+          caption2 && /* @__PURE__ */ jsx49("caption", { className: "hb-table-caption", children: caption2 }),
+          /* @__PURE__ */ jsx49("thead", { children: /* @__PURE__ */ jsxs42("tr", { children: [
+            interactive && /* @__PURE__ */ jsx49("th", { className: "hb-pick", scope: "col", "aria-label": "Select" }),
+            columns.map((c, ci) => /* @__PURE__ */ jsx49("th", { scope: "col", className: cellClass(c.align, anyInfo && ci === 0), children: c.label }, c.id))
+          ] }) }),
+          /* @__PURE__ */ jsxs42("tbody", { children: [
+            slice.map((row, i) => {
+              const key = rowKey(row, columns);
+              const first = columns[0] ? shownCell(row.cells[columns[0].id], columns[0]) : "";
+              return /* @__PURE__ */ jsx49(
+                TableRow,
+                {
+                  row,
+                  rows,
+                  columns,
+                  id: `rows.${rows.indexOf(row)}`,
+                  first,
+                  span,
+                  sticky: anyInfo,
+                  pick: interactive ? {
+                    checked: picked.includes(key),
+                    onChange: () => setPicked((p) => p.includes(key) ? p.filter((x) => x !== key) : [...p, key]),
+                    label: `Select row ${first || `#${(current - 1) * PAGE2 + i + 1}`}`
+                  } : null
+                },
+                rowKeys.get(row) ?? rowKey(row, columns)
+              );
+            }),
+            !slice.length && /* @__PURE__ */ jsx49("tr", { children: /* @__PURE__ */ jsx49("td", { colSpan: span, className: "hb-table-empty-cell", children: searching && query.trim() ? `Nothing matches \u201C${query.trim()}\u201D.` : "No rows match." }) })
+          ] }),
+          aggregates.length > 0 && /* @__PURE__ */ jsx49("tfoot", { children: /* @__PURE__ */ jsxs42("tr", { children: [
+            interactive && /* @__PURE__ */ jsx49("td", { className: "hb-pick" }),
+            columns.map((column, ci) => {
+              const a = aggregates.find((item) => item.column === column.id);
+              if (!a) return /* @__PURE__ */ jsx49("td", {}, column.id);
+              const value = aggregateValue(filtered, a);
+              return /* @__PURE__ */ jsxs42("td", { children: [
+                /* @__PURE__ */ jsx49("span", { className: "hb-table-aggregate-label", children: ci === 0 ? a.label : aggregateLabel(a.op) }),
+                value !== null ? ` ${formatNumber(value)}` : ` ${shownCell(void 0, column)}`
+              ] }, column.id);
+            })
+          ] }) })
+        ] })
+      }
+    ),
     (searching || pages > 1 || interactive) && /* @__PURE__ */ jsxs42("div", { className: "hb-table-tools", children: [
       searching && /* @__PURE__ */ jsx49(
         "input",
@@ -6926,6 +6975,7 @@ function Table(props) {
   const change = columns.map((_, c) => isChangeColumn(rows, c));
   const largest = columns.map((_, c) => change[c] ? largestChange(rows, c) : 0);
   const withBars = rows.length >= MINI_BARS_FROM;
+  const headless = columns.every((name) => !name.trim());
   const cellClass2 = (c, text, extra = "") => [
     numeric[c] ? "hb-num" : "",
     c === 0 ? "hb-first" : "",
@@ -6936,7 +6986,7 @@ function Table(props) {
   return /* @__PURE__ */ jsxs43("div", { className: "hb-card hb-table-card", children: [
     caption2 && /* @__PURE__ */ jsx50("div", { className: "hb-chart-title hb-table-caption", children: /* @__PURE__ */ jsx50(InlineText, { text: caption2 }) }),
     /* @__PURE__ */ jsx50("div", { className: "hb-table-scroll", children: /* @__PURE__ */ jsxs43("table", { className: columns.length >= 3 ? "hb-table hb-table-wide" : "hb-table", children: [
-      /* @__PURE__ */ jsx50("thead", { children: /* @__PURE__ */ jsx50("tr", { children: columns.map((name, c) => /* @__PURE__ */ jsx50("th", { "aria-sort": ariaSort(sort, c), className: cellClass2(c, name, sort?.column === c ? "hb-sorted" : ""), children: /* @__PURE__ */ jsxs43("button", { type: "button", onClick: () => setSort(nextSort(sort, c)), children: [
+      !headless && /* @__PURE__ */ jsx50("thead", { children: /* @__PURE__ */ jsx50("tr", { children: columns.map((name, c) => /* @__PURE__ */ jsx50("th", { "aria-sort": ariaSort(sort, c), className: cellClass2(c, name, sort?.column === c ? "hb-sorted" : ""), children: /* @__PURE__ */ jsxs43("button", { type: "button", onClick: () => setSort(nextSort(sort, c)), children: [
         /* @__PURE__ */ jsx50("span", { children: name }),
         /* @__PURE__ */ jsx50("span", { className: "hb-sort", "aria-hidden": "true", children: sortMark(sort, c) }),
         c === bestColumn && /* @__PURE__ */ jsx50("span", { className: "hb-chip hb-chip-soft", children: "Best" })
@@ -8328,7 +8378,7 @@ function Widget({ block }) {
   return /* @__PURE__ */ jsx51(WidgetState, { block }, block.id);
 }
 function WidgetState({ block }) {
-  const { fill } = useContext24(BlockActions);
+  const { fill } = useContext25(BlockActions);
   const uid = `hb-widget-${useId4().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const [values, setValues] = useState19(() => initialState(block.state));
   const computed = useMemo11(() => evaluateComputed(block.computed, { data: block.data, state: values }), [block, values]);
@@ -8577,7 +8627,7 @@ function readCallout(raw, here) {
 }
 
 // src/blocks/cards/Cards.tsx
-import { useContext as useContext25 } from "react";
+import { useContext as useContext26 } from "react";
 import { Fragment as Fragment18, jsx as jsx52, jsxs as jsxs45 } from "react/jsx-runtime";
 var STATUS_TONE = { active: "good", done: "good", parked: "warn", archived: "neutral" };
 var RING_STROKE = {
@@ -8608,7 +8658,7 @@ function Shelf({ shelf, layout, path }) {
   ] });
 }
 function Card2({ card, layout, id }) {
-  const { send } = useContext25(BlockActions);
+  const { send } = useContext26(BlockActions);
   const details2 = useInfo({ info: card.info, title: card.infoTitle ?? card.title, id });
   const tap = details2.has ? (e) => {
     if (!e.target.closest("a, button")) details2.open();
@@ -8914,13 +8964,13 @@ function readAction2(v) {
 }
 
 // src/blocks/tasks/Tasks.tsx
-import { useContext as useContext26 } from "react";
+import { useContext as useContext27 } from "react";
 import { Fragment as Fragment19, jsx as jsx53, jsxs as jsxs46 } from "react/jsx-runtime";
 var GLYPH = { todo: "\u25CB", doing: "\u25D0", blocked: "\u2715", done: "\u25CF" };
 var STATUS_TONE2 = { todo: "neutral", doing: "good", blocked: "bad", done: "good" };
 var PRIORITY_TONE = { low: "neutral", med: "warn", high: "bad" };
 function Tasks({ items, title }) {
-  const { send } = useContext26(BlockActions);
+  const { send } = useContext27(BlockActions);
   return /* @__PURE__ */ jsxs46("figure", { className: "hb-tasks", children: [
     title && /* @__PURE__ */ jsx53("figcaption", { className: "hb-chart-title", children: title }),
     /* @__PURE__ */ jsx53("ul", { className: "hb-task-list", children: items.map((task, i) => /* @__PURE__ */ jsx53(Task, { task, id: `items.${i}`, onRun: task.run ? () => send(task.run) : void 0 }, i)) })
@@ -9031,10 +9081,10 @@ function readResult(raw, here) {
 }
 
 // src/blocks/suggestions/Suggestions.tsx
-import { useContext as useContext27 } from "react";
+import { useContext as useContext28 } from "react";
 import { jsx as jsx55, jsxs as jsxs48 } from "react/jsx-runtime";
 function Suggestions({ items, title }) {
-  const { send } = useContext27(BlockActions);
+  const { send } = useContext28(BlockActions);
   return /* @__PURE__ */ jsxs48("figure", { className: "hb-suggestions", children: [
     title && /* @__PURE__ */ jsx55("figcaption", { className: "hb-chart-title", children: title }),
     /* @__PURE__ */ jsx55("ul", { className: "hb-sug-list", children: items.map((s, i) => /* @__PURE__ */ jsxs48("li", { className: "hb-sug", children: [
@@ -9721,7 +9771,7 @@ function readChips(raw, here) {
 }
 
 // src/blocks/form/Form.tsx
-import { useContext as useContext28 } from "react";
+import { useContext as useContext29 } from "react";
 
 // src/blocks/form/read.ts
 var MAX_FIELDS = 12;
@@ -9941,7 +9991,7 @@ function fitting(field, value) {
 // src/blocks/form/Form.tsx
 import { jsx as jsx59, jsxs as jsxs52 } from "react/jsx-runtime";
 function Form(form) {
-  const { send } = useContext28(BlockActions);
+  const { send } = useContext29(BlockActions);
   const [draft, writeDraft] = useStoredValue({
     door: "identity",
     field: "~v",
@@ -10495,7 +10545,7 @@ function Tabs({ labels: labels2, badges = [], panel }) {
 }
 
 // src/blocks/list/List.tsx
-import { useContext as useContext29, useState as useState24 } from "react";
+import { useContext as useContext30, useState as useState24 } from "react";
 
 // src/blocks/list/rowAvatar.ts
 var AVATAR_COLOURS = [1, 3, 8, 4, 6];
@@ -10531,7 +10581,7 @@ function List({ title, ranked, items, max }) {
   ] });
 }
 function ListRow({ item, rank, ceiling, id }) {
-  const { send } = useContext29(BlockActions);
+  const { send } = useContext30(BlockActions);
   const details2 = useInfo({ info: item.info, title: item.infoTitle ?? item.title, id });
   const [photoFailed, setPhotoFailed] = useState24(false);
   const lead = rowLead(item, rank !== null, photoFailed);
@@ -11785,7 +11835,7 @@ function readTile(item) {
 }
 
 // src/blocks/tiles/Tiles.tsx
-import { useContext as useContext30, useState as useState29 } from "react";
+import { useContext as useContext31, useState as useState29 } from "react";
 import { Fragment as Fragment27, jsx as jsx72, jsxs as jsxs64 } from "react/jsx-runtime";
 var WASHES = [1, 4, 8, 3, 6];
 function Tiles({ items }) {
@@ -11797,7 +11847,7 @@ function tapOf(tile, send, fill) {
   return void 0;
 }
 function Tile2({ tile, wash, id }) {
-  const { send, fill } = useContext30(BlockActions);
+  const { send, fill } = useContext31(BlockActions);
   const details2 = useInfo({ info: tile.info, title: tile.infoTitle ?? tile.title, id });
   const [photoFailed, setPhotoFailed] = useState29(false);
   const tap = tapOf(tile, send, fill);
@@ -11946,10 +11996,10 @@ function readBriefing(raw, here) {
 }
 
 // src/blocks/prepared/Prepared.tsx
-import { useContext as useContext31, useState as useState30 } from "react";
+import { useContext as useContext32, useState as useState30 } from "react";
 import { jsx as jsx74, jsxs as jsxs66 } from "react/jsx-runtime";
 function IdeaCard({ idea, group }) {
-  const { fill } = useContext31(BlockActions);
+  const { fill } = useContext32(BlockActions);
   const [broken, setBroken] = useState30(false);
   return /* @__PURE__ */ jsxs66("button", { type: "button", className: "hb-prep-idea", onClick: () => fill(`Tell me more about ${idea.title} for ${group}`), children: [
     !broken && /* @__PURE__ */ jsx74("img", { src: idea.photo, alt: "", loading: "lazy", onError: () => setBroken(true) }),
@@ -11960,7 +12010,7 @@ function IdeaCard({ idea, group }) {
   ] });
 }
 function GroupView({ group }) {
-  const { fill } = useContext31(BlockActions);
+  const { fill } = useContext32(BlockActions);
   return /* @__PURE__ */ jsxs66("article", { className: "hb-prep-group", children: [
     /* @__PURE__ */ jsxs66("div", { className: "hb-prep-head", children: [
       /* @__PURE__ */ jsx74("span", { className: "hb-prep-title", children: group.title }),
@@ -12065,7 +12115,7 @@ function readTracker(raw, here) {
 }
 
 // src/blocks/tracker/Tracker.tsx
-import { useContext as useContext32, useEffect as useEffect10, useState as useState31 } from "react";
+import { useContext as useContext33, useEffect as useEffect10, useState as useState31 } from "react";
 import { Fragment as Fragment29, jsx as jsx75, jsxs as jsxs67 } from "react/jsx-runtime";
 var VIEW_KEY = "hermes-genui.tracker.view";
 var SEEN_KEY = "hermes-genui.tracker.handled";
@@ -12107,7 +12157,7 @@ function More({ d }) {
   ] });
 }
 function CardView({ card }) {
-  const { fill } = useContext32(BlockActions);
+  const { fill } = useContext33(BlockActions);
   return /* @__PURE__ */ jsxs67("article", { className: `hb-tr-card hb-tr-${card.state}`, children: [
     /* @__PURE__ */ jsxs67("div", { className: "hb-tr-top", children: [
       /* @__PURE__ */ jsx75("span", { className: "hb-tr-title", children: card.title }),
@@ -12139,7 +12189,7 @@ function RowView({ row, onReopen }) {
   ] });
 }
 function Tracker({ need, handled }) {
-  const { rest } = useContext32(BlockActions);
+  const { rest } = useContext33(BlockActions);
   const [view, setView] = useState31(() => stored2(VIEW_KEY) === "done" ? "done" : "need");
   const [reopened, setReopened] = useState31([]);
   const [pulse, setPulse] = useState31(false);
@@ -12273,11 +12323,11 @@ var REGISTRY = {
 };
 
 // src/core/FollowUps.tsx
-import { useContext as useContext33, useRef as useRef22, useState as useState32 } from "react";
+import { useContext as useContext34, useRef as useRef22, useState as useState32 } from "react";
 import { jsx as jsx78, jsxs as jsxs69 } from "react/jsx-runtime";
 var PENDING_WORD = "Pending\u2026";
 function FollowUps({ items }) {
-  const { send } = useContext33(BlockActions);
+  const { send } = useContext34(BlockActions);
   const [said, setSaid] = useState32(null);
   const taps = useRef22(0);
   return /* @__PURE__ */ jsxs69("div", { className: "hb-followups", children: [
@@ -12423,7 +12473,7 @@ function readOne(raw, here, depth) {
 }
 
 // src/core/info/InfoPanel.tsx
-import { useContext as useContext34, useEffect as useEffect11, useId as useId8, useLayoutEffect as useLayoutEffect10, useRef as useRef23, useState as useState33 } from "react";
+import { useContext as useContext35, useEffect as useEffect11, useId as useId8, useLayoutEffect as useLayoutEffect10, useRef as useRef23, useState as useState33 } from "react";
 
 // src/core/info/place.ts
 var TITLE_Y = 24;
@@ -12452,8 +12502,8 @@ function panelWidth(info) {
 // src/core/info/InfoPanel.tsx
 import { jsx as jsx79, jsxs as jsxs70 } from "react/jsx-runtime";
 function BoardInfoPanel() {
-  const board = useContext34(InfoBoardContext);
-  useContext34(BoardWidth);
+  const board = useContext35(InfoBoardContext);
+  useContext35(BoardWidth);
   const open = board?.open;
   if (!board?.wide || !open || open.mode !== "panel" || !open.anchor.isConnected) return null;
   return /* @__PURE__ */ jsx79(InfoPanel, { open, onClose: board.close, onNoRoom: board.showPeek }, open.id);
@@ -12613,7 +12663,7 @@ function blockKey(b, i, carried2) {
   return i;
 }
 function Slotted({ block, flat }) {
-  const parent = useContext35(BlockSlot);
+  const parent = useContext36(BlockSlot);
   const slot = parent === null ? flat : `${parent}/${flat}`;
   return /* @__PURE__ */ jsx80(BlockSlot.Provider, { value: slot, children: /* @__PURE__ */ jsx80(Placed, { block }) });
 }
@@ -12789,7 +12839,7 @@ function subscribe(id, cb) {
 }
 
 // src/core/LivingBoards.tsx
-import { useContext as useContext36, useEffect as useEffect13, useState as useState34 } from "react";
+import { useContext as useContext37, useEffect as useEffect13, useState as useState34 } from "react";
 import { jsx as jsx81, jsxs as jsxs72 } from "react/jsx-runtime";
 var HISTORY_SHOWN = 4;
 function LiveRow({ id, version: version2, updatedAt, links, viewing, onShow, canReach }) {
@@ -12844,7 +12894,7 @@ function LinkChip({ link }) {
   ] });
 }
 function LinkedBoard({ link }) {
-  const actions = useContext36(BlockActions);
+  const actions = useContext37(BlockActions);
   const rest = actions.rest;
   const [board, setBoard] = useState34("loading");
   useEffect13(() => {
@@ -12907,7 +12957,7 @@ function LivePointer({ id, address }) {
 }
 
 // src/host/ExportChrome.tsx
-import { useContext as useContext37, useEffect as useEffect14, useLayoutEffect as useLayoutEffect11, useRef as useRef25, useState as useState35 } from "react";
+import { useContext as useContext38, useEffect as useEffect14, useLayoutEffect as useLayoutEffect11, useRef as useRef25, useState as useState35 } from "react";
 import { Fragment as Fragment32, jsx as jsx82, jsxs as jsxs73 } from "react/jsx-runtime";
 var CONTAINER = ["row", "section", "grid", "columns", "tabs"];
 var EXPORT_BTN = 26;
@@ -12929,7 +12979,7 @@ function cornerOf(block, tag) {
 }
 function useExportChrome(args) {
   const { blocks, stored: stored3, boardId: boardId2, drawnVersion, getBoard, getHost } = args;
-  const actions = useContext37(BlockActions);
+  const actions = useContext38(BlockActions);
   const [found, setFound] = useState35([]);
   const foundRef = useRef25([]);
   const [pending, setPending] = useState35(false);
@@ -13255,7 +13305,7 @@ function committedVersion(data, said, viewing) {
 var NO_BLOCKS = [];
 function BlockTag({ id, streaming, load }) {
   const validId = typeof id === "string" && ID_PATTERN.test(id);
-  const actions = useContext38(BlockActions);
+  const actions = useContext39(BlockActions);
   const address = validId ? `${actions.sessionScope ?? ""}|${id}` : "";
   const [state, setState] = useState36({ kind: "loading" });
   const [viewing, setViewing] = useState36(null);
@@ -14559,7 +14609,263 @@ var timeline_default = "/* Timeline */\n.hb-timeline { display: flex; flex-direc
 var layout_default = "/* Containers. A row's small cards (stats, badges) end at the same height; a tall block never sits in a row\n   (layout/read.ts draws that row as a stack). */\n.hb-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }\n.hb-row-cell { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; }\n.hb-row-cell > * { flex: 1; }\n/* A block placed inside a row cell: the wrapper takes the flex:1 above and the block fills it, ending at the same\n   height it would have sitting there directly. */\n.hb-row-cell > .hb-place > * { height: 100%; }\n/* Grid: each cell keeps its block's own height, top-aligned in its row. */\n.hb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-items: start; }\n.hb-grid-cell { min-width: 0; display: flex; flex-direction: column; }\n.hb-row-cell-own { flex: none; align-self: center; }\n.hb-section { display: flex; flex-direction: column; gap: 8px; }\n.hb-section-body { display: flex; flex-direction: column; gap: 10px; }\n.hb-section .hb-card { background: var(--hb-well); border-color: transparent; }\n.hb-section-toggle {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 0;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n.hb-section-toggle .hb-card-title { flex: 1; min-width: 0; }\n.hb-chevron { flex: none; color: var(--hb-muted); transition: transform 0.2s var(--hb-ease-out); }\n.hb-chevron-open { transform: rotate(90deg); }\n/* Tabs: underlined tab buttons in a bar that scrolls sideways when they don't fit, above one panel of blocks. */\n.hb-tabs { display: flex; flex-direction: column; gap: 10px; min-width: 0; }\n.hb-tab-bar {\n  display: flex;\n  gap: 2px;\n  overflow-x: auto;\n  overflow-y: hidden;\n  scrollbar-width: none;\n  border-bottom: 1px solid var(--hb-line);\n}\n.hb-tab-bar::-webkit-scrollbar { display: none; }\n.hb-tab {\n  flex: none;\n  margin-bottom: -1px;\n  padding: 7px 12px 8px;\n  border: 0;\n  border-bottom: 2px solid transparent;\n  border-radius: 8px 8px 0 0;\n  background: none;\n  color: var(--hb-muted);\n  font: inherit;\n  font-size: 13.5px;\n  font-weight: 600;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: color 0.15s, border-color 0.15s, background 0.15s;\n}\n.hb-tab:hover { color: var(--hb-ink-2); background: var(--hb-well); }\n.hb-tab-on, .hb-tab-on:hover { color: var(--hb-accent-ink); border-bottom-color: var(--hb-accent); background: none; }\n.hb-tab:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: -2px; }\n.hb-tab-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 99px;\n  background: var(--hb-well); color: var(--hb-ink-2); font-size: 11px; line-height: 18px; text-align: center;\n  font-variant-numeric: tabular-nums; vertical-align: 1px; }\n.hb-tab-on .hb-tab-badge { background: var(--hb-accent); color: var(--hb-on-accent); }\n.hb-tab-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }\n\n/* Columns: dashboards side by side, each block at its own height (a short card beside a tall one stays short). */\n.hb-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 10px; align-items: start; }\n.hb-column { min-width: 0; display: flex; flex-direction: column; gap: 10px; }\n/* Beside other blocks a table's card fills its column or cell (on its own it hugs its columns); a place around it\n   changes nothing about that. */\n:is(.hb-column, .hb-grid-cell) > .hb-table-card,\n:is(.hb-column, .hb-grid-cell) > .hb-place > .hb-table-card { width: auto; }\n";
 
 // src/blocks/chart/chart.css
-var chart_default = "/* Charts are drawn at their real width and fill their place inside a layout block (a column, a cell, a tab). At the\n   top of a reply, placed or not, they stop at 720px; a long line (60+ points) takes the board's full width. */\n.hb-chart { margin: 0; padding: 14px 16px 10px; }\n.hb-blocks > .hb-chart:not(.hb-chart-wide),\n.hb-blocks > .hb-place > .hb-chart:not(.hb-chart-wide),\n.hb-blocks > .hb-slot > .hb-chart:not(.hb-chart-wide),\n.hb-blocks > .hb-slot > .hb-place > .hb-chart:not(.hb-chart-wide) { max-width: 720px; }\n.hb-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.hb-chart-title {\n  display: block;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  font-weight: 600;\n  color: var(--hb-muted);\n}\n.hb-chart-figure { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; min-width: 0; }\n.hb-chart-big {\n  font-size: 28px;\n  line-height: 1.15;\n  font-weight: 800;\n  letter-spacing: -0.03em;\n  font-variant-numeric: tabular-nums;\n}\n.hb-chart-at {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  color: var(--hb-muted);\n  font-variant-numeric: tabular-nums;\n}\n.hb-chart-other { margin-left: 8px; }\n.hb-chart-plot { position: relative; margin-top: 8px; }\n.hb-chart-svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; user-select: none; }\n.hb-chart-svg:focus-visible, .hb-pie-svg:focus-visible, .hb-hbar-grid:focus-visible {\n  outline: 2px solid var(--hb-accent);\n  outline-offset: 4px;\n  border-radius: 4px;\n}\n.hb-chart-source { margin-top: 2px; text-align: right; font-size: 11px; color: var(--hb-muted); }\n.hb-chart-caveat { margin-top: 6px; font-size: 11px; line-height: 1.35; color: var(--hb-muted); overflow-wrap: anywhere; }\n.hb-chart-axis-note { margin-top: 4px; font-size: 11px; color: var(--hb-muted); }\n\n/* Marks and text inside the drawings */\n.hb-chart-axis, .hb-chart-tick { font-size: 11px; fill: var(--hb-muted); font-variant-numeric: tabular-nums; }\n.hb-chart-value { font-size: 11.5px; font-weight: 500; fill: var(--hb-ink-2); font-variant-numeric: tabular-nums; }\n.hb-chart-end { font-size: 11.5px; font-weight: 600; fill: var(--hb-ink); font-variant-numeric: tabular-nums; }\n/* Text drawn over lines (a change line's Start label): a rim of the page's colour behind the letters. */\n.hb-chart-halo { paint-order: stroke; stroke: var(--hb-surface); stroke-width: 3px; stroke-linejoin: round; }\n.hb-chart-rule { stroke: var(--hb-line); }\n.hb-chart-rule-strong { stroke: var(--hb-line-strong); }\n/* A waterfall's connector: the balance carried across to the next bar. A guide, so the gridline's colour, not the\n   darker one an axis takes. */\n.hb-waterfall-link { stroke: var(--hb-line); stroke-width: 1; }\n.hb-chart-dot { stroke: var(--hb-surface); stroke-width: 2; }\n/* Where a column has no value: a tick on the baseline in the no-data colour, so an unknown is not read as a zero. */\n.hb-chart-gap { fill: var(--hb-well); }\n/* A range's band: its series colour, soft, with the line colour as its edge. */\n.hb-chart-band { fill-opacity: 0.2; stroke: var(--hb-line-strong); stroke-width: 1.25; }\n.hb-chart-svg g, .hb-hbar-bar { transition: opacity 0.15s var(--hb-ease-out); }\n.hb-chart-draw { animation: hb-chart-draw 1.2s var(--hb-ease-out) forwards; }\n@keyframes hb-chart-draw { to { stroke-dashoffset: 0; } }\n\n/* The hover card (ChartTip) */\n.hb-tip {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 5;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 120px;\n  padding: 8px 10px;\n  border: 1px solid var(--hb-line);\n  border-radius: 8px;\n  background: var(--hb-surface);\n  box-shadow: var(--hb-shadow);\n  color: var(--hb-ink);\n  font-size: 12.5px;\n  line-height: 1.35;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n  pointer-events: none;\n  opacity: 0;\n  transition: opacity 120ms var(--hb-ease-out);\n}\n.hb-tip-on { opacity: 1; }\n.hb-tip-title, .hb-tip-note { font-size: 11.5px; color: var(--hb-muted); }\n.hb-tip-row { display: flex; align-items: center; gap: 8px; }\n.hb-tip-row i { flex: none; width: 8px; height: 8px; border-radius: 2px; }\n.hb-tip-name { flex: 1; color: var(--hb-ink-2); }\n.hb-tip-value { margin-left: 12px; font-weight: 600; }\n\n@media (prefers-reduced-motion: reduce) {\n  .hb-chart-draw { animation: none; stroke-dashoffset: 0; }\n  .hb-tip, .hb-chart-svg g, .hb-hbar-bar, .hb-slice, .hb-pie-legend tr { transition: none; }\n}\n\n.hb-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  margin-top: 6px;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--hb-muted);\n}\n.hb-legend-item { display: inline-flex; align-items: center; gap: 6px; }\n.hb-legend-dot { flex: none; width: 10px; height: 10px; border-radius: 999px; }\n.hb-legend-value { color: var(--hb-ink-2); font-variant-numeric: tabular-nums; }\n\n/* Pie and donut: the legend sits beside the drawing from 440px wide, below it when narrower. It stops at 420px so\n   amounts stay near their names when the donut fills a wide section. */\n.hb-pie { container-type: inline-size; }\n.hb-pie-body { position: relative; display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }\n@container (min-width: 440px) {\n  .hb-pie-body { flex-direction: row; align-items: center; gap: 20px; }\n  .hb-pie-body .hb-pie-svg { margin: 0; }\n}\n.hb-pie-svg { display: block; flex: none; margin: 0 auto; user-select: none; }\n.hb-pie-total { font-size: 17px; font-weight: 650; fill: var(--hb-ink); font-variant-numeric: tabular-nums; }\n.hb-slice { cursor: pointer; stroke: var(--hb-surface); stroke-width: 2; stroke-linejoin: round; transition: opacity 0.15s var(--hb-ease-out); }\n.hb-pie-legend { flex: 1; min-width: 0; max-width: 420px; border-collapse: collapse; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }\n.hb-pie-legend tr { cursor: pointer; transition: opacity 0.15s var(--hb-ease-out); }\n.hb-pie-legend td { padding: 3px 12px 3px 0; vertical-align: top; }\n.hb-pie-legend td:last-child { padding-right: 0; }\n.hb-pie-swatch { width: 10px; }\n.hb-pie-swatch i { display: block; width: 10px; height: 10px; margin-top: 4px; border-radius: 3px; }\n.hb-pie-name { width: 100%; color: var(--hb-ink-2); overflow-wrap: anywhere; }\n.hb-pie-value { text-align: right; font-weight: 600; white-space: nowrap; }\n.hb-pie-share { text-align: right; color: var(--hb-muted); white-space: nowrap; }\n\n/* Horizontal bars: label | bar | value on each row. */\n.hb-hbar-box { position: relative; margin: 10px 0 4px; }\n.hb-hbar-grid {\n  display: grid;\n  grid-template-columns: fit-content(40%) minmax(0, 1fr) max-content;\n  gap: 8px 12px;\n  align-items: center;\n  font-size: 13px;\n}\n.hb-hbar-label { min-width: 64px; line-height: 17px; color: var(--hb-ink-2); }\n.hb-hbar-tracks, .hb-hbar-values { display: flex; flex-direction: column; gap: 4px; }\n.hb-hbar-track { position: relative; height: 14px; }\n.hb-hbar-zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--hb-line-strong); }\n.hb-hbar-bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; }\n.hb-hbar-value { line-height: 14px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.hb-hbar-many .hb-hbar-track { height: 12px; }\n.hb-hbar-many .hb-hbar-value { font-size: 12px; line-height: 12px; }\n.hb-hbar-up { color: var(--hb-good); }\n.hb-hbar-down { color: var(--hb-warn); }\n\n/* The drill-down detail (ChartDetail.tsx): one datum, focused, over the whole window \u2014 the same scrim, the same\n   z and appear as the photo strip's full-size view. It mounts BESIDE the chart figure, never inside the card: a\n   card that transforms or contains its own box \u2014 every entrance animation does, and Chrome measures a fixed\n   descendant then resolving to that box, not the window (probed on Chrome 157; the container-type the pie already\n   carries alone does NOT contain fixed) \u2014 would shrink an inside-mounted overlay to the card. Out of flow, the\n   sibling mount costs the board's widths nothing \u2014 Chrome measures exactly that (tests/test_chart_drilldown_overlay.py). */\n.hb-chart-detail {\n  position: fixed;\n  inset: 0;\n  z-index: 2147483000;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 32px;\n  background: rgba(0, 0, 0, 0.82);\n  animation: hb-appear 0.18s ease-out;\n}\n/* Gate its own entrance AFTER the rule that declares it, so the cascade actually settles it: with reduced\n   motion the scrim rests at the window's true corner (Chrome measures the -4px the animation starts at). */\n@media (prefers-reduced-motion: reduce) {\n  .hb-chart-detail { animation: none; }\n}\n.hb-chart-detail-card {\n  box-sizing: border-box;\n  width: min(440px, 100%);\n  max-height: 100%;  /* long details scroll inside the card, within the window, never off-screen */\n  overflow: auto;\n  overscroll-behavior: contain;\n  padding: 20px 22px 18px;\n  border-radius: 16px;\n  background: var(--hb-surface);\n  box-shadow: var(--hb-shadow);\n  color: var(--hb-ink);\n}\n.hb-chart-detail-where { font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hb-muted); }\n.hb-chart-detail-title { margin-top: 2px; font-size: 24px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }\n/* A point's details (point_info), drawn with the board's blocks under the values. */\n.hb-chart-detail-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hb-line); }\n.hb-chart-detail-ask { margin-top: 14px; }\n.hb-detail-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-top: 10px;\n  padding-top: 10px;\n  border-top: 1px solid var(--hb-line);\n  font-size: 14px;\n  font-variant-numeric: tabular-nums;\n}\n.hb-detail-row i { flex: none; width: 10px; height: 10px; border-radius: 3px; }\n.hb-detail-name { flex: 1; min-width: 0; color: var(--hb-ink-2); overflow-wrap: anywhere; }\n.hb-detail-value { font-weight: 700; text-align: right; overflow-wrap: anywhere; }\n.hb-detail-note { margin-top: 10px; font-size: 12.5px; color: var(--hb-muted); }\n.hb-detail-source { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--hb-line); font-size: 11.5px; text-align: right; color: var(--hb-muted); }\n\n/* The dialog's close control, riding in its corner over the scrim \u2014 the same shape the photo strip and the\n   host's own full-size layers use (the class is shared so one rule styles every corner close). */\n.hb-overlay-close {\n  position: absolute;\n  top: 14px;\n  right: 14px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: 1px solid rgba(255, 255, 255, 0.35);\n  border-radius: 9px;\n  background: rgba(0, 0, 0, 0.45);\n  color: #fff;\n  cursor: pointer;\n}\n.hb-overlay-close:hover { background: rgba(0, 0, 0, 0.65); }\n\n/* The stats kinds (gauge, bullet, funnel, pareto, radar, control, bubble, box, treemap \u2014 StatFrame.tsx): every one is a\n   single svg drawn at the card's measured width, so nothing here scales text or shapes; type is 11px and up. */\n.hb-stat .hb-chart-plot { margin-top: 10px; }\n.hb-gauge-big { font-weight: 800; letter-spacing: -0.03em; fill: var(--hb-ink); font-variant-numeric: tabular-nums; }\n.hb-gauge-sub { font-size: 12px; fill: var(--hb-muted); }\n.hb-funnel-label, .hb-bullet-label { fill: var(--hb-ink-2); font-size: 12px; }\n.hb-funnel-value { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }\n.hb-funnel-conv { font-variant-numeric: tabular-nums; }\n.hb-bullet-num { font-size: 12px; }\n.hb-radar-name { fill: var(--hb-ink-2); font-size: 12px; }\n.hb-bubble-name { fill: var(--hb-ink-2); font-size: 11.5px; }\n.hb-treemap-label { font-size: 12.5px; font-weight: 650; fill: var(--hb-ink); pointer-events: none; }\n.hb-treemap-value { font-size: 12px; fill: var(--hb-ink-2); font-variant-numeric: tabular-nums; pointer-events: none; }\n.hb-treemap-tile { cursor: pointer; }\n.hb-pareto-bar, .hb-box-box { transition: opacity 0.15s var(--hb-ease-out); }\n";
+var chart_default = `/* Charts are drawn at their real width and fill their place inside a layout block (a column, a cell, a tab). At the
+   top of a reply, placed or not, they stop at 720px; a long line (60+ points) takes the board's full width. */
+.hb-chart { margin: 0; padding: 14px 16px 10px; }
+.hb-blocks > .hb-chart:not(.hb-chart-wide),
+.hb-blocks > .hb-place > .hb-chart:not(.hb-chart-wide),
+.hb-blocks > .hb-slot > .hb-chart:not(.hb-chart-wide),
+.hb-blocks > .hb-slot > .hb-place > .hb-chart:not(.hb-chart-wide) { max-width: 720px; }
+.hb-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hb-chart-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hb-muted);
+}
+.hb-chart-figure { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; min-width: 0; }
+.hb-chart-big {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.hb-chart-at {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hb-chart-other { margin-left: 8px; }
+.hb-chart-plot { position: relative; margin-top: 8px; }
+.hb-chart-svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; user-select: none; }
+.hb-chart-svg:focus-visible, .hb-pie-svg:focus-visible, .hb-hbar-grid:focus-visible {
+  outline: 2px solid var(--hb-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.hb-chart-source { margin-top: 2px; text-align: right; font-size: 11px; color: var(--hb-muted); }
+.hb-chart-caveat { margin-top: 6px; font-size: 11px; line-height: 1.35; color: var(--hb-muted); overflow-wrap: anywhere; }
+.hb-chart-axis-note { margin-top: 4px; font-size: 11px; color: var(--hb-muted); }
+
+/* Marks and text inside the drawings */
+.hb-chart-axis, .hb-chart-tick { font-size: 11px; fill: var(--hb-muted); font-variant-numeric: tabular-nums; }
+.hb-chart-value { font-size: 11.5px; font-weight: 500; fill: var(--hb-ink-2); font-variant-numeric: tabular-nums; }
+.hb-chart-end { font-size: 11.5px; font-weight: 600; fill: var(--hb-ink); font-variant-numeric: tabular-nums; }
+/* Text drawn over lines (a change line's Start label): a rim of the page's colour behind the letters. */
+.hb-chart-halo { paint-order: stroke; stroke: var(--hb-surface); stroke-width: 3px; stroke-linejoin: round; }
+.hb-chart-rule { stroke: var(--hb-line); }
+.hb-chart-rule-strong { stroke: var(--hb-line-strong); }
+/* A waterfall's connector: the balance carried across to the next bar. A guide, so the gridline's colour, not the
+   darker one an axis takes. */
+.hb-waterfall-link { stroke: var(--hb-line); stroke-width: 1; }
+.hb-chart-dot { stroke: var(--hb-surface); stroke-width: 2; }
+/* Where a column has no value: a tick on the baseline in the no-data colour, so an unknown is not read as a zero. */
+.hb-chart-gap { fill: var(--hb-well); }
+/* A range's band: its series colour, soft, with the line colour as its edge. */
+.hb-chart-band { fill-opacity: 0.2; stroke: var(--hb-line-strong); stroke-width: 1.25; }
+.hb-chart-svg g, .hb-hbar-bar { transition: opacity 0.15s var(--hb-ease-out); }
+.hb-chart-draw { animation: hb-chart-draw 1.2s var(--hb-ease-out) forwards; }
+@keyframes hb-chart-draw { to { stroke-dashoffset: 0; } }
+
+/* The hover card (ChartTip) */
+.hb-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+  padding: 8px 10px;
+  border: 1px solid var(--hb-line);
+  border-radius: 8px;
+  background: var(--hb-surface);
+  box-shadow: var(--hb-shadow);
+  color: var(--hb-ink);
+  font-size: 12.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms var(--hb-ease-out);
+}
+.hb-tip-on { opacity: 1; }
+.hb-tip-title, .hb-tip-note { font-size: 11.5px; color: var(--hb-muted); }
+.hb-tip-row { display: flex; align-items: center; gap: 8px; }
+.hb-tip-row i { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.hb-tip-name { flex: 1; color: var(--hb-ink-2); }
+.hb-tip-value { margin-left: 12px; font-weight: 600; }
+/* A point with details says so, and the chart shows a hand over it: "Tap" on a touch screen, "Click" with a mouse. */
+.hb-tip-more { margin-top: 2px; padding-top: 5px; border-top: 1px solid var(--hb-line); font-size: 11.5px; font-weight: 600;
+  color: var(--hb-accent-ink); }
+.hb-tip-click { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .hb-tip-tap { display: none; }
+  .hb-tip-click { display: inline; }
+}
+.hb-chart:has(.hb-tip-on .hb-tip-more) { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-chart-draw { animation: none; stroke-dashoffset: 0; }
+  .hb-tip, .hb-chart-svg g, .hb-hbar-bar, .hb-slice, .hb-pie-legend tr { transition: none; }
+}
+
+.hb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--hb-muted);
+}
+.hb-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.hb-legend-dot { flex: none; width: 10px; height: 10px; border-radius: 999px; }
+.hb-legend-value { color: var(--hb-ink-2); font-variant-numeric: tabular-nums; }
+
+/* Pie and donut: the legend sits beside the drawing from 440px wide, below it when narrower. It stops at 420px so
+   amounts stay near their names when the donut fills a wide section. */
+.hb-pie { container-type: inline-size; }
+.hb-pie-body { position: relative; display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+@container (min-width: 440px) {
+  .hb-pie-body { flex-direction: row; align-items: center; gap: 20px; }
+  .hb-pie-body .hb-pie-svg { margin: 0; }
+}
+.hb-pie-svg { display: block; flex: none; margin: 0 auto; user-select: none; }
+.hb-pie-total { font-size: 17px; font-weight: 650; fill: var(--hb-ink); font-variant-numeric: tabular-nums; }
+.hb-slice { cursor: pointer; stroke: var(--hb-surface); stroke-width: 2; stroke-linejoin: round; transition: opacity 0.15s var(--hb-ease-out); }
+.hb-pie-legend { flex: 1; min-width: 0; max-width: 420px; border-collapse: collapse; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.hb-pie-legend tr { cursor: pointer; transition: opacity 0.15s var(--hb-ease-out); }
+.hb-pie-legend td { padding: 3px 12px 3px 0; vertical-align: top; }
+.hb-pie-legend td:last-child { padding-right: 0; }
+.hb-pie-swatch { width: 10px; }
+.hb-pie-swatch i { display: block; width: 10px; height: 10px; margin-top: 4px; border-radius: 3px; }
+.hb-pie-name { width: 100%; color: var(--hb-ink-2); overflow-wrap: anywhere; }
+.hb-pie-value { text-align: right; font-weight: 600; white-space: nowrap; }
+.hb-pie-share { text-align: right; color: var(--hb-muted); white-space: nowrap; }
+
+/* Horizontal bars: label | bar | value on each row. */
+.hb-hbar-box { position: relative; margin: 10px 0 4px; }
+.hb-hbar-grid {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) max-content;
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.hb-hbar-label { min-width: 64px; line-height: 17px; color: var(--hb-ink-2); }
+.hb-hbar-tracks, .hb-hbar-values { display: flex; flex-direction: column; gap: 4px; }
+.hb-hbar-track { position: relative; height: 14px; }
+.hb-hbar-zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--hb-line-strong); }
+.hb-hbar-bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.hb-hbar-value { line-height: 14px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hb-hbar-many .hb-hbar-track { height: 12px; }
+.hb-hbar-many .hb-hbar-value { font-size: 12px; line-height: 12px; }
+.hb-hbar-up { color: var(--hb-good); }
+.hb-hbar-down { color: var(--hb-warn); }
+
+/* The drill-down detail (ChartDetail.tsx): one datum, focused, over the whole window \u2014 the same scrim, the same
+   z and appear as the photo strip's full-size view. It mounts BESIDE the chart figure, never inside the card: a
+   card that transforms or contains its own box \u2014 every entrance animation does, and Chrome measures a fixed
+   descendant then resolving to that box, not the window (probed on Chrome 157; the container-type the pie already
+   carries alone does NOT contain fixed) \u2014 would shrink an inside-mounted overlay to the card. Out of flow, the
+   sibling mount costs the board's widths nothing \u2014 Chrome measures exactly that (tests/test_chart_drilldown_overlay.py). */
+.hb-chart-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: rgba(0, 0, 0, 0.82);
+  animation: hb-appear 0.18s ease-out;
+}
+/* Gate its own entrance AFTER the rule that declares it, so the cascade actually settles it: with reduced
+   motion the scrim rests at the window's true corner (Chrome measures the -4px the animation starts at). */
+@media (prefers-reduced-motion: reduce) {
+  .hb-chart-detail { animation: none; }
+}
+.hb-chart-detail-card {
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  max-height: 100%;  /* long details scroll inside the card, within the window, never off-screen */
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px 22px 18px;
+  border-radius: 16px;
+  background: var(--hb-surface);
+  box-shadow: var(--hb-shadow);
+  color: var(--hb-ink);
+}
+.hb-chart-detail-where { font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hb-muted); }
+.hb-chart-detail-title { margin-top: 2px; font-size: 24px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+/* A point's details (point_info), drawn with the board's blocks under the values. */
+.hb-chart-detail-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hb-line); }
+.hb-chart-detail-ask { margin-top: 14px; }
+.hb-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hb-line);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.hb-detail-row i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.hb-detail-name { flex: 1; min-width: 0; color: var(--hb-ink-2); overflow-wrap: anywhere; }
+.hb-detail-value { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.hb-detail-note { margin-top: 10px; font-size: 12.5px; color: var(--hb-muted); }
+.hb-detail-source { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--hb-line); font-size: 11.5px; text-align: right; color: var(--hb-muted); }
+
+/* The dialog's close control, riding in its corner over the scrim \u2014 the same shape the photo strip and the
+   host's own full-size layers use (the class is shared so one rule styles every corner close). */
+.hb-overlay-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  cursor: pointer;
+}
+.hb-overlay-close:hover { background: rgba(0, 0, 0, 0.65); }
+
+/* The stats kinds (gauge, bullet, funnel, pareto, radar, control, bubble, box, treemap \u2014 StatFrame.tsx): every one is a
+   single svg drawn at the card's measured width, so nothing here scales text or shapes; type is 11px and up. */
+.hb-stat .hb-chart-plot { margin-top: 10px; }
+.hb-gauge-big { font-weight: 800; letter-spacing: -0.03em; fill: var(--hb-ink); font-variant-numeric: tabular-nums; }
+.hb-gauge-sub { font-size: 12px; fill: var(--hb-muted); }
+.hb-funnel-label, .hb-bullet-label { fill: var(--hb-ink-2); font-size: 12px; }
+.hb-funnel-value { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hb-funnel-conv { font-variant-numeric: tabular-nums; }
+.hb-bullet-num { font-size: 12px; }
+.hb-radar-name { fill: var(--hb-ink-2); font-size: 12px; }
+.hb-bubble-name { fill: var(--hb-ink-2); font-size: 11.5px; }
+.hb-treemap-label { font-size: 12.5px; font-weight: 650; fill: var(--hb-ink); pointer-events: none; }
+.hb-treemap-value { font-size: 12px; fill: var(--hb-ink-2); font-variant-numeric: tabular-nums; pointer-events: none; }
+.hb-treemap-tile { cursor: pointer; }
+.hb-pareto-bar, .hb-box-box { transition: opacity 0.15s var(--hb-ease-out); }
+`;
 
 // src/blocks/images/images.css
 var images_default = `/* Photos */
@@ -14689,10 +14995,109 @@ var images_default = `/* Photos */
 `;
 
 // src/blocks/table/table.css
-var table_default = "/* Tables */\n/* A table keeps its natural width (columns close together); the card hugs it. It scrolls inside the card: sideways\n   when wider than the chat, down past 520px with the header kept in view. */\n.hb-table-card { width: fit-content; max-width: 100%; padding: 4px 0 0; overflow: hidden; }\n.hb-table-caption { padding: 10px 16px 2px; }\n.hb-table-scroll { max-height: 520px; overflow: auto; }\n.hb-table {\n  border-collapse: separate;\n  border-spacing: 0;\n  font-size: 13.5px;\n  line-height: 20px;\n  font-variant-numeric: tabular-nums;\n}\n/* With 3 or more columns, a narrow chat scrolls the table rather than squeezing every column. */\n.hb-table-wide { min-width: 420px; }\n.hb-table th, .hb-table td {\n  height: 36px;\n  padding: 8px 12px;\n  border: 0;\n  border-bottom: 1px solid var(--hb-line);\n  background: none;\n  text-align: left;\n  vertical-align: middle;\n  white-space: nowrap;\n}\n/* The header stays in view as the rows scroll; it is painted like the card so rows don't show through. */\n.hb-table th {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  height: 34px;\n  padding: 0;\n  border-bottom-color: var(--hb-line-strong);\n  background: linear-gradient(var(--hb-card), var(--hb-card)), var(--hb-surface);\n}\n.hb-table th button {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  width: 100%;\n  height: 34px;\n  padding: 0 12px;\n  border: 0;\n  background: none;\n  color: var(--hb-muted);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.hb-table th.hb-num button { justify-content: flex-end; }\n.hb-table .hb-first, .hb-table th.hb-first button { padding-left: 16px; }\n.hb-table td:last-child, .hb-table th:last-child button { padding-right: 16px; }\n.hb-table tbody tr:last-child td { border-bottom: 0; }\n.hb-table td.hb-first { font-weight: 600; }\n.hb-table td.hb-num { text-align: right; }\n.hb-table td.hb-wrap { min-width: 180px; white-space: normal; }\n/* Sorting: a faint \u2195 on the header under the pointer, \u2191 or \u2193 on the sorted one. */\n.hb-sort { opacity: 0; font-weight: 400; letter-spacing: 0; transition: opacity 0.12s var(--hb-ease-out); }\n.hb-table th:hover .hb-sort, .hb-table th button:focus-visible .hb-sort { opacity: 0.6; }\n.hb-table th.hb-sorted .hb-sort { opacity: 1; color: var(--hb-ink-2); }\n/* The best row: an accent edge on its first cell and a chip; the best column: an accent line under its header. */\n.hb-table tr.hb-best td.hb-first { box-shadow: inset 3px 0 0 var(--hb-accent); }\n.hb-table th.hb-best-col { box-shadow: inset 0 -2px 0 var(--hb-accent); }\n.hb-table .hb-chip { margin-left: 8px; vertical-align: 1px; padding: 0 7px; font-size: 11px; line-height: 16px; letter-spacing: 0; text-transform: none; }\n.hb-table th .hb-chip { margin-left: 4px; }\n/* Changes: green for a rise, orange for a fall, with a small bar growing from the middle. */\n.hb-table td.hb-up { color: var(--hb-good); }\n.hb-table td.hb-down { color: var(--hb-warn); }\n.hb-mini { display: inline-block; position: relative; width: 56px; height: 8px; margin-right: 8px; vertical-align: 0; }\n.hb-mini-zero { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 1px; background: var(--hb-line-strong); }\n.hb-mini-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: currentColor; }\n.hb-table td.hb-table-empty { color: var(--hb-muted); font-weight: 400; text-align: center; }\n@media (prefers-reduced-motion: reduce) { .hb-sort { transition: none; } }\n.hb-section .hb-table-card { background: none; border: 0; }\n/* Structured tables: typed columns, local filter, pages, aggregates and source chips. */\n.hb-table-structured .hb-table-grid { width: 100%; border-collapse: collapse; font-size: 13px; }\n.hb-table-structured th, .hb-table-structured td { padding: 7px 10px; border-bottom: 1px solid var(--hb-line); text-align: left; vertical-align: top; }\n.hb-table-structured th { color: var(--hb-ink-2); font-size: 11.5px; font-weight: 700; }\n.hb-table-structured .hb-align-right { text-align: right; font-variant-numeric: tabular-nums; }\n.hb-table-structured .hb-align-center { text-align: center; }\n.hb-table-structured tfoot td { color: var(--hb-ink-2); font-weight: 600; border-top: 1px solid var(--hb-line-strong); }\n.hb-table-aggregate-label { color: var(--hb-muted); font-size: 11px; font-weight: 400; }\n.hb-table-sources { display: flex; flex-wrap: wrap; gap: 3px 8px; }\n.hb-table-sources a { color: var(--hb-accent-ink); text-decoration: underline; text-underline-offset: 2px; }\n.hb-table-source-hint { margin-left: 4px; color: var(--hb-muted); }\n.hb-table-bar { display: flex; align-items: center; gap: 6px; min-width: 90px; }\n.hb-table-bar-fill { display: block; flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--hb-accent); }\n.hb-table-bar-value { flex: none; font-variant-numeric: tabular-nums; }\n.hb-table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }\n.hb-table-tools input { min-width: 140px; max-width: 240px; padding: 5px 9px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); font: inherit; font-size: 12px; }\n.hb-table-tools input:focus-visible, .hb-table-pages button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-pages { display: flex; align-items: center; gap: 8px; color: var(--hb-muted); font-size: 11.5px; }\n.hb-table-pages button { min-width: 26px; min-height: 26px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); cursor: pointer; }\n.hb-table-pages button:disabled { opacity: 0.4; cursor: default; }\n/* The interactive card hugs its table. Both rows below it fill the card without contributing a width of their\n   own, so the search field, the send pill and the page buttons wrap INSIDE the hug: opting in costs the tick\n   column, never the width of a control, and a narrow card grows taller instead of wider. Scoped to the card\n   that asked for ticks, so a plain structured table keeps #41's geometry exactly. */\n.hb-table-interactive .hb-table-tools { width: 0; min-width: 100%; }\n.hb-table-interactive .hb-table-tools input { flex: 1 1 140px; min-width: 0; }\n/* The tick column: one checkbox, vertically centred, with the full row still clickable through its label-free cell. */\n.hb-table-structured .hb-pick { width: 1%; padding-right: 0; vertical-align: middle; }\n.hb-table-structured .hb-pick input { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: var(--hb-accent); }\n.hb-table-structured .hb-pick input:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-send { flex: none; }\n/* The word after a tap WRAPS: a card hugging a narrow table grows taller rather than ever cutting the recovery\n   instructions off, and it costs no width because it is pinned to the card it was given. The region is always\n   there (and always announced); empty, it takes no space at all. */\n.hb-table-status { width: 0; min-width: 100%; color: var(--hb-ink-2); font-size: 12px; line-height: 17px;\n  white-space: normal; overflow-wrap: anywhere; }\n.hb-table-status:not(:empty) { padding: 4px 16px 10px; }\n/* A row with details: a tap on it opens them (not on its tick box or a link), in a row of their own under it. The\n   first column stays in view while the table scrolls sideways, painted like the card so cells don't show through. */\n.hb-table-structured .hb-table-row-open { cursor: pointer; }\n.hb-table-structured .hb-table-row-open:hover > td { background: var(--hb-well); }\n.hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }\n.hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }\n.hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }\n.hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; }\n";
+var table_default = "/* Tables */\n/* A table keeps its natural width (columns close together); the card hugs it. It scrolls inside the card: sideways\n   when wider than the chat, down past 520px with the header kept in view. */\n.hb-table-card { width: fit-content; max-width: 100%; padding: 4px 0 0; overflow: hidden; }\n.hb-table-caption { padding: 10px 16px 2px; }\n.hb-table-scroll { max-height: 520px; overflow: auto; }\n.hb-table {\n  border-collapse: separate;\n  border-spacing: 0;\n  font-size: 13.5px;\n  line-height: 20px;\n  font-variant-numeric: tabular-nums;\n}\n/* With 3 or more columns, a narrow chat scrolls the table rather than squeezing every column. */\n.hb-table-wide { min-width: 420px; }\n.hb-table th, .hb-table td {\n  height: 36px;\n  padding: 8px 12px;\n  border: 0;\n  border-bottom: 1px solid var(--hb-line);\n  background: none;\n  text-align: left;\n  vertical-align: middle;\n  white-space: nowrap;\n}\n/* The header stays in view as the rows scroll; it is painted like the card so rows don't show through. */\n.hb-table th {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  height: 34px;\n  padding: 0;\n  border-bottom-color: var(--hb-line-strong);\n  background: linear-gradient(var(--hb-card), var(--hb-card)), var(--hb-surface);\n}\n.hb-table th button {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  width: 100%;\n  height: 34px;\n  padding: 0 12px;\n  border: 0;\n  background: none;\n  color: var(--hb-muted);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  text-transform: uppercase;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.hb-table th.hb-num button { justify-content: flex-end; }\n.hb-table .hb-first, .hb-table th.hb-first button { padding-left: 16px; }\n.hb-table td:last-child, .hb-table th:last-child button { padding-right: 16px; }\n.hb-table tbody tr:last-child td { border-bottom: 0; }\n.hb-table td.hb-first { font-weight: 600; }\n.hb-table td.hb-num { text-align: right; }\n.hb-table td.hb-wrap { min-width: 180px; white-space: normal; }\n/* Sorting: a faint \u2195 on the header under the pointer, \u2191 or \u2193 on the sorted one. */\n.hb-sort { opacity: 0; font-weight: 400; letter-spacing: 0; transition: opacity 0.12s var(--hb-ease-out); }\n.hb-table th:hover .hb-sort, .hb-table th button:focus-visible .hb-sort { opacity: 0.6; }\n.hb-table th.hb-sorted .hb-sort { opacity: 1; color: var(--hb-ink-2); }\n/* The best row: an accent edge on its first cell and a chip; the best column: an accent line under its header. */\n.hb-table tr.hb-best td.hb-first { box-shadow: inset 3px 0 0 var(--hb-accent); }\n.hb-table th.hb-best-col { box-shadow: inset 0 -2px 0 var(--hb-accent); }\n.hb-table .hb-chip { margin-left: 8px; vertical-align: 1px; padding: 0 7px; font-size: 11px; line-height: 16px; letter-spacing: 0; text-transform: none; }\n.hb-table th .hb-chip { margin-left: 4px; }\n/* Changes: green for a rise, orange for a fall, with a small bar growing from the middle. */\n.hb-table td.hb-up { color: var(--hb-good); }\n.hb-table td.hb-down { color: var(--hb-warn); }\n.hb-mini { display: inline-block; position: relative; width: 56px; height: 8px; margin-right: 8px; vertical-align: 0; }\n.hb-mini-zero { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 1px; background: var(--hb-line-strong); }\n.hb-mini-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: currentColor; }\n.hb-table td.hb-table-empty { color: var(--hb-muted); font-weight: 400; text-align: center; }\n@media (prefers-reduced-motion: reduce) { .hb-sort { transition: none; } }\n.hb-section .hb-table-card { background: none; border: 0; }\n/* Structured tables: typed columns, local filter, pages, aggregates and source chips. */\n/* Wider than the chat (a phone), the table scrolls sideways inside its card instead of being cut off. */\n.hb-table-structured .hb-table-x { overflow-x: auto; overflow-y: hidden; }\n.hb-table-structured .hb-table-grid { width: 100%; border-collapse: collapse; font-size: 13px; }\n.hb-table-structured th, .hb-table-structured td { padding: 7px 10px; border-bottom: 1px solid var(--hb-line); text-align: left; vertical-align: top; }\n.hb-table-structured th { color: var(--hb-ink-2); font-size: 11.5px; font-weight: 700; }\n.hb-table-structured .hb-align-right { text-align: right; font-variant-numeric: tabular-nums; }\n.hb-table-structured .hb-align-center { text-align: center; }\n.hb-table-structured tfoot td { color: var(--hb-ink-2); font-weight: 600; border-top: 1px solid var(--hb-line-strong); }\n.hb-table-aggregate-label { color: var(--hb-muted); font-size: 11px; font-weight: 400; }\n.hb-table-sources { display: flex; flex-wrap: wrap; gap: 3px 8px; }\n.hb-table-sources a { color: var(--hb-accent-ink); text-decoration: underline; text-underline-offset: 2px; }\n.hb-table-source-hint { margin-left: 4px; color: var(--hb-muted); }\n.hb-table-bar { display: flex; align-items: center; gap: 6px; min-width: 90px; }\n.hb-table-bar-fill { display: block; flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--hb-accent); }\n.hb-table-bar-value { flex: none; font-variant-numeric: tabular-nums; }\n.hb-table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }\n.hb-table-tools input { min-width: 140px; max-width: 240px; padding: 5px 9px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); font: inherit; font-size: 12px; }\n.hb-table-tools input:focus-visible, .hb-table-pages button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-pages { display: flex; align-items: center; gap: 8px; color: var(--hb-muted); font-size: 11.5px; }\n.hb-table-pages button { min-width: 26px; min-height: 26px; border: 1px solid var(--hb-line-strong); border-radius: 8px; background: var(--hb-well); color: var(--hb-ink); cursor: pointer; }\n.hb-table-pages button:disabled { opacity: 0.4; cursor: default; }\n/* The interactive card hugs its table. Both rows below it fill the card without contributing a width of their\n   own, so the search field, the send pill and the page buttons wrap INSIDE the hug: opting in costs the tick\n   column, never the width of a control, and a narrow card grows taller instead of wider. Scoped to the card\n   that asked for ticks, so a plain structured table keeps #41's geometry exactly. */\n.hb-table-interactive .hb-table-tools { width: 0; min-width: 100%; }\n.hb-table-interactive .hb-table-tools input { flex: 1 1 140px; min-width: 0; }\n/* The tick column: one checkbox, vertically centred, with the full row still clickable through its label-free cell. */\n.hb-table-structured .hb-pick { width: 1%; padding-right: 0; vertical-align: middle; }\n.hb-table-structured .hb-pick input { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: var(--hb-accent); }\n.hb-table-structured .hb-pick input:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n.hb-table-send { flex: none; }\n/* The word after a tap WRAPS: a card hugging a narrow table grows taller rather than ever cutting the recovery\n   instructions off, and it costs no width because it is pinned to the card it was given. The region is always\n   there (and always announced); empty, it takes no space at all. */\n.hb-table-status { width: 0; min-width: 100%; color: var(--hb-ink-2); font-size: 12px; line-height: 17px;\n  white-space: normal; overflow-wrap: anywhere; }\n.hb-table-status:not(:empty) { padding: 4px 16px 10px; }\n/* A row with details: a tap on it opens them (not on its tick box or a link), in a row of their own under it. The\n   first column stays in view while the table scrolls sideways, painted like the card so cells don't show through. */\n.hb-table-structured .hb-table-row-open { cursor: pointer; }\n.hb-table-structured .hb-table-row-open:hover > td { background: var(--hb-well); }\n.hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }\n.hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }\n.hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }\n/* The open details span the row but are as wide as the part of the table in view (--hb-table-view, the scroll box's\n   width), and stay put at its left edge while the table scrolls sideways. */\n.hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; position: sticky; left: 8px;\n  box-sizing: border-box; width: calc(var(--hb-table-view, 100%) - 16px); }\n";
 
 // src/blocks/list/list.css
-var list_default = "/* List */\n.hb-list { padding: 4px 0; overflow: hidden; }\n.hb-list-heading { padding: 8px 16px 2px; font-size: 13px; font-weight: 700; color: var(--hb-muted); }\n.hb-list-row {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 10px 16px;\n  border-top: 1px solid var(--hb-line);\n  color: inherit;\n  text-decoration: none;\n}\n.hb-list > .hb-list-row:first-child, .hb-list-heading + .hb-list-row { border-top: 0; }\n.hb-list-link, .hb-list-open { cursor: pointer; transition: background 0.15s; }\n.hb-list-link:hover, .hb-list-open:hover { background: var(--hb-well); }\n/* A row with details: the \u24D8 closes the row at its right end. A row that sends or links keeps its own tap, so its \u24D8\n   sits beside it: this wrapper draws the row line, and the button or link inside fills the rest. */\n.hb-list-split { display: flex; align-items: center; border-top: 1px solid var(--hb-line); }\n.hb-list > .hb-list-split:first-child, .hb-list-heading + .hb-list-split { border-top: 0; }\n.hb-list-split > .hb-list-row { flex: 1 1 auto; min-width: 0; border-top: 0; padding-inline-end: 10px; }\n.hb-list-split > .hb-info-mark { margin-inline-end: 16px; }\n/* The open details sit under their row, inset like the row's own padding, the notch over the \u24D8. */\n.hb-list > .hb-info-peek { margin: 4px 12px 10px; }\n.hb-list-rank {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 28px;\n  height: 28px;\n  border-radius: 999px;\n  background: var(--hb-accent-soft);\n  color: var(--hb-accent-ink);\n  font-size: 13px;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n}\n.hb-list-photo { flex: none; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--hb-well); }\n.hb-list-icon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  border-radius: 12px;\n  background: var(--hb-accent-soft);\n  color: var(--hb-accent-ink);\n}\n.hb-list-initial {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  border-radius: 999px;\n  color: #fff;\n  font-size: 15px;\n  font-weight: 700;\n}\n.hb-list-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }\n.hb-list-title { font-size: 14.5px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }\n.hb-list-subtitle {\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  margin-top: 1px;\n  font-size: 13px;\n  line-height: 18px;\n  color: var(--hb-muted);\n}\n.hb-list-value { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }\n/* The bar and the value share one right-hand block, so every track starts at the same x. In a list with bars the value\n   column has a fixed width; a list without bars keeps the value at its natural width, as before. */\n.hb-list-tail { flex: none; display: flex; align-items: center; gap: 8px; }\n.hb-list-bars .hb-list-value { width: 6.5rem; text-align: right; overflow: hidden; text-overflow: ellipsis; }\n.hb-list-bar { flex: none; width: 64px; height: 6px; border-radius: 999px; background: var(--hb-accent-soft); overflow: hidden; }\n.hb-list-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--hb-accent); }\n.hb-list-chevron { flex: none; color: var(--hb-muted); }\n.hb-section .hb-list { padding: 0; }\n\n/* List rows that send a message when tapped */\n.hb-list-button {\n  width: 100%;\n  margin: 0;\n  border: 0;\n  border-top: 1px solid var(--hb-line);\n  background: none;\n  font: inherit;\n  text-align: left;\n}\n.hb-list-button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: -2px; }\n";
+var list_default = `/* List */
+/* The list measures itself, so a narrow one (a phone, a side column) can drop what the words cannot spare. */
+.hb-list { padding: 4px 0; overflow: hidden; container-type: inline-size; }
+.hb-list-heading { padding: 8px 16px 2px; font-size: 13px; font-weight: 700; color: var(--hb-muted); }
+.hb-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hb-line);
+  color: inherit;
+  text-decoration: none;
+}
+.hb-list > .hb-list-row:first-child, .hb-list-heading + .hb-list-row { border-top: 0; }
+.hb-list-link, .hb-list-open { cursor: pointer; transition: background 0.15s; }
+.hb-list-link:hover, .hb-list-open:hover { background: var(--hb-well); }
+/* A row with details: the \u24D8 closes the row at its right end. A row that sends or links keeps its own tap, so its \u24D8
+   sits beside it: this wrapper draws the row line, and the button or link inside fills the rest. */
+.hb-list-split { display: flex; align-items: center; border-top: 1px solid var(--hb-line); }
+.hb-list > .hb-list-split:first-child, .hb-list-heading + .hb-list-split { border-top: 0; }
+.hb-list-split > .hb-list-row { flex: 1 1 auto; min-width: 0; border-top: 0; padding-inline-end: 10px; }
+.hb-list-split > .hb-info-mark { margin-inline-end: 16px; }
+/* The open details sit under their row, inset like the row's own padding, the notch over the \u24D8. */
+.hb-list > .hb-info-peek { margin: 4px 12px 10px; }
+.hb-list-rank {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--hb-accent-soft);
+  color: var(--hb-accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hb-list-photo { flex: none; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--hb-well); }
+.hb-list-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--hb-accent-soft);
+  color: var(--hb-accent-ink);
+}
+.hb-list-initial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.hb-list-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hb-list-title { font-size: 14.5px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.hb-list-subtitle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hb-muted);
+}
+.hb-list-value { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The bar and the value share one right-hand block, so every track starts at the same x. In a list with bars the value
+   column has a fixed width; a list without bars keeps the value at its natural width, as before. */
+.hb-list-tail { flex: none; display: flex; align-items: center; gap: 8px; }
+.hb-list-bars .hb-list-value { width: 6.5rem; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+.hb-list-bar { flex: none; width: 64px; height: 6px; border-radius: 999px; background: var(--hb-accent-soft); overflow: hidden; }
+/* A narrow list keeps the names readable: the bars go (the value says the same), the value takes its natural width
+   and the row tightens, so a 320px phone row reads "Apollo Hospitals \xB7 +28.9%", not one letter a line. */
+@container (max-width: 380px) {
+  .hb-list-row { gap: 10px; }
+  .hb-list-bars .hb-list-bar { display: none; }
+  .hb-list-bars .hb-list-value { width: auto; }
+}
+.hb-list-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--hb-accent); }
+.hb-list-chevron { flex: none; color: var(--hb-muted); }
+.hb-section .hb-list { padding: 0; }
+
+/* List rows that send a message when tapped */
+.hb-list-button {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--hb-line);
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+.hb-list-button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: -2px; }
+`;
 
 // src/blocks/heatmap/heatmap.css
 var heatmap_default = "/* Heatmap */\n.hb-heatmap { display: flex; flex-direction: column; gap: 8px; }\n.hb-heat-grid { display: grid; gap: 4px; align-items: center; }\n.hb-heat-col {\n  overflow: hidden;\n  text-align: center;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--hb-muted);\n}\n.hb-heat-row {\n  max-width: 96px;\n  padding-right: 6px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  font-weight: 600;\n}\n.hb-heat-cell {\n  display: grid;\n  place-items: center;\n  min-width: 0;\n  height: 32px;\n  margin: 0;\n  padding: 0 2px;\n  overflow: hidden;\n  border: 0;\n  border-radius: 8px;\n  color: var(--hb-ink);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1;\n  font-variant-numeric: tabular-nums;\n  cursor: pointer;\n}\n.hb-heat-cell:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 1px; }\n.hb-heat-picked { font-size: 12.5px; color: var(--hb-muted); font-variant-numeric: tabular-nums; }\n.hb-heat-picked b { font-weight: 600; color: var(--hb-ink); }\n";

@@ -60,7 +60,8 @@ export function HBarChart({ spec }: { spec: ChartSpec }) {
     });
     const t = track.getBoundingClientRect();
     const b = box.current.getBoundingClientRect();
-    setTip({ x: t.left - b.left + (t.width * end) / 100, y: t.top - b.top, title: String(spec.x[i]), rows: rowsAt(i) });
+    setTip({ x: t.left - b.left + (t.width * end) / 100, y: t.top - b.top, title: String(spec.x[i]), rows: rowsAt(i),
+      key: String(spec.x[i]) });
   }
   function open(i: number) {
     pick(i);

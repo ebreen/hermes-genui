@@ -47,7 +47,7 @@ const SCATTER_POINTS = 200;
  * caveat: a limit of the data, trimmed and capped at 120 characters; shown on every kind and read by the text
  * fallback. xLabel and yLabel: axis captions, trimmed and capped at 40; pie and donut have no axis to name. On hbar
  * the single horizontal caption takes xLabel, or yLabel when only a value-axis name was written.
- * point_info: {"Q1": [blocks]} keeps details for the x labels the chart has (up to 6) and drops the rest, with a note:
+ * point_info: {"Q1": [blocks]} keeps details for the x labels the chart has (up to 12) and drops the rest, with a note:
  *   {..., x: ["Q1", "Q2"], point_info: {Q1: [{type: "text", text: "Launch quarter"}], Zz: [...]}}
  *   → pointInfo {Q1: [{type: "text", text: "Launch quarter"}]}
  * Dropped: no x labels, no series with a number, or a pie with no positive value.

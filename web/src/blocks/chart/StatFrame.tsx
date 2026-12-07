@@ -46,12 +46,16 @@ export function useStatFrame<M extends StatPick>(spec: ChartSpec, build: (width:
     if (!r || !r.width || !r.height) return null;
     return p.locate(((e.clientX - r.left) / r.width) * width, ((e.clientY - r.top) / r.height) * p.H);
   };
-  const tip = hover === null ? null : p.tip(hover);
-  const detailOf = (i: number): Detail | null => {
+  // The tip's title is the x label for every stats kind that has labels; a mark the drawing names itself (a gauge's
+  // target) has no label to look details up by.
+  const tipAt = (i: number): Tip | null => {
     const t = p.tip(i);
-    // The tip's title is the x label for every stats kind that has labels; a mark the drawing names itself (a gauge's
-    // target) has no label to look details up by.
-    return t && { datum: t.title, x: spec.x.includes(t.title) ? t.title : undefined, chartTitle: spec.title, kind: KIND_WORDS[spec.type], rows: t.rows,
+    return t && { ...t, key: spec.x.includes(t.title) ? t.title : undefined };
+  };
+  const tip = hover === null ? null : tipAt(hover);
+  const detailOf = (i: number): Detail | null => {
+    const t = tipAt(i);
+    return t && { datum: t.title, x: t.key, chartTitle: spec.title, kind: KIND_WORDS[spec.type], rows: t.rows,
       note: p.note?.(i) ?? t.note, source: spec.source };
   };
   const open = (i: number | null) => {

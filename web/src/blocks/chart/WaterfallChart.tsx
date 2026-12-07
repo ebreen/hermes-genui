@@ -21,7 +21,8 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
   const inInfo = useContext(InInfo);  // a chart inside details shows its hover values but opens no dialog
   const down = useRef<{ x: number; y: number } | null>(null);
   const layout = useMemo(() => waterfallLayout(spec, width), [spec, width]);
-  const tip: Tip | null = hover === null || !layout.bars[hover] ? null : waterfallTip(spec, hover, layout);
+  const tip: Tip | null = hover === null || !layout.bars[hover] ? null
+    : { ...waterfallTip(spec, hover, layout), key: String(spec.x[hover]) };
   const unit = spec.series[0]?.unit ?? spec.unit;
   const last = layout.bars.length - 1;
   // The picked bar's balance, or the closing one; none when the run stopped short (a bar after an unknown step).

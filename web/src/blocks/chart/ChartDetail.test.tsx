@@ -10,7 +10,9 @@ import { Blocks } from "../../core/Blocks";
 import { ChartDetail, KIND_WORDS, type Detail } from "./ChartDetail";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
 import { BlockActions } from "../../host/actions";
-import { HostCapsContext, type HostCaps } from "../../core/info/context";
+import { HostCapsContext, InInfo, type HostCaps } from "../../core/info/context";
+import { ChartTip } from "./ChartTip";
+import { PointInfo } from "./PointDetail";
 
 beforeEach(() => pinLocale("en-US"));
 afterEach(() => {
@@ -580,5 +582,81 @@ describe("point details inside the dialog", () => {
     const card = /\.hb-chart-detail-card\s*\{([^}]*)\}/.exec(css)![1];
     expect(card).toMatch(/max-height:\s*100%/);
     expect(card).toMatch(/overflow(-y)?:\s*auto/);
+  });
+});
+
+describe("the hover card says which points have details", () => {
+  const more = (container: HTMLElement) => container.querySelector(".hb-tip-on .hb-tip-more");
+  const quarters = (extra: object = {}) => chart({ kind: "bar", title: "Revenue", x: ["Q1", "Q2"],
+    series: [{ name: "Sales", data: [10, 20] }], point_info: { Q1: [{ type: "text", text: "Launch quarter" }] }, ...extra });
+  const touch = (container: HTMLElement, label: string) => {
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    fireEvent.pointerDown(svg, { clientX: labelX(container, label), clientY: 60 });
+  };
+
+  it("a column with details ends its card with the hint; one without has none", () => {
+    const { container } = render(<Blocks blocks={quarters()} />);
+    touch(container, "Q1");
+    expect(more(container)!.textContent).toBe("Tap for detailsClick for details");  // CSS shows the one that fits
+    touch(container, "Q2");
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a chart with no point details promises nothing", () => {
+    const { container } = render(<Blocks blocks={quarters({ point_info: undefined })} />);
+    touch(container, "Q1");
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a point labelled like an inherited property has no hint", () => {
+    const { container } = render(<Blocks blocks={quarters({ kind: "line", x: ["constructor", "Q1"] })} />);  // two named bars would lie down as rows
+    touch(container, "constructor");
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a sideways bar's row with details says so too", () => {
+    const { container } = render(<Blocks blocks={quarters({ x: ["Banks", "Metals"], point_info: { Metals: [{ type: "text", text: "Prices up" }] } })} />);
+    const labels = container.querySelectorAll(".hb-hbar-label");
+    fireEvent.pointerEnter(labels[1]);
+    expect(more(container)).not.toBeNull();
+    fireEvent.pointerEnter(labels[0]);
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a pie slice and a treemap tile with details say so too", () => {
+    const pie = render(<Blocks blocks={chart({ kind: "pie", title: "Budget", x: ["Stay", "Flights"],
+      series: [{ name: "Amount", data: [18000, 2000] }], point_info: { Flights: [{ type: "text", text: "Booked early" }] } })} />);
+    fireEvent.pointerEnter(pie.container.querySelectorAll("path.hb-slice")[1], { pointerType: "mouse" });
+    expect(more(pie.container)).not.toBeNull();
+    pie.unmount();
+
+    const { container } = render(<Blocks blocks={chart({ kind: "treemap", title: "Sectors", x: ["Bank", "IT", "Auto"],
+      series: [{ data: [50, 30, 20] }], point_info: { Bank: [{ type: "text", text: "Biggest weight" }] } })} />);
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    const H = Number(svg.getAttribute("viewBox")!.split(" ")[3]);
+    layoutLikeChrome(svg, H);
+    const tileAt = (name: string) => {
+      const t = [...container.querySelectorAll("rect.hb-treemap-tile")].find((r) => r.querySelector("title")?.textContent?.startsWith(name))!;
+      return { clientX: Number(t.getAttribute("x")) + Number(t.getAttribute("width")) / 2,
+        clientY: Number(t.getAttribute("y")) + Number(t.getAttribute("height")) / 2 };
+    };
+    fireEvent.pointerDown(svg, tileAt("Bank"));
+    expect(more(container)).not.toBeNull();
+    fireEvent.pointerDown(svg, tileAt("IT"));
+    expect(container.querySelector(".hb-tip-on")).not.toBeNull();
+    expect(more(container)).toBeNull();
+  });
+
+  it("a chart drawn inside details opens nothing, so its card promises nothing", () => {
+    const { container } = render(
+      <InInfo.Provider value={true}><PointInfo.Provider value={{ Q1: [] }}>
+        <ChartTip tip={{ x: 0, y: 0, title: "Q1", rows: [], key: "Q1" }} />
+      </PointInfo.Provider></InInfo.Provider>);
+    expect(container.querySelector(".hb-tip-more")).toBeNull();
   });
 });

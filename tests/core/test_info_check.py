@@ -136,12 +136,12 @@ def test_a_block_with_its_own_info_is_accepted():
     assert check_blocks([{"type": "callout", "text": "x", "info": [TEXT], "info_title": "Why"}]) == []
 
 
-def test_point_info_labels_are_at_most_six_and_must_be_on_the_chart():
-    labels = [f"L{i}" for i in range(7)]
-    chart = {"type": "chart", "kind": "line", "x": labels, "series": [{"name": "s", "data": list(range(7))}]}
-    assert check_blocks([{**chart, "point_info": {label: [TEXT] for label in labels[:6]}}]) == []
+def test_point_info_labels_are_at_most_twelve_and_must_be_on_the_chart():
+    labels = [f"L{i}" for i in range(13)]  # 12: a tile for each Nifty sector in one treemap
+    chart = {"type": "chart", "kind": "line", "x": labels, "series": [{"name": "s", "data": list(range(13))}]}
+    assert check_blocks([{**chart, "point_info": {label: [TEXT] for label in labels[:12]}}]) == []
     assert check_blocks([{**chart, "point_info": {label: [TEXT] for label in labels}}]) == [
-        "0.point_info: details for at most 6 points"]
+        "0.point_info: details for at most 12 points"]
     assert check_blocks([{**chart, "point_info": {"Zz": [TEXT]}}]) == ['0.point_info.Zz: no x label "Zz" in this chart']
 
 

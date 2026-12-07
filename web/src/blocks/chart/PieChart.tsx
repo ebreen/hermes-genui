@@ -96,7 +96,7 @@ export function PieChart({ spec }: { spec: ChartSpec }) {
     const drawing = el.getBoundingClientRect();
     const around = body.getBoundingClientRect();
     setTip({ x: drawing.left - around.left + x * scale, y: drawing.top - around.top + y * scale, title: String(spec.x[i]),
-      rows: sliceRows(i), note: valuesAreShares ? undefined : shareNote(values, values[i]) });
+      rows: sliceRows(i), note: valuesAreShares ? undefined : shareNote(values, values[i]), key: String(spec.x[i]) });
   }
   function open(i: number) {
     pick(i);

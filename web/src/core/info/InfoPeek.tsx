@@ -8,8 +8,11 @@
 // scrolls sideways (a strip), the window resizes or the peek changes width, it is moved to the ⓘ's centre. This is the
 // one place the notch is placed, whatever the item (a stop whose ⓘ follows its title, a row's, a card's in a strip).
 //   ⓘ centred at x 201, the peek's inner left edge at x 71 → notch 130px from the peek's left
+// Esc closes it, as it does the panel: it holds an overlay layer (core/overlays.ts) while open, so a photo opened large
+// from it closes first, and one keypress closes one peek (the one opened last) when several boards have one open.
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import type { Block } from "../../registry";
+import { isTopLayer, popLayer, pushLayer } from "../overlays";
 import { InfoBoardContext } from "./InfoBoard";
 import { detailsLabel } from "./InfoMark";
 import { InfoContent } from "./InfoContent";
@@ -45,6 +48,22 @@ export function InfoPeek({ title, meta, info, onClose }: {
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
       watcher?.disconnect();
+    };
+  }, []);
+  // Esc closes it (onClose hands focus back to the ⓘ); the latest onClose is read, never a stale one.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const layer = pushLayer();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !isTopLayer(layer)) return;  // a photo opened over it closes first
+      e.stopImmediatePropagation();  // one keypress steps down exactly one layer
+      close.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      popLayer(layer);
     };
   }, []);
   useEffect(() => {

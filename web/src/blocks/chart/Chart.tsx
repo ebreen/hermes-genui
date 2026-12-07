@@ -72,7 +72,8 @@ function XYChart({ spec }: { spec: ChartSpec }) {
   const bands = useMemo(() => (piled ? stackSeries(spec.series, n) : null), [spec, n, piled]);
   const scales = useMemo(() => chartScales(spec, bands), [spec, bands]);
   const layout = useMemo(() => xyLayout(spec, width, scales), [spec, width, scales]);
-  const tip = useMemo(() => (hover === null ? null : xyTip(spec, hover, layout)), [spec, hover, layout]);
+  const tip = useMemo(() => (hover === null ? null : { ...xyTip(spec, hover, layout), key: String(spec.x[hover]) }),
+    [spec, hover, layout]);
 
   /** Picks the x label nearest the pointer. */
   function pickAt(e: PointerEvent) {

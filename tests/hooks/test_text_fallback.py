@@ -914,6 +914,14 @@ def test_a_chart_point_has_a_line_per_label_and_the_chart_its_own_details_line()
     assert out.split("\n")[1:] == ["  - Q1: Launch quarter.", "  - Q2: Price cut. Sales rose.", "  - Total: 3"]
 
 
+def test_a_treemap_with_details_on_all_twelve_tiles_has_twelve_lines():
+    sectors = [f"Sector {i}" for i in range(1, 13)]
+    chart = {"type": "chart", "kind": "treemap", "title": "Nifty sectors", "x": sectors,
+             "series": [{"data": list(range(12, 0, -1))}], "point_info": {s: [text(f"{s} notes.")] for s in sectors}}
+    lines = render(chart).split("\n")[1:]
+    assert lines == [f"  - {s}: {s} notes." for s in sectors]
+
+
 def test_the_other_blocks_with_items_put_details_right_after_each_item():
     info = [text("More.")]
     more = "  - More."

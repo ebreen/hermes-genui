@@ -1,11 +1,15 @@
 // The hover card every chart shares: a small card beside the pointer with the label, each series's colour, name and
-// full value, and an optional note ("40% of total", "▲ 4.2% since start").
-import { useLayoutEffect, useRef, useState } from "react";
+// full value, and an optional note ("40% of total", "▲ 4.2% since start"). Where the chart wrote details for the point
+// (point_info), the card ends with "Tap for details" ("Click for details" with a mouse), and the chart shows a hand.
+import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { InInfo } from "../../core/info/context";
+import { PointInfo } from "./PointDetail";
 
 export type TipRow = { colour: string; name: string; value: string };
 
-/** What the card shows and where it points: x and y in px from the top left of the card's positioned parent. */
-export type Tip = { x: number; y: number; title: string; rows: TipRow[]; note?: string };
+/** What the card shows and where it points: x and y in px from the top left of the card's positioned parent; `key` is
+ *  the point's x label as point_info keys it (absent for a point with none, like a gauge's target). */
+export type Tip = { x: number; y: number; title: string; rows: TipRow[]; note?: string; key?: string };
 
 const GAP = 12;  // between the pointer and the card
 
@@ -29,6 +33,10 @@ export function ChartTip({ tip }: { tip: Tip | null }) {
   const [kept, setKept] = useState(tip);
   if (tip && tip !== kept) setKept(tip);  // remember the last tip shown (React's "state from props" pattern)
   const shown = tip ?? kept;
+  const pointInfo = useContext(PointInfo);
+  const inInfo = useContext(InInfo);  // a chart inside details opens nothing, so it promises nothing
+  // Own keys only, as PointDetail reads them: an x label like "constructor" has no details.
+  const more = !inInfo && !!pointInfo && shown?.key !== undefined && Object.hasOwn(pointInfo, shown.key);
 
   useLayoutEffect(() => {
     const el = card.current;
@@ -52,6 +60,12 @@ export function ChartTip({ tip }: { tip: Tip | null }) {
             </div>
           ))}
           {shown.note && <div className="hb-tip-note">{shown.note}</div>}
+          {more && (
+            <div className="hb-tip-more">
+              <span className="hb-tip-tap">Tap for details</span>
+              <span className="hb-tip-click">Click for details</span>
+            </div>
+          )}
         </>
       )}
     </div>

@@ -1,5 +1,6 @@
 /* List */
-.hb-list { padding: 4px 0; overflow: hidden; }
+/* The list measures itself, so a narrow one (a phone, a side column) can drop what the words cannot spare. */
+.hb-list { padding: 4px 0; overflow: hidden; container-type: inline-size; }
 .hb-list-heading { padding: 8px 16px 2px; font-size: 13px; font-weight: 700; color: var(--hb-muted); }
 .hb-list-row {
   display: flex;
@@ -74,6 +75,13 @@
 .hb-list-tail { flex: none; display: flex; align-items: center; gap: 8px; }
 .hb-list-bars .hb-list-value { width: 6.5rem; text-align: right; overflow: hidden; text-overflow: ellipsis; }
 .hb-list-bar { flex: none; width: 64px; height: 6px; border-radius: 999px; background: var(--hb-accent-soft); overflow: hidden; }
+/* A narrow list keeps the names readable: the bars go (the value says the same), the value takes its natural width
+   and the row tightens, so a 320px phone row reads "Apollo Hospitals · +28.9%", not one letter a line. */
+@container (max-width: 380px) {
+  .hb-list-row { gap: 10px; }
+  .hb-list-bars .hb-list-bar { display: none; }
+  .hb-list-bars .hb-list-value { width: auto; }
+}
 .hb-list-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--hb-accent); }
 .hb-list-chevron { flex: none; color: var(--hb-muted); }
 .hb-section .hb-list { padding: 0; }

@@ -77,6 +77,8 @@
 @media (prefers-reduced-motion: reduce) { .hb-sort { transition: none; } }
 .hb-section .hb-table-card { background: none; border: 0; }
 /* Structured tables: typed columns, local filter, pages, aggregates and source chips. */
+/* Wider than the chat (a phone), the table scrolls sideways inside its card instead of being cut off. */
+.hb-table-structured .hb-table-x { overflow-x: auto; overflow-y: hidden; }
 .hb-table-structured .hb-table-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
 .hb-table-structured th, .hb-table-structured td { padding: 7px 10px; border-bottom: 1px solid var(--hb-line); text-align: left; vertical-align: top; }
 .hb-table-structured th { color: var(--hb-ink-2); font-size: 11.5px; font-weight: 700; }
@@ -120,4 +122,7 @@
 .hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }
 .hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }
 .hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }
-.hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; }
+/* The open details span the row but are as wide as the part of the table in view (--hb-table-view, the scroll box's
+   width), and stay put at its left edge while the table scrolls sideways. */
+.hb-table-structured .hb-info-peek-row .hb-info-peek { margin-top: 4px; white-space: normal; position: sticky; left: 8px;
+  box-sizing: border-box; width: calc(var(--hb-table-view, 100%) - 16px); }

@@ -101,6 +101,54 @@ describe("the corner mark on a block with its own details", () => {
     expect(document.activeElement).toBe(marks()[0]);
   });
 
+  it("Esc closes the details and hands focus back to the mark, wherever focus was", () => {
+    render(<Blocks blocks={readBlocks([noted("Hello", [text("x")], { info_title: "Hours" })])} />);
+    fireEvent.click(marks()[0]);
+    screen.getByRole("button", { name: "Close details" }).focus();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(regions()).toEqual([]);
+    expect(document.activeElement).toBe(marks()[0]);
+    fireEvent.click(marks()[0]);
+    (document.activeElement as HTMLElement).blur();  // focus out on the page: Esc still closes the open details
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(regions()).toEqual([]);
+  });
+
+  it("one Esc closes one set of details: the board's peek opened last, then the other", () => {
+    render(<>
+      <Blocks blocks={readBlocks([noted("One", [text("first")], { info_title: "One" })])} />
+      <Blocks blocks={readBlocks([noted("Two", [text("second")], { info_title: "Two" })])} />
+    </>);
+    const [one, two] = marks();
+    fireEvent.click(one);
+    fireEvent.click(two);
+    expect(regions()).toHaveLength(2);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(regions().map((r) => r.getAttribute("aria-label"))).toEqual(["Details: One"]);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(regions()).toEqual([]);
+  });
+
+  it("a photo opened large from the details closes first on Esc, then the details", () => {
+    const photo = { type: "images", images: [{ url: "https://x.example/a.jpg", caption: "Falls" }] };
+    render(<Blocks blocks={readBlocks([noted("Hello", [photo], { info_title: "Hours" })])} />);
+    fireEvent.click(marks()[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Falls" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryAllByRole("dialog")).toEqual([]);
+    expect(regions()).toHaveLength(1);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(regions()).toEqual([]);
+  });
+
+  it("other keys leave the details open", () => {
+    render(<Blocks blocks={readBlocks([noted("Hello", [text("x")], { info_title: "Hours" })])} />);
+    fireEvent.click(marks()[0]);
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(regions()).toHaveLength(1);
+  });
+
   it("a block inside open details shows no mark, even one handed details past the reader", () => {
     const inner = { type: "callout", tone: "info", text: "Inner", info: [text("deeper")] } as Block;
     const outer = { type: "callout", tone: "info", text: "Outer", info: [inner], infoTitle: "Outer" } as Block;

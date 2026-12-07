@@ -6,7 +6,7 @@ import type { Block } from "../../registry";
 import { INFO_TYPES, type ItemInfo } from "./types";
 
 const MAX_BLOCKS = 6;
-const MAX_LABELS = 6;
+const MAX_LABELS = 12;  // core/info.py MAX_POINT_INFO: every tile of a 12-sector treemap
 const TITLE_MAX = 60;
 
 /** How many details are being read right now. Above zero, a block read is a block inside details, which holds no
@@ -87,7 +87,7 @@ export function readItemInfo(it: any, here: Trail, depth: number, readChild: Rea
 }
 
 /**
- * A chart's `point_info`: details by x label, up to 6 labels. A label that isn't on the x axis is dropped with a note.
+ * A chart's `point_info`: details by x label, up to 12 labels. A label that isn't on the x axis is dropped with a note.
  *   x: ["Q1", "Q2"], {Q1: [text], Zz: [text]} → {Q1: [text]}, Zz noted
  * undefined when `raw` is absent or nothing is usable.
  */

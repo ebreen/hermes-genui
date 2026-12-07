@@ -25,8 +25,8 @@ export function ScatterChart({ spec }: { spec: ChartSpec }) {
   const down = useRef<{ x: number; y: number } | null>(null);
   const scales = useMemo(() => chartScales(spec, null), [spec]);
   const layout = useMemo(() => scatterLayout(spec, width, scales), [spec, width, scales]);
-  const tip = useMemo(() => (hover === null || !layout.dots[hover] ? null : scatterTip(spec, hover, layout)),
-    [spec, hover, layout]);
+  const tip = useMemo(() => (hover === null || !layout.dots[hover] ? null
+    : { ...scatterTip(spec, hover, layout), key: dotKey(layout.dots[hover]) }), [spec, hover, layout]);
 
   /** Picks the dot nearest the pointer, if one is near enough. The pick is a DOT INDEX, so repeated x values
    *  (and twins drawn at one pixel, where the pointer distance decides) each stay their own datum. */
@@ -47,10 +47,7 @@ export function ScatterChart({ spec }: { spec: ChartSpec }) {
   /** One point, read closely: where it sits on each axis, and its own place in the reading order. */
   function detailAt(i: number): Detail {
     const t = scatterTip(spec, i, layout);
-    // Details are keyed by a labelled point of the first series alone (core/info.py _x_labels says the same): any
-    // other point has no details and no ask.
-    const dot = layout.dots[i];
-    return { datum: t.title, x: dot.series === 0 ? dot.point.label : undefined, chartTitle: spec.title, kind: KIND_WORDS.scatter, rows: t.rows,
+    return { datum: t.title, x: dotKey(layout.dots[i]), chartTitle: spec.title, kind: KIND_WORDS.scatter, rows: t.rows,
       note: `Point ${i + 1} of ${layout.dots.length}`, source: spec.source };
   }
   const open = (i: number | null) => i !== null && !inInfo && setDrill({ at: i, detail: detailAt(i) });
@@ -118,6 +115,12 @@ function Axis({ spec, layout }: { spec: ChartSpec; layout: ScatterLayout }) {
 }
 
 /** A dot as the pointer hovers it: "mileage 62, price 1.2, Maruti 800". */
+/** What a point's details are keyed by: a labelled point of the first series alone (core/info.py _x_labels says the
+ *  same); any other point has no details and no ask. */
+function dotKey(dot: Dot): string | undefined {
+  return dot.series === 0 ? dot.point.label : undefined;
+}
+
 function dotText(spec: ChartSpec, dot: Dot): string {
   const names = axisNames(spec.title);
   const where = `${names.x ?? "x"} ${fmt(dot.x)}, ${names.y ?? "y"} ${fmt(dot.y)}`;

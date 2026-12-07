@@ -16,6 +16,7 @@ from .layout import CONTAINERS
 
 INFO_LINE_MAX = 280
 MAX_PIECES = 6        # the same cap as the checker's: 1-6 blocks in one list of details
+MAX_LABELS = 12       # the checker's cap on a chart's point_info labels (core/info.py MAX_POINT_INFO)
 MAX_DEPTH = 3         # rows and sections inside details, so a deep tree can't run away
 MAX_PAIRS = 8
 SKIPPED = frozenset({"images", "image", "divider"})
@@ -48,7 +49,7 @@ def point_info_lines(block: dict, indent: str = "  ") -> list[str]:
     if not isinstance(point_info, dict):
         return []
     lines = []
-    for label, blocks in list(point_info.items())[:MAX_PIECES]:
+    for label, blocks in list(point_info.items())[:MAX_LABELS]:
         text, name = _details(blocks), safe_text(label, 40)
         if text and name:
             lines.append(f"{indent}- {name}: {text}")

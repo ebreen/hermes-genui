@@ -28,7 +28,7 @@ NO_OWN_INFO = frozenset({"row", "section", "grid", "columns", "tabs", "heading",
 MAX_INFO_BLOCKS = 6       # blocks in one list of details
 MAX_INFO_PER_BLOCK = 12   # items of one block that carry details
 MAX_INFO_PER_BOARD = 24   # lists of details on a board: block-level, item-level and each point_info label
-MAX_POINT_INFO = 6        # x labels of one chart that carry details
+MAX_POINT_INFO = 12       # x labels of one chart that carry details: every tile of a 12-sector treemap
 INFO_TITLE_MAX = 60
 SCATTER_POINTS = 200      # points of a scatter series the drawing reads (web/src/blocks/chart/read.ts)
 MAX_BOX_GROUPS = 8        # groups a box plot draws (web/src/blocks/chart/chartData.ts maxSeries)
@@ -153,7 +153,7 @@ def _check_list(blocks: object, path: str, check_child: Callable[[object, str], 
 
 
 def _check_point_info(block: dict, path: str, check_child: Callable[[object, str], list[str]]) -> list[str]:
-    """A chart's point_info: {"<x label>": [blocks]} for at most 6 of the chart's own x labels (compared as text).
+    """A chart's point_info: {"<x label>": [blocks]} for at most 12 of the chart's own x labels (compared as text).
 
     x ["Q1", "Q2"], point_info {"Q3": [a]} at "0" → ['0.point_info.Q3: no x label "Q3" in this chart']
     """

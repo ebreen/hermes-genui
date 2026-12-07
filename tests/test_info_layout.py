@@ -19,6 +19,8 @@
 # (5) NOTCHES — the peek's notch points at the ⓘ it belongs to (list row, timeline stop, block corner), and the
 #     panel's notch points at the ⓘ along the panel's edge.
 # (6) A chart point's long details scroll inside their card, which stays within the window.
+# (7) A STRUCTURED TABLE wider than a phone scrolls sideways inside its card (nothing cut off), its first column
+#     stays put, and a row's open details are as wide as the part in view, wherever the table is scrolled.
 #
 # --force-prefers-reduced-motion settles every appear animation, so the frames read resting geometry.
 from __future__ import annotations
@@ -109,6 +111,35 @@ def short_board() -> list[dict]:
                       {"type": "table", "columns": ["", ""], "rows": [["Fare", "₹150"], ["Last down", "16:30"]]}]}]
 
 
+def ranked_board() -> list[dict]:
+    """A ranked list with icons, bars, values and details on every row: the shape of a "top 5 stocks" board."""
+    rows = [("BSE Ltd", "BSE", 49.1), ("Apollo Hospitals", "APOLLOHOSP", 28.9),
+            ("Adani Ports & SEZ", "ADANIPORTS", 27.3), ("Eternal (Zomato)", "ETERNAL", 25.6),
+            ("Kotak Mahindra Bank", "KOTAKBANK", 24.1)]
+    return [{"type": "list", "title": "Top 5 by 1-year return", "ranked": True, "items": [
+        {"title": t, "subtitle": sym, "icon": "chart", "bar": v, "value": f"+{v}%",
+         "info": [text(f"{t} rose {v}% over the year.")]} for t, sym, v in rows]}]
+
+
+def sector_table() -> list[dict]:
+    """The 4-column table of sectoral indices the Webapp drew on 6 Dec (its columns and kinds), each row's details a
+    1-year chart and a line: wider than a phone."""
+    rows = [("Nifty Financial Services", 25340.55, 1.21, 14.82), ("Nifty IT", 38210.05, -0.83, -13.1),
+            ("Nifty Pharma", 29840.55, -0.17, 31.32)]
+    months = ["Dec 25", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec 26"]
+    return [{"type": "table", "caption": "Nifty sectoral indices", "columns": [
+        {"id": "idx", "label": "Index"}, {"id": "close", "label": "Last close", "kind": "number", "align": "right"},
+        {"id": "d1", "label": "1-day %", "kind": "percent", "align": "right"},
+        {"id": "y1", "label": "1-year %", "kind": "percent", "align": "right"}],
+        "rows": [{"cells": {"idx": {"text": n}, "close": {"value": c},
+                            "d1": {"value": d, "tone": "positive" if d > 0 else "negative"},
+                            "y1": {"value": y, "tone": "positive" if y > 0 else "negative"}},
+                  "info": [{"type": "chart", "kind": "line", "title": f"{n} · monthly closes", "x": months,
+                            "series": [{"name": "Close", "data": [c * (0.8 + k / 60) for k in range(13)]}]},
+                           text(f"{n} closed at {c}, {y}% over the year.")]}
+                 for n, c, d, y in rows]}]
+
+
 def chart_board() -> list[dict]:
     """A bar chart whose Q1 point carries far more details than a window can show."""
     long_rows = [[f"Region {n}", f"₹{n * 137:,}"] for n in range(1, 41)]
@@ -136,6 +167,14 @@ SCENARIOS += [
     {"id": "static-panel-900", "width": 900, "blocks": trip_board(), "mark": "Details: Kempty Falls",
      "css": ".hb-info-panel { position: static !important; }"},
     {"id": "chart-detail", "width": 600, "blocks": chart_board(), "chart": "Q1"},
+    # A ranked list with bars and an ⓘ on every row, as narrow as a phone: the names keep their room.
+    {"id": "ranked-320", "width": 320, "blocks": ranked_board(), "mark": "Details: Apollo Hospitals"},
+    {"id": "ranked-360", "width": 360, "blocks": ranked_board(), "mark": "Details: Apollo Hospitals"},
+    {"id": "ranked-900", "width": 900, "blocks": ranked_board(), "mark": "Details: Apollo Hospitals"},
+    # A structured table wider than a phone, a row's details open (measured on 6 Dec in the Webapp: a 402px table in a
+    # 324px card lost its last column, and the details were cut on the right).
+    {"id": "table-320", "width": 320, "blocks": sector_table(), "mark": "Details: Nifty IT"},
+    {"id": "table-360", "width": 360, "blocks": sector_table(), "mark": "Details: Nifty IT"},
     # The chat around a board styles bare elements (Hermes's message prose gives a dt a top margin): measured in the
     # Webapp on 6 Dec, the facts' labels sat a margin below their values. These rules lose to any class rule.
     {"id": "host-prose-900", "width": 900, "blocks": trip_board(), "mark": "Details: Kempty Falls",
@@ -184,6 +223,15 @@ async function run(s: any) {
   const board = host.querySelector(".hb-blocks") as HTMLElement;
   const out: any = { id: s.id, view: { w: innerWidth, h: innerHeight } };
   out.before = snap(board);
+  out.rows = [...board.querySelectorAll(".hb-list-row")].map((row) => {
+    const part = (sel: string) => (row.querySelector(sel) as HTMLElement | null)?.getBoundingClientRect().width ?? null;
+    const title = row.querySelector(".hb-list-title") as HTMLElement | null;
+    return { body: part(".hb-list-body"), bar: part(".hb-list-bar"), value: part(".hb-list-value"),
+      titleLines: title ? Math.round(title.getBoundingClientRect().height / 20) : 0,
+      valueClipped: (() => { const v = row.querySelector(".hb-list-value") as HTMLElement | null;
+        return v ? v.scrollWidth > v.clientWidth + 0.5 : false; })(),
+      spill: row.scrollWidth > row.clientWidth + 0.5 };
+  });
   if (s.chart) {
     const svg = board.querySelector("svg.hb-chart-svg") as SVGSVGElement;
     const label = [...svg.querySelectorAll("text.hb-chart-axis")].find((t) => t.textContent === s.chart)!;
@@ -240,6 +288,25 @@ async function run(s: any) {
         const dd = f.querySelector("dd")!.getBoundingClientRect();
         return { dt: dt.top, dd: dd.top, ddPad: getComputedStyle(f.querySelector("dd")!).paddingLeft };
       }) : [];
+      const x = board.querySelector(".hb-table-x") as HTMLElement | null;
+      if (x && peek) {
+        const inView = () => {
+          const v = x.getBoundingClientRect();
+          const p = peek.getBoundingClientRect();
+          const first = x.querySelector("tbody td.hb-table-sticky-first")!.getBoundingClientRect();
+          return { peekL: p.left - v.left, peekR: v.right - p.right, firstL: first.left - v.left };
+        };
+        const card = x.closest(".hb-table-card")!.getBoundingClientRect();
+        const table = x.querySelector("table")!.getBoundingClientRect();
+        out.table = { card: card.width, table: table.width, client: x.clientWidth, scroll: x.scrollWidth,
+          start: inView() } as any;
+        x.scrollLeft = x.scrollWidth;
+        await sleep(100);
+        out.table.scrolled = x.scrollLeft;
+        out.table.end = inView();
+        const lastHead = [...x.querySelectorAll("thead th")].pop()!.getBoundingClientRect();
+        out.table.lastHeadR = x.getBoundingClientRect().right - lastHead.right;
+      }
       out.overflow = { boardScroll: board.scrollWidth, boardClient: board.clientWidth,
         pageScroll: document.documentElement.scrollWidth, view: innerWidth };
     }
@@ -456,6 +523,54 @@ class TestNotShippedControl:
         # It is no longer where the placement put it: it sits at the foot of the column, so the board's own
         # height now includes it (the shipped check, "inside the board", could not tell without the growth above).
         assert p["t"] > r["before"]["board"]["h"] - 1.0, (p, r["before"]["board"])
+
+
+class TestStructuredTableOnAPhone:
+    """(7) A table wider than a phone scrolls sideways in its card; a row's details stay as wide as the part in view."""
+
+    @pytest.mark.parametrize("sid", ["table-320", "table-360"])
+    def test_the_table_scrolls_sideways_and_its_last_column_can_be_reached(self, runs, sid):
+        t = runs[sid]["table"]
+        assert t["table"] > t["client"] + 1, t  # wider than the card: it must scroll, not shrink
+        assert t["scroll"] > t["client"] and t["scrolled"] > 0, t
+        assert -0.5 <= t["lastHeadR"] <= 0.5 + 1, t  # scrolled to the end, the last column sits at the right edge
+
+    @pytest.mark.parametrize("sid", ["table-320", "table-360"])
+    @pytest.mark.parametrize("at", ["start", "end"])
+    def test_the_open_details_fit_the_part_in_view(self, runs, sid, at):
+        v = runs[sid]["table"][at]
+        assert near(v["peekL"], 8.0, 1.0) and near(v["peekR"], 8.0, 1.0), (at, v)
+        assert near(v["firstL"], 0.0, 0.5), (at, v)  # the first column (with the ⓘ) stays at the left edge
+        assert runs[sid]["peek"]["spill"] == [], runs[sid]["peek"]["spill"]
+
+    @pytest.mark.parametrize("sid", ["table-320", "table-360"])
+    def test_nothing_spills_out_of_the_board(self, runs, sid):
+        o = runs[sid]["overflow"]
+        assert o["boardScroll"] <= o["boardClient"] + 0.5, o
+
+
+class TestRankedListOnAPhone:
+    """A ranked list with bars and an ⓘ per row: in a narrow list the bars go and the value takes its natural width, so
+    the names keep their room (measured on 6 Dec in the Webapp: a 390px phone left "Apollo Hospitals" 0px, one letter
+    a line)."""
+
+    @pytest.mark.parametrize("sid", ["ranked-320", "ranked-360"])
+    def test_the_names_keep_their_room(self, runs, sid):
+        rows = runs[sid]["rows"]
+        assert len(rows) == 5, rows
+        for r in rows:
+            assert r["body"] >= 95.5, (sid, r)
+            assert r["titleLines"] <= 2, (sid, r)  # "Kotak Mahindra Bank" wraps once at most
+            assert not r["spill"], (sid, r)
+
+    @pytest.mark.parametrize("sid", ["ranked-320", "ranked-360"])
+    def test_the_value_still_reads_in_full(self, runs, sid):
+        assert not any(r["valueClipped"] for r in runs[sid]["rows"]), runs[sid]["rows"]
+
+    def test_a_wide_list_keeps_its_bars_and_value_column(self, runs):
+        rows = runs["ranked-900"]["rows"]
+        assert {round(r["bar"]) for r in rows} == {64}, rows
+        assert {round(r["value"]) for r in rows} == {104}, rows  # 6.5rem: every track starts at the same x
 
 
 class TestNotches:

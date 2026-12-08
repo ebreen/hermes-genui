@@ -61,6 +61,16 @@ def test_each_recipe_is_whole_and_its_fields_are_its_blanks():
         assert len(r["text"]) <= 2000, r["id"]
 
 
+def test_a_recipe_with_money_lets_you_change_the_currency():
+    # The trip and the report pick their money themselves, so the currency is a blank of its own. The loan and the
+    # comparison carry it inside their amounts ([₹50 lakh], [phones under ₹50,000]), already blanks.
+    recipes = {r["id"]: r for r in _recipes()}
+    for rid in ("trip", "report"):
+        assert recipes[rid]["fields"].get("INR") == "Currency", rid
+    assert "[₹50 lakh]" in recipes["loan"]["text"]
+    assert "[phones under ₹50,000]" in recipes["cmp"]["text"]
+
+
 def test_the_list_knows_every_kind_a_recipe_uses():
     names = (ROOT / "web" / "src" / "prompts" / "recipes.ts").read_text(encoding="utf-8")
     assert all(f"  {kind}: \"" in names for kind in KINDS)

@@ -122,8 +122,9 @@ describe("the prompt list: two panes", () => {
   it("shows the blanks as labelled fields in text order, sketches the board and folds the full prompt", async () => {
     await drawList();
     const fields = within(document.querySelector(".hb-pr-fields")!).getAllByRole("textbox") as HTMLInputElement[];
-    expect(fields.map((f) => f.getAttribute("aria-label"))).toEqual(["Days", "Place", "From", "Hotels", "Travellers"]);
-    expect(fields.map((f) => f.value)).toEqual(["3", "Mahabaleshwar", "Pune", "5", "2"]);
+    expect(fields.map((f) => f.getAttribute("aria-label")))
+      .toEqual(["Days", "Place", "From", "Hotels", "Travellers", "Currency"]);
+    expect(fields.map((f) => f.value)).toEqual(["3", "Mahabaleshwar", "Pune", "5", "2", "INR"]);
     const shapes = within(screen.getByRole("group", { name: "What the board looks like" })).getAllByRole("img");
     expect(shapes.map((s) => s.getAttribute("aria-label"))).toEqual(
       ["Up next", "Calendar", "Day tabs + timeline", "Table", "Bar chart", "Calculator", "Suggestions"]);

@@ -1,4 +1,5 @@
 // src/plugin.tsx
+import * as sdk from "@hermes/plugin-sdk";
 import { host, TRANSCRIPT_DIRECTIVE_AREA } from "@hermes/plugin-sdk";
 
 // src/host/actions.ts
@@ -13998,6 +13999,35 @@ async function openAndFill(text, host2, { waitMs = 2e3, stepMs = 100 } = {}) {
   return landed;
 }
 
+// src/host/pageLayer.tsx
+import { jsx as jsx88, jsxs as jsxs78 } from "react/jsx-runtime";
+var LAYER_CLASS = "hb-pr-layer";
+function pageLayer(sdk2) {
+  const { Dialog, DialogContent, DialogTitle } = sdk2;
+  if (!Dialog || !DialogContent || !DialogTitle) return void 0;
+  return function Layer({ label: label2, onClose, children }) {
+    return /* @__PURE__ */ jsx88(Dialog, { open: true, onOpenChange: (open) => {
+      if (!open) onClose();
+    }, children: /* @__PURE__ */ jsxs78(
+      DialogContent,
+      {
+        className: LAYER_CLASS,
+        showCloseButton: false,
+        "aria-describedby": void 0,
+        onOpenAutoFocus: (e) => {
+          e.preventDefault();
+          document.querySelector(".hb-pr-paged")?.focus({ preventScroll: true });
+        },
+        onCloseAutoFocus: (e) => e.preventDefault(),
+        children: [
+          /* @__PURE__ */ jsx88(DialogTitle, { className: "hb-sr", children: label2 }),
+          children
+        ]
+      }
+    ) });
+  };
+}
+
 // src/prompts/register.tsx
 import { useEffect as useEffect20, useState as useState42 } from "react";
 
@@ -14110,14 +14140,14 @@ function toRecipe(raw, index) {
 }
 
 // src/prompts/Sketch.tsx
-import { Fragment as Fragment34, jsx as jsx88, jsxs as jsxs78 } from "react/jsx-runtime";
-var bars = (n, cls) => Array.from({ length: n }, (_, i) => /* @__PURE__ */ jsx88("i", { className: cls?.(i) }, i));
-var widths = (...w) => w.map((x, i) => /* @__PURE__ */ jsx88("i", { style: { width: `${x}%` } }, i));
-var LINE2 = /* @__PURE__ */ jsxs78("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [
-  /* @__PURE__ */ jsx88("polyline", { className: "hb-pr-sk-stroke", points: "4,36 50,26 100,30 150,12 196,18" }),
-  /* @__PURE__ */ jsx88("line", { className: "hb-pr-sk-axis", x1: "0", y1: "44", x2: "200", y2: "44" })
+import { Fragment as Fragment34, jsx as jsx89, jsxs as jsxs79 } from "react/jsx-runtime";
+var bars = (n, cls) => Array.from({ length: n }, (_, i) => /* @__PURE__ */ jsx89("i", { className: cls?.(i) }, i));
+var widths = (...w) => w.map((x, i) => /* @__PURE__ */ jsx89("i", { style: { width: `${x}%` } }, i));
+var LINE2 = /* @__PURE__ */ jsxs79("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [
+  /* @__PURE__ */ jsx89("polyline", { className: "hb-pr-sk-stroke", points: "4,36 50,26 100,30 150,12 196,18" }),
+  /* @__PURE__ */ jsx89("line", { className: "hb-pr-sk-axis", x1: "0", y1: "44", x2: "200", y2: "44" })
 ] });
-var BAR = /* @__PURE__ */ jsx88("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [30, 18, 24, 10].map((y, i) => /* @__PURE__ */ jsx88(
+var BAR = /* @__PURE__ */ jsx89("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [30, 18, 24, 10].map((y, i) => /* @__PURE__ */ jsx89(
   "rect",
   {
     className: i === 1 ? "hb-pr-sk-hot" : "hb-pr-sk-fill",
@@ -14130,39 +14160,39 @@ var BAR = /* @__PURE__ */ jsx88("svg", { className: "hb-pr-sk-svg", viewBox: "0 
   i
 )) });
 var SHAPES2 = {
-  upnext: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-strip", children: bars(7) }),
-  calendar: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-cal", children: bars(16, (i) => [2, 5, 9, 12, 14].includes(i) ? "on" : void 0) }),
-  tabs: () => /* @__PURE__ */ jsxs78(Fragment34, { children: [
-    /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-tabs", children: bars(3) }),
-    /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-tl", children: widths(80, 65, 72) })
+  upnext: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-strip", children: bars(7) }),
+  calendar: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-cal", children: bars(16, (i) => [2, 5, 9, 12, 14].includes(i) ? "on" : void 0) }),
+  tabs: () => /* @__PURE__ */ jsxs79(Fragment34, { children: [
+    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tabs", children: bars(3) }),
+    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tl", children: widths(80, 65, 72) })
   ] }),
-  table: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
-  tasks: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
+  table: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
+  tasks: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
   line: () => LINE2,
   bar: () => BAR,
-  buttons: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-btns", children: bars(3) }),
-  kpis: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-kp", children: bars(4) }),
-  callout: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-call" }),
-  tiles: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-tiles", children: bars(3) }),
-  weather: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-wx" }),
-  checklist: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-chk", children: widths(70, 55, 62) }),
-  flow: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-flow", children: [0, 1, 2, 3].flatMap((i) => i ? [/* @__PURE__ */ jsx88("b", { children: "\u203A" }, `b${i}`), /* @__PURE__ */ jsx88("i", {}, i)] : [/* @__PURE__ */ jsx88("i", {}, i)]) }),
-  flip: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-flip", children: bars(3) }),
-  progress: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-prog", children: /* @__PURE__ */ jsx88("i", {}) }),
-  calculator: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-calc", children: [30, 55, 70].map((p) => /* @__PURE__ */ jsx88("i", { style: { "--p": `${p}%` } }, p)) }),
-  streak: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-streak", children: bars(7, (i) => i < 4 ? "on" : void 0) }),
-  heatmap: () => /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-heat", children: bars(36, (i) => i % 5 === 0 ? "hot" : i % 3 === 0 ? "on" : void 0) }),
-  sections: () => /* @__PURE__ */ jsxs78(Fragment34, { children: [
-    /* @__PURE__ */ jsxs78("div", { className: "hb-pr-sk-sec", children: [
-      /* @__PURE__ */ jsx88("u", {}),
-      /* @__PURE__ */ jsx88("svg", { className: "hb-pr-sk-svg hb-pr-sk-short", viewBox: "0 0 200 24", preserveAspectRatio: "none", "aria-hidden": "true", children: /* @__PURE__ */ jsx88("polyline", { className: "hb-pr-sk-stroke", points: "4,20 60,12 120,15 196,4" }) })
+  buttons: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-btns", children: bars(3) }),
+  kpis: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-kp", children: bars(4) }),
+  callout: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-call" }),
+  tiles: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tiles", children: bars(3) }),
+  weather: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-wx" }),
+  checklist: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-chk", children: widths(70, 55, 62) }),
+  flow: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-flow", children: [0, 1, 2, 3].flatMap((i) => i ? [/* @__PURE__ */ jsx89("b", { children: "\u203A" }, `b${i}`), /* @__PURE__ */ jsx89("i", {}, i)] : [/* @__PURE__ */ jsx89("i", {}, i)]) }),
+  flip: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-flip", children: bars(3) }),
+  progress: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-prog", children: /* @__PURE__ */ jsx89("i", {}) }),
+  calculator: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-calc", children: [30, 55, 70].map((p) => /* @__PURE__ */ jsx89("i", { style: { "--p": `${p}%` } }, p)) }),
+  streak: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-streak", children: bars(7, (i) => i < 4 ? "on" : void 0) }),
+  heatmap: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-heat", children: bars(36, (i) => i % 5 === 0 ? "hot" : i % 3 === 0 ? "on" : void 0) }),
+  sections: () => /* @__PURE__ */ jsxs79(Fragment34, { children: [
+    /* @__PURE__ */ jsxs79("div", { className: "hb-pr-sk-sec", children: [
+      /* @__PURE__ */ jsx89("u", {}),
+      /* @__PURE__ */ jsx89("svg", { className: "hb-pr-sk-svg hb-pr-sk-short", viewBox: "0 0 200 24", preserveAspectRatio: "none", "aria-hidden": "true", children: /* @__PURE__ */ jsx89("polyline", { className: "hb-pr-sk-stroke", points: "4,20 60,12 120,15 196,4" }) })
     ] }),
-    /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-sec", children: /* @__PURE__ */ jsx88("u", {}) })
+    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-sec", children: /* @__PURE__ */ jsx89("u", {}) })
   ] })
 };
 function Sketch({ blocks }) {
   if (!blocks.length) return null;
-  return /* @__PURE__ */ jsx88("div", { className: "hb-pr-sketch", role: "group", "aria-label": "What the board looks like", children: blocks.map((kind, i) => /* @__PURE__ */ jsx88(
+  return /* @__PURE__ */ jsx89("div", { className: "hb-pr-sketch", role: "group", "aria-label": "What the board looks like", children: blocks.map((kind, i) => /* @__PURE__ */ jsx89(
     "div",
     {
       className: "hb-pr-sb",
@@ -14170,14 +14200,14 @@ function Sketch({ blocks }) {
       "data-name": blockName(kind),
       role: "img",
       "aria-label": blockName(kind),
-      children: SHAPES2[kind]?.() ?? /* @__PURE__ */ jsx88("div", { className: "hb-pr-sk-tbl", children: bars(2) })
+      children: SHAPES2[kind]?.() ?? /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(2) })
     },
     `${i}:${kind}`
   )) });
 }
 
 // src/prompts/PromptList.tsx
-import { Fragment as Fragment35, jsx as jsx89, jsxs as jsxs79 } from "react/jsx-runtime";
+import { Fragment as Fragment35, jsx as jsx90, jsxs as jsxs80 } from "react/jsx-runtime";
 var HOVER_MS = 120;
 var MAX_PROMPTS = 50;
 var MAX_CHARS = 2e3;
@@ -14191,7 +14221,7 @@ var meta = (item) => [
   item.index !== void 0 ? "saved by you" : ""
 ].filter(Boolean).join(" \xB7 ");
 function filledText(text, values) {
-  return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx89("span", { className: "hb-pr-blank", children: values[part]?.trim() || part }, i) : part);
+  return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-blank", children: values[part]?.trim() || part }, i) : part);
 }
 function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }) {
   const { fill } = useContext40(BlockActions);
@@ -14354,10 +14384,10 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
     }
   };
   const full = mine.length >= MAX_PROMPTS;
-  const errorLine = error && /* @__PURE__ */ jsx89("div", { className: "hb-pr-error", role: "alert", children: error });
-  const head = /* @__PURE__ */ jsxs79("div", { className: "hb-pr-tabs", children: [
-    /* @__PURE__ */ jsxs79("span", { className: "hb-pr-tablist", role: "tablist", children: [
-      /* @__PURE__ */ jsx89(
+  const errorLine = error && /* @__PURE__ */ jsx90("div", { className: "hb-pr-error", role: "alert", children: error });
+  const head = /* @__PURE__ */ jsxs80("div", { className: "hb-pr-tabs", children: [
+    /* @__PURE__ */ jsxs80("span", { className: "hb-pr-tablist", role: "tablist", children: [
+      /* @__PURE__ */ jsx90(
         "button",
         {
           type: "button",
@@ -14368,7 +14398,7 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
           children: "Recipes"
         }
       ),
-      /* @__PURE__ */ jsxs79(
+      /* @__PURE__ */ jsxs80(
         "button",
         {
           type: "button",
@@ -14378,13 +14408,13 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
           onClick: () => switchTab("mine"),
           children: [
             "My prompts",
-            mine.length > 0 ? /* @__PURE__ */ jsx89("span", { className: "hb-pr-count", children: mine.length }) : null
+            mine.length > 0 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-count", children: mine.length }) : null
           ]
         }
       )
     ] }),
-    /* @__PURE__ */ jsx89("span", { className: "hb-pr-grow" }),
-    /* @__PURE__ */ jsx89(
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsx90(
       "button",
       {
         type: "button",
@@ -14396,17 +14426,17 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         children: "+"
       }
     ),
-    narrow && /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: onClose, children: "\u2715" })
+    narrow && /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: onClose, children: "\u2715" })
   ] });
   const pointAt = (i) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     hoverTimer.current = i === null || i === at2 ? void 0 : setTimeout(() => choose(i), HOVER_MS);
   };
   const lit = editing?.index === null ? -1 : at2;
-  const rows = loadError ? /* @__PURE__ */ jsx89("div", { className: "hb-pr-empty", children: loadError }) : !lists ? /* @__PURE__ */ jsx89("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : items.length === 0 ? /* @__PURE__ */ jsxs79("div", { className: "hb-pr-empty", children: [
+  const rows = loadError ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: loadError }) : !lists ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : items.length === 0 ? /* @__PURE__ */ jsxs80("div", { className: "hb-pr-empty", children: [
     "Nothing saved yet. Paste a prompt you like and it stays here.",
-    /* @__PURE__ */ jsx89("div", { children: /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-btn", onClick: startNew, children: "+ New prompt" }) })
-  ] }) : /* @__PURE__ */ jsx89(
+    /* @__PURE__ */ jsx90("div", { children: /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: startNew, children: "+ New prompt" }) })
+  ] }) : /* @__PURE__ */ jsx90(
     "div",
     {
       ref: listBox,
@@ -14417,7 +14447,7 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
       "aria-activedescendant": lit >= 0 ? `${uid}-${lit}` : void 0,
       onKeyDown: onListKey,
       onMouseLeave: () => pointAt(null),
-      children: items.map((item, i) => /* @__PURE__ */ jsxs79(
+      children: items.map((item, i) => /* @__PURE__ */ jsxs80(
         "div",
         {
           id: `${uid}-${i}`,
@@ -14435,10 +14465,10 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
             if (!onePane) use(item);
           },
           children: [
-            /* @__PURE__ */ jsx89("span", { className: "hb-pr-glyph-box", "aria-hidden": "true", children: item.glyph }),
-            /* @__PURE__ */ jsxs79("span", { className: "hb-pr-rowtext", children: [
-              /* @__PURE__ */ jsx89("span", { className: "hb-pr-title", children: item.title }),
-              /* @__PURE__ */ jsx89("span", { className: "hb-pr-sub", children: blocksLine(item) })
+            /* @__PURE__ */ jsx90("span", { className: "hb-pr-glyph-box", "aria-hidden": "true", children: item.glyph }),
+            /* @__PURE__ */ jsxs80("span", { className: "hb-pr-rowtext", children: [
+              /* @__PURE__ */ jsx90("span", { className: "hb-pr-title", children: item.title }),
+              /* @__PURE__ */ jsx90("span", { className: "hb-pr-sub", children: blocksLine(item) })
             ] })
           ]
         },
@@ -14449,13 +14479,13 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
   const preview = (item) => {
     const vals = valuesOf(item);
     const words = blanks(item.text);
-    return /* @__PURE__ */ jsxs79(Fragment35, { children: [
-      words.length > 0 && /* @__PURE__ */ jsx89("div", { className: "hb-pr-fields", children: words.map((word) => {
+    return /* @__PURE__ */ jsxs80(Fragment35, { children: [
+      words.length > 0 && /* @__PURE__ */ jsx90("div", { className: "hb-pr-fields", children: words.map((word) => {
         const label2 = item.fields[word];
         const value = vals[word] ?? word;
-        return /* @__PURE__ */ jsxs79("label", { className: "hb-pr-field", children: [
-          label2 && /* @__PURE__ */ jsx89("span", { className: "hb-pr-flabel", children: label2 }),
-          /* @__PURE__ */ jsx89(
+        return /* @__PURE__ */ jsxs80("label", { className: "hb-pr-field", children: [
+          label2 && /* @__PURE__ */ jsx90("span", { className: "hb-pr-flabel", children: label2 }),
+          /* @__PURE__ */ jsx90(
             "input",
             {
               "aria-label": label2 || word,
@@ -14473,18 +14503,18 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
           )
         ] }, word);
       }) }),
-      /* @__PURE__ */ jsx89(Sketch, { blocks: item.blocks }),
-      /* @__PURE__ */ jsxs79("details", { className: "hb-pr-fold", children: [
-        /* @__PURE__ */ jsx89("summary", { children: "Full prompt" }),
-        /* @__PURE__ */ jsx89("div", { className: "hb-pr-full", children: filledText(item.text, vals) })
+      /* @__PURE__ */ jsx90(Sketch, { blocks: item.blocks }),
+      /* @__PURE__ */ jsxs80("details", { className: "hb-pr-fold", children: [
+        /* @__PURE__ */ jsx90("summary", { children: "Full prompt" }),
+        /* @__PURE__ */ jsx90("div", { className: "hb-pr-full", children: filledText(item.text, vals) })
       ] })
     ] });
   };
-  const bar = (item) => /* @__PURE__ */ jsx89("div", { className: "hb-pr-bar", children: confirming && item.index !== void 0 ? /* @__PURE__ */ jsxs79(Fragment35, { children: [
-    /* @__PURE__ */ jsx89("span", { className: "hb-pr-ask", children: "Delete this prompt?" }),
-    /* @__PURE__ */ jsx89("span", { className: "hb-pr-grow" }),
-    /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(false), children: "Keep" }),
-    /* @__PURE__ */ jsx89(
+  const bar = (item) => /* @__PURE__ */ jsx90("div", { className: "hb-pr-bar", children: confirming && item.index !== void 0 ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-ask", children: "Delete this prompt?" }),
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(false), children: "Keep" }),
+    /* @__PURE__ */ jsx90(
       "button",
       {
         type: "button",
@@ -14494,8 +14524,8 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         children: "Delete"
       }
     )
-  ] }) : /* @__PURE__ */ jsxs79(Fragment35, { children: [
-    item.index === void 0 ? /* @__PURE__ */ jsx89(
+  ] }) : /* @__PURE__ */ jsxs80(Fragment35, { children: [
+    item.index === void 0 ? /* @__PURE__ */ jsx90(
       "button",
       {
         type: "button",
@@ -14505,32 +14535,32 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         onClick: () => void saveCopy(item),
         children: "Save a copy"
       }
-    ) : /* @__PURE__ */ jsxs79(Fragment35, { children: [
-      /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-btn", onClick: () => startEdit(item), children: "Edit" }),
-      /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-btn", onClick: () => setConfirming(true), children: "Delete" })
+    ) : /* @__PURE__ */ jsxs80(Fragment35, { children: [
+      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: () => startEdit(item), children: "Edit" }),
+      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: () => setConfirming(true), children: "Delete" })
     ] }),
-    /* @__PURE__ */ jsx89("span", { className: "hb-pr-grow" }),
-    /* @__PURE__ */ jsxs79("button", { type: "button", className: "hb-pr-btn hb-pr-primary hb-pr-use", onClick: () => use(item), children: [
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsxs80("button", { type: "button", className: "hb-pr-btn hb-pr-primary hb-pr-use", onClick: () => use(item), children: [
       "Use prompt",
-      !onePane && /* @__PURE__ */ jsx89("kbd", { "aria-hidden": "true", children: "\u21B5" })
+      !onePane && /* @__PURE__ */ jsx90("kbd", { "aria-hidden": "true", children: "\u21B5" })
     ] })
   ] }) });
   const paste = (() => {
     if (!editing) return null;
     const canSave = Boolean(editing.text.trim()) && !saving;
     const title = editing.index === null ? "New prompt" : "Edit prompt";
-    const cancelBtn = /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-btn", onClick: cancel, children: "Cancel" });
-    const saveBtn = /* @__PURE__ */ jsx89("button", { type: "button", className: "hb-pr-btn hb-pr-primary", disabled: !canSave, onClick: () => void save(), children: "Save" });
-    return /* @__PURE__ */ jsxs79("div", { className: "hb-pr-paste", children: [
-      /* @__PURE__ */ jsxs79("div", { className: "hb-pr-addhead", children: [
+    const cancelBtn = /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: cancel, children: "Cancel" });
+    const saveBtn = /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn hb-pr-primary", disabled: !canSave, onClick: () => void save(), children: "Save" });
+    return /* @__PURE__ */ jsxs80("div", { className: "hb-pr-paste", children: [
+      /* @__PURE__ */ jsxs80("div", { className: "hb-pr-addhead", children: [
         narrow && cancelBtn,
-        /* @__PURE__ */ jsxs79("span", { className: "hb-pr-phead", children: [
-          /* @__PURE__ */ jsx89("b", { children: title }),
-          !narrow && /* @__PURE__ */ jsx89("span", { children: "Put the parts you change in [brackets]" })
+        /* @__PURE__ */ jsxs80("span", { className: "hb-pr-phead", children: [
+          /* @__PURE__ */ jsx90("b", { children: title }),
+          !narrow && /* @__PURE__ */ jsx90("span", { children: "Put the parts you change in [brackets]" })
         ] }),
         narrow && saveBtn
       ] }),
-      /* @__PURE__ */ jsx89(
+      /* @__PURE__ */ jsx90(
         "textarea",
         {
           ref: box,
@@ -14544,11 +14574,11 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         }
       ),
       errorLine,
-      !narrow && /* @__PURE__ */ jsxs79("div", { className: "hb-pr-bar", children: [
-        /* @__PURE__ */ jsxs79("span", { className: "hb-pr-hint", children: [
-          /* @__PURE__ */ jsx89("kbd", { children: "\u2318\u21B5" }),
+      !narrow && /* @__PURE__ */ jsxs80("div", { className: "hb-pr-bar", children: [
+        /* @__PURE__ */ jsxs80("span", { className: "hb-pr-hint", children: [
+          /* @__PURE__ */ jsx90("kbd", { children: "\u2318\u21B5" }),
           " saves \xB7 ",
-          /* @__PURE__ */ jsx89("kbd", { children: "Esc" }),
+          /* @__PURE__ */ jsx90("kbd", { children: "Esc" }),
           " goes back"
         ] }),
         cancelBtn,
@@ -14559,15 +14589,15 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
   const cls = `hb-prompts${narrow ? " hb-pr-narrow" : ""}${onePane ? " hb-pr-onepane" : " hb-pr-split"}`;
   if (onePane) {
     const covered = Boolean(editing) || showDetail;
-    return /* @__PURE__ */ jsxs79("div", { ref: root, className: cls, children: [
-      /* @__PURE__ */ jsxs79("div", { className: "hb-pr-under", inert: covered, "aria-hidden": covered || void 0, children: [
+    return /* @__PURE__ */ jsxs80("div", { ref: root, className: cls, children: [
+      /* @__PURE__ */ jsxs80("div", { className: "hb-pr-under", inert: covered, "aria-hidden": covered || void 0, children: [
         head,
         rows,
         !covered && errorLine
       ] }),
-      editing ? /* @__PURE__ */ jsx89("div", { className: "hb-pr-screen", children: paste }) : showDetail && current ? /* @__PURE__ */ jsxs79("div", { ref: screenRef, className: "hb-pr-screen", role: "group", "aria-label": current.title, tabIndex: -1, children: [
-        /* @__PURE__ */ jsxs79("div", { className: "hb-pr-dhead", children: [
-          /* @__PURE__ */ jsx89(
+      editing ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-screen", children: paste }) : showDetail && current ? /* @__PURE__ */ jsxs80("div", { ref: screenRef, className: "hb-pr-screen", role: "group", "aria-label": current.title, tabIndex: -1, children: [
+        /* @__PURE__ */ jsxs80("div", { className: "hb-pr-dhead", children: [
+          /* @__PURE__ */ jsx90(
             "button",
             {
               type: "button",
@@ -14581,12 +14611,12 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
               children: "\u2039"
             }
           ),
-          /* @__PURE__ */ jsxs79("span", { className: "hb-pr-phead", children: [
-            /* @__PURE__ */ jsx89("b", { children: current.title }),
-            /* @__PURE__ */ jsx89("span", { children: meta(current) })
+          /* @__PURE__ */ jsxs80("span", { className: "hb-pr-phead", children: [
+            /* @__PURE__ */ jsx90("b", { children: current.title }),
+            /* @__PURE__ */ jsx90("span", { children: meta(current) })
           ] })
         ] }),
-        /* @__PURE__ */ jsxs79("div", { className: "hb-pr-scroll", children: [
+        /* @__PURE__ */ jsxs80("div", { className: "hb-pr-scroll", children: [
           preview(current),
           errorLine
         ] }),
@@ -14594,21 +14624,21 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
       ] }) : null
     ] });
   }
-  return /* @__PURE__ */ jsxs79("div", { ref: root, className: cls, children: [
+  return /* @__PURE__ */ jsxs80("div", { ref: root, className: cls, children: [
     head,
-    /* @__PURE__ */ jsxs79("div", { className: "hb-pr-body", children: [
-      /* @__PURE__ */ jsx89("div", { className: "hb-pr-left", children: rows }),
-      /* @__PURE__ */ jsx89("div", { className: "hb-pr-pane", children: paste ?? (current ? /* @__PURE__ */ jsxs79(Fragment35, { children: [
-        /* @__PURE__ */ jsxs79("div", { className: "hb-pr-scroll", children: [
-          /* @__PURE__ */ jsxs79("div", { className: "hb-pr-phead", children: [
-            /* @__PURE__ */ jsx89("b", { children: current.title }),
-            /* @__PURE__ */ jsx89("span", { children: meta(current) })
+    /* @__PURE__ */ jsxs80("div", { className: "hb-pr-body", children: [
+      /* @__PURE__ */ jsx90("div", { className: "hb-pr-left", children: rows }),
+      /* @__PURE__ */ jsx90("div", { className: "hb-pr-pane", children: paste ?? (current ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
+        /* @__PURE__ */ jsxs80("div", { className: "hb-pr-scroll", children: [
+          /* @__PURE__ */ jsxs80("div", { className: "hb-pr-phead", children: [
+            /* @__PURE__ */ jsx90("b", { children: current.title }),
+            /* @__PURE__ */ jsx90("span", { children: meta(current) })
           ] }),
           preview(current),
           errorLine
         ] }),
         bar(current)
-      ] }) : lists && !loadError ? /* @__PURE__ */ jsx89("div", { className: "hb-pr-empty", children: "Your saved prompts show here, with their blanks as fields." }) : null) })
+      ] }) : lists && !loadError ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: "Your saved prompts show here, with their blanks as fields." }) : null) })
     ] })
   ] });
 }
@@ -14685,7 +14715,7 @@ function installTouchTaps(root) {
 }
 
 // src/prompts/PromptButton.tsx
-import { jsx as jsx90, jsxs as jsxs80 } from "react/jsx-runtime";
+import { jsx as jsx91, jsxs as jsxs81 } from "react/jsx-runtime";
 var GAP3 = 8;
 var SPIN_MS = 1e3;
 var WIDTH = 640;
@@ -14707,8 +14737,9 @@ function pin(el, x, y) {
   el.style.left = `${x + (x - at2.left)}px`;
   el.style.bottom = `${window.innerHeight - y + (at2.bottom - y)}px`;
 }
-function PromptButton({ store: store2, fill, viewport, spin }) {
+function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
   const narrow = useNarrow(viewport);
+  const paged = narrow && Boolean(Layer);
   const [open, setOpen] = useState41(false);
   const [spinning, setSpinning] = useState41(() => spin?.() ?? false);
   const [onePane, setOnePane] = useState41(false);
@@ -14727,8 +14758,12 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
     setOpen(false);
     if (refocus) button.current?.focus();
   };
+  const pagedRef = useCallback7((el) => {
+    panel.current = el;
+    return el ? installTouchTaps(el) : void 0;
+  }, []);
   useLayoutEffect13(() => {
-    if (!open || !panel.current) return;
+    if (!open || paged || !panel.current) return;
     const place2 = () => {
       const el = panel.current;
       if (!el) return;
@@ -14749,7 +14784,7 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
     panel.current.focus({ preventScroll: true });
     window.addEventListener("resize", place2);
     return () => window.removeEventListener("resize", place2);
-  }, [open, narrow]);
+  }, [open, narrow, paged]);
   useEffect19(() => {
     if (!open) return;
     const outside = (e) => {
@@ -14767,8 +14802,9 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
       document.removeEventListener("keydown", esc2);
     };
   }, [open]);
-  return /* @__PURE__ */ jsxs80("span", { ref: anchor, className: "hb-prompts-anchor", children: [
-    /* @__PURE__ */ jsx90(
+  const list = /* @__PURE__ */ jsx91(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx91(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: () => close() }) });
+  return /* @__PURE__ */ jsxs81("span", { ref: anchor, className: "hb-prompts-anchor", children: [
+    /* @__PURE__ */ jsx91(
       "button",
       {
         ref: button,
@@ -14779,7 +14815,7 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
         "aria-haspopup": "dialog",
         "aria-expanded": open,
         onClick: () => setOpen((was) => !was),
-        children: /* @__PURE__ */ jsxs80(
+        children: /* @__PURE__ */ jsxs81(
           "svg",
           {
             className: spinning ? "hb-pr-glyph hb-pr-spin" : "hb-pr-glyph",
@@ -14787,15 +14823,25 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
             "aria-hidden": "true",
             onAnimationEnd: () => setSpinning(false),
             children: [
-              /* @__PURE__ */ jsx90("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
-              /* @__PURE__ */ jsx90("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
+              /* @__PURE__ */ jsx91("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
+              /* @__PURE__ */ jsx91("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
             ]
           }
         )
       }
     ),
-    open && narrow && /* @__PURE__ */ jsx90("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
-    open && /* @__PURE__ */ jsx90(
+    open && paged && Layer && /* @__PURE__ */ jsx91(Layer, { label: "Prompt ideas", onClose: () => close(true), children: /* @__PURE__ */ jsx91(
+      "div",
+      {
+        ref: pagedRef,
+        className: "hb-prompts-anchor hb-pr-panel hb-pr-sheet hb-pr-paged",
+        "aria-label": "Prompt ideas",
+        tabIndex: -1,
+        children: list
+      }
+    ) }),
+    open && narrow && !paged && /* @__PURE__ */ jsx91("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
+    open && !paged && /* @__PURE__ */ jsx91(
       "div",
       {
         ref: panel,
@@ -14809,17 +14855,17 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
             close(true);
           }
         },
-        children: /* @__PURE__ */ jsx90(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx90(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: () => close() }) })
+        children: list
       }
     )
   ] });
 }
 
 // src/prompts/register.tsx
-import { jsx as jsx91 } from "react/jsx-runtime";
+import { jsx as jsx92 } from "react/jsx-runtime";
 var PROMPTS_AREA = "composer.actions";
 var SPIN_SEEN_KEY = "promptButtonSpinSeen";
-function registerPrompts(ctx, { fill, viewport }) {
+function registerPrompts(ctx, { fill, viewport, layer }) {
   const read = (key) => {
     try {
       return ctx.storage?.get(key, false) === true;
@@ -14848,7 +14894,7 @@ function registerPrompts(ctx, { fill, viewport }) {
     id: "hermes-genui-prompts",
     area: PROMPTS_AREA,
     title: "Prompt ideas",
-    render: () => /* @__PURE__ */ jsx91(PromptSlot, { store: store2, fill, viewport, spin: takeSpin })
+    render: () => /* @__PURE__ */ jsx92(PromptSlot, { store: store2, fill, viewport, spin: takeSpin, layer })
   });
 }
 function PromptSlot({ store: store2, ...rest }) {
@@ -14867,7 +14913,7 @@ function PromptSlot({ store: store2, ...rest }) {
       live = false;
     };
   }, [store2]);
-  return shown ? /* @__PURE__ */ jsx91(PromptButton, { store: store2, ...rest }) : null;
+  return shown ? /* @__PURE__ */ jsx92(PromptButton, { store: store2, ...rest }) : null;
 }
 
 // src/styles/tokens.css
@@ -16843,6 +16889,44 @@ var prompts_default = `/* The \u2726 button in the message box and its list (pro
 body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); }
 
+/* The phone sheet in the app's page layer (host/pageLayer.tsx). A real iPhone cut the in-box sheet down to the message
+   box, so the sheet goes into the app's own dialog, drawn at page level with its own dim. The dialog's centred box
+   becomes a tall bottom sheet: a strip of the dimmed chat stays above it, to show where you are and to tap closed.
+   The app styles its box with utility classes in a cascade layer, so these plain rules win without !important. */
+.hb-pr-layer {
+  inset: auto 0 0 0; translate: none; transform: none; animation: hb-pr-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 100%; max-width: none; height: 88dvh; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 44px);
+  padding: 0; overflow: hidden; border-width: 1px 0 0;
+  border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
+  --dialog-body-padding: 0; --dialog-max-h: 100dvh;
+}
+.hb-pr-layer > :has(> .hb-pr-paged) { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0;
+  overflow: hidden; }
+@keyframes hb-pr-rise { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .hb-pr-layer { animation: none; } }
+/* The sheet inside it carries the \u2726 list's own variables (the anchor class), so it looks the same out of the box. */
+.hb-pr-panel.hb-pr-sheet.hb-pr-paged {
+  position: relative; inset: auto; display: flex; flex: 1; min-height: 0; width: 100%; height: auto;
+  border: 0; border-radius: inherit; box-shadow: none; background: var(--hb-pr-surface);
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 0 env(safe-area-inset-bottom, 0px);
+}
+/* A grab pill, as a cue only: the dim above and \u2715 close it. */
+.hb-pr-paged::before { content: ""; flex: none; width: 36px; height: 4px; margin: 8px auto 2px; border-radius: 2px;
+  background: var(--hb-pr-line); }
+.hb-pr-paged .hb-pr-list, .hb-pr-paged .hb-pr-scroll { overscroll-behavior: contain; }
+.hb-pr-paged .hb-pr-tablist { display: flex; flex: 1; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-tab { flex: 1; height: 2.25rem; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-icon { width: 2.75rem; height: 2.75rem; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-row { min-height: 60px; gap: 12px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-glyph-box { width: 36px; height: 36px; font-size: 16px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-phead b { font-size: 1.0625rem; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-scroll { padding: 4px 16px 16px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-fold summary { min-height: 44px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-bar { padding: 10px 16px; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-bar .hb-pr-btn { height: 3rem; font-size: 1rem;
+  border-radius: 0.625rem; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-bar .hb-pr-primary { flex: 1.6; }
+
 .hb-prompts { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 0.75rem;
   line-height: 1.4; }
 
@@ -17114,7 +17198,7 @@ var STYLE_PARTS = [
 var styles_default = STYLE_PARTS.join("\n");
 
 // src/plugin.tsx
-import { jsx as jsx92 } from "react/jsx-runtime";
+import { jsx as jsx93 } from "react/jsx-runtime";
 var ID4 = "hermes-genui";
 var STYLE_ID = "hermes-genui-css";
 function injectStyles() {
@@ -17151,11 +17235,11 @@ var plugin_default = {
       area: TRANSCRIPT_DIRECTIVE_AREA,
       data: {
         name: "blocks",
-        render: ({ attrs, sessionId, streaming }) => /* @__PURE__ */ jsx92(
+        render: ({ attrs, sessionId, streaming }) => /* @__PURE__ */ jsx93(
           SpokenActions,
           {
             value: { send: sendIn(sessionId), fill: fillIn2(sessionId), rest, blockId: attrs?.id, sessionScope: sessionId },
-            children: /* @__PURE__ */ jsx92(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load })
+            children: /* @__PURE__ */ jsx93(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load })
           }
         )
       }
@@ -17164,7 +17248,9 @@ var plugin_default = {
     registerLive(ctx, open);
     registerPrompts(ctx, {
       fill: (text) => fillIn2(host?.state?.focusedSessionId?.get() ?? void 0)(text),
-      viewport: host?.state?.viewport
+      viewport: host?.state?.viewport,
+      // Read off the whole SDK, not imported by name: an app without its dialog would refuse to load a named import.
+      layer: pageLayer(sdk)
     });
   }
 };

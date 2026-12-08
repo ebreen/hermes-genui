@@ -36,8 +36,8 @@ config_schema:
   unsplash_access_key:
     type: secret
     env: UNSPLASH_ACCESS_KEY
-    label: Unsplash access key (optional)
-    description: Adds Unsplash photos to find_photos. Without it, photos still come from Wikimedia Commons and Openverse.
+    label: Unsplash Access Key (optional)
+    description: Your Unsplash app (unsplash.com/developers) shows an Access Key and a Secret Key; paste only the Access Key, the Secret Key is never needed. Adds Unsplash photos to find_photos. Without it, photos still come from Wikimedia Commons and Openverse.
   pexels_api_key:
     type: secret
     env: PEXELS_API_KEY

@@ -68,10 +68,10 @@ describe("the prompt list: two panes", () => {
     expect(titles()).toEqual(["Trip planner", "Stock deep-dive", "Compare & pick", "My week", "Learn a topic",
       "Loan what-if", "Habit tracker", "Research report"]);
     expect(rows()[0].querySelector(".hb-pr-sub")!.textContent).toBe(
-      "Up next · Calendar · Day tabs + timeline · Table · Line chart · Suggestions");
+      "Up next · Calendar · Day tabs + timeline · Table · Bar chart · Calculator · Suggestions");
     expect(rows()[0].querySelector(".hb-pr-glyph-box")!.textContent).toBe("✈");
     expect(previewTitle()).toBe("Trip planner");
-    expect(document.querySelector(".hb-pr-pane .hb-pr-phead span")!.textContent).toBe("6 blocks");
+    expect(document.querySelector(".hb-pr-pane .hb-pr-phead span")!.textContent).toBe("7 blocks");
   });
 
   it("lights exactly one row: hover and ↑↓ move it, and the preview follows", async () => {
@@ -122,11 +122,11 @@ describe("the prompt list: two panes", () => {
   it("shows the blanks as labelled fields in text order, sketches the board and folds the full prompt", async () => {
     await drawList();
     const fields = within(document.querySelector(".hb-pr-fields")!).getAllByRole("textbox") as HTMLInputElement[];
-    expect(fields.map((f) => f.getAttribute("aria-label"))).toEqual(["Days", "Place", "Sights", "Calendar day", "Hotels"]);
-    expect(fields.map((f) => f.value)).toEqual(["3", "Mussoorie", "7", "Saturday", "4"]);
+    expect(fields.map((f) => f.getAttribute("aria-label"))).toEqual(["Days", "Place", "From", "Hotels", "Travellers"]);
+    expect(fields.map((f) => f.value)).toEqual(["3", "Mahabaleshwar", "Pune", "5", "2"]);
     const shapes = within(screen.getByRole("group", { name: "What the board looks like" })).getAllByRole("img");
     expect(shapes.map((s) => s.getAttribute("aria-label"))).toEqual(
-      ["Up next", "Calendar", "Day tabs + timeline", "Table", "Line chart", "Suggestions"]);
+      ["Up next", "Calendar", "Day tabs + timeline", "Table", "Bar chart", "Calculator", "Suggestions"]);
     expect(shapes[0].dataset.name).toBe("Up next"); // shown on hover (prompts.css)
     expect(document.querySelector("details.hb-pr-fold")!.hasAttribute("open")).toBe(false);
     expect(fullPrompt()).toBe(TRIP.replace(/\[|\]/g, ""));
@@ -136,11 +136,11 @@ describe("the prompt list: two panes", () => {
     const { fill, send, onClose } = await drawList();
     fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "Goa" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Days" }), { target: { value: "5" } });
-    expect(fullPrompt()).toMatch(/^Draw a genui board for a 5-day trip to Goa\.\n/);
+    expect(fullPrompt()).toMatch(/^Draw a genui board for a 5-day trip to Goa this weekend, from Pune\.\n/);
     expect([...document.querySelectorAll(".hb-pr-full .hb-pr-blank")].map((b) => b.textContent).slice(0, 2))
       .toEqual(["5", "Goa"]);
     fireEvent.click(screen.getByRole("button", { name: "Use prompt" }));
-    expect(fill).toHaveBeenCalledWith(TRIP.replace("[3]", "5").replace("[Mussoorie]", "Goa").replace(/\[|\]/g, ""));
+    expect(fill).toHaveBeenCalledWith(TRIP.replace("[3]", "5").replace("[Mahabaleshwar]", "Goa").replace(/\[|\]/g, ""));
     expect(send).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
@@ -162,7 +162,7 @@ describe("the prompt list: two panes", () => {
     fireEvent.keyDown(place, { key: "ArrowDown" });
     expect(lit()).toEqual([rows()[0]]);
     fireEvent.keyDown(place, { key: "Enter" });
-    expect(fill).toHaveBeenCalledWith(TRIP.replace("[Mussoorie]", "Goa").replace(/\[|\]/g, ""));
+    expect(fill).toHaveBeenCalledWith(TRIP.replace("[Mahabaleshwar]", "Goa").replace(/\[|\]/g, ""));
   });
 
   it("uses a row on a double-click", async () => {
@@ -279,11 +279,11 @@ describe("the prompt list: two panes", () => {
     const { store } = await drawList({ mine: ["Older"] });
     fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "Goa" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save a copy" })); });
-    const copy = TRIP.replace("[Mussoorie]", "[Goa]");
+    const copy = TRIP.replace("[Mahabaleshwar]", "[Goa]");
     expect(store.save).toHaveBeenCalledWith([copy, "Older"]);
     expect(myTab().getAttribute("aria-selected")).toBe("true");
     expect(lit()).toEqual([rows()[0]]);
-    expect(previewTitle()).toBe("A 3-day trip to Goa");
+    expect(previewTitle()).toBe("A 3-day trip to Goa this weekend, from Pune");
     expect((screen.getByRole("textbox", { name: "Goa" }) as HTMLInputElement).value).toBe("Goa");
   });
 
@@ -342,7 +342,7 @@ describe("the prompt list: one pane (a phone, or a small window)", () => {
     fireEvent.click(rows()[0]);
     fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "Goa" } });
     fireEvent.click(screen.getByRole("button", { name: "Use prompt" }));
-    expect(fill).toHaveBeenCalledWith(TRIP.replace("[Mussoorie]", "Goa").replace(/\[|\]/g, ""));
+    expect(fill).toHaveBeenCalledWith(TRIP.replace("[Mahabaleshwar]", "Goa").replace(/\[|\]/g, ""));
     expect(send).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });

@@ -43,8 +43,10 @@ def test_recipes_ship_and_nothing_is_saved_at_first(client):
         "Habit tracker", "Research report",
     ]
     trip = body["templates"][0]
-    assert trip["text"].startswith("Draw a genui board for a [3]-day trip to [Mussoorie].\n- An Up next strip")
-    assert trip["fields"]["Mussoorie"] == "Place"
+    assert trip["text"].startswith(
+        "Draw a genui board for a [3]-day trip to [Mahabaleshwar] this weekend, from [Pune].\n- An Up next strip")
+    assert trip["fields"]["Mahabaleshwar"] == "Place"
+    assert "A cost calculator with sliders" in trip["text"]
 
 
 def test_each_recipe_is_whole_and_its_fields_are_its_blanks():

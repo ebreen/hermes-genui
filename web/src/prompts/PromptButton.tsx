@@ -5,7 +5,10 @@
 // The panel is position: fixed so the composer's overflow cannot clip it. Hermes has no react-dom for plugins (no
 // portals), and a moved (transformed) composer makes "fixed" count from the composer, so the panel is placed where it
 // should be and then nudged by however far it actually landed from there.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+// On a real iPhone that is not enough: Safari cut the phone sheet and its dim down to the message box. So on a phone
+// the sheet goes into a page layer when the app lends one (its own dialog, which draws at page level, see
+// plugin.tsx), and only falls back to the in-box sheet on an app too old to have it.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BlockActions, type Actions } from "../host/actions";
 import { PromptList, type PromptStore } from "./PromptList";
 import { installTouchTaps } from "./touchTaps";
@@ -14,6 +17,9 @@ import { installTouchTaps } from "./touchTaps";
 export type Viewport = { get(): { narrow?: boolean } | undefined; listen?(fn: () => void): () => void;
   subscribe?(fn: () => void): () => void };
 
+/** Draws its children at page level, over a dim that closes it (the app's own dialog). */
+export type PageLayer = (props: { label: string; onClose(): void; children: ReactNode }) => ReactNode;
+
 type Props = {
   store: PromptStore;
   /** Puts text in the message box: the boards' own fill (composerActions(...).fill). */
@@ -21,6 +27,8 @@ type Props = {
   viewport?: Viewport;
   /** Asked once, when the button appears: whether to turn the ✦ now. */
   spin?: () => boolean;
+  /** Where the phone sheet goes, so the message box cannot clip it; without one it stays in the box. */
+  layer?: PageLayer;
 };
 
 const GAP = 8;
@@ -52,8 +60,9 @@ function pin(el: HTMLElement, x: number, y: number): void {
   el.style.bottom = `${window.innerHeight - y + (at.bottom - y)}px`;
 }
 
-export function PromptButton({ store, fill, viewport, spin }: Props) {
+export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Props) {
   const narrow = useNarrow(viewport);
+  const paged = narrow && Boolean(Layer);
   const [open, setOpen] = useState(false);
   const [spinning, setSpinning] = useState(() => spin?.() ?? false);
   const [onePane, setOnePane] = useState(false);
@@ -77,8 +86,15 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
     if (refocus) button.current?.focus();
   };
 
+  // The paged sheet sits outside the message box, so it gets its own taps (the same fix, in case Safari drops them
+  // there too); a tap the browser does click is not counted twice.
+  const pagedRef = useCallback((el: HTMLDivElement | null) => {
+    panel.current = el;
+    return el ? installTouchTaps(el) : undefined;
+  }, []);
+
   useLayoutEffect(() => {
-    if (!open || !panel.current) return;
+    if (!open || paged || !panel.current) return;
     const place = () => {
       const el = panel.current;
       if (!el) return;
@@ -99,7 +115,7 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
     panel.current.focus({ preventScroll: true }); // keyboard users land in the list, where Esc closes it
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [open, narrow]);
+  }, [open, narrow, paged]);
 
   useEffect(() => {
     if (!open) return;
@@ -121,6 +137,12 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
     };
   }, [open]);
 
+  const list = (
+    <BlockActions.Provider value={actions}>
+      <PromptList store={store} narrow={narrow} onePane={narrow || onePane} onClose={() => close()} />
+    </BlockActions.Provider>
+  );
+
   return (
     <span ref={anchor} className="hb-prompts-anchor">
       <button ref={button} type="button" className={`hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`}
@@ -132,14 +154,20 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
           <path d="M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" />
         </svg>
       </button>
-      {open && narrow && <div ref={scrim} className="hb-pr-scrim" onClick={() => close()} />}
-      {open && (
+      {open && paged && Layer && (
+        <Layer label="Prompt ideas" onClose={() => close(true)}>
+          <div ref={pagedRef} className="hb-prompts-anchor hb-pr-panel hb-pr-sheet hb-pr-paged"
+            aria-label="Prompt ideas" tabIndex={-1}>
+            {list}
+          </div>
+        </Layer>
+      )}
+      {open && narrow && !paged && <div ref={scrim} className="hb-pr-scrim" onClick={() => close()} />}
+      {open && !paged && (
         <div ref={panel} className={`hb-pr-panel${narrow ? " hb-pr-sheet" : ""}`} role="dialog"
           aria-label="Prompt ideas" tabIndex={-1}
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(true); } }}>
-          <BlockActions.Provider value={actions}>
-            <PromptList store={store} narrow={narrow} onePane={narrow || onePane} onClose={() => close()} />
-          </BlockActions.Provider>
+          {list}
         </div>
       )}
     </span>

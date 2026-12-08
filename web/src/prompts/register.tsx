@@ -5,7 +5,7 @@
 // as soon as you go back to a chat. The plugin registers no settings page of its own: one would fold those other
 // settings away into an "Agent settings" sub-page. Whether the first turn was seen is kept per device (ctx.storage).
 import { useEffect, useState, type ReactNode } from "react";
-import { PromptButton, type Viewport } from "./PromptButton";
+import { type PageLayer, PromptButton, type Viewport } from "./PromptButton";
 import type { PromptLists, PromptStore } from "./PromptList";
 
 export const PROMPTS_AREA = "composer.actions";
@@ -23,9 +23,11 @@ type Deps = {
   /** The boards' fill, aimed at the chat the user is in. */
   fill(text: string): void;
   viewport?: Viewport;
+  /** The app's page-level dialog, for the phone sheet (PromptButton.tsx). */
+  layer?: PageLayer;
 };
 
-export function registerPrompts(ctx: PromptsCtx, { fill, viewport }: Deps): void {
+export function registerPrompts(ctx: PromptsCtx, { fill, viewport, layer }: Deps): void {
   const read = (key: string) => {
     try {
       return ctx.storage?.get(key, false) === true;
@@ -55,11 +57,11 @@ export function registerPrompts(ctx: PromptsCtx, { fill, viewport }: Deps): void
 
   ctx.register({
     id: "hermes-genui-prompts", area: PROMPTS_AREA, title: "Prompt ideas",
-    render: () => <PromptSlot store={store} fill={fill} viewport={viewport} spin={takeSpin} />,
+    render: () => <PromptSlot store={store} fill={fill} viewport={viewport} spin={takeSpin} layer={layer} />,
   });
 }
 
-type SlotProps = { store: PromptStore; fill(text: string): void; viewport?: Viewport; spin(): boolean };
+type SlotProps = { store: PromptStore; fill(text: string): void; viewport?: Viewport; spin(): boolean; layer?: PageLayer };
 
 /** The button, once the backend says the setting is on. Nothing is drawn while it is asked, so a switched-off button
  *  never flashes; a backend that can't answer (too old, or unreachable) leaves the button on, where its list says

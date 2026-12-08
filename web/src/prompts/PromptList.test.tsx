@@ -7,7 +7,8 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import shipped from "../../../core/prompts/templates.json";
 import { BlockActions } from "../host/actions";
-import { PromptButton, type Viewport } from "./PromptButton";
+import { createPortal } from "react-dom";
+import { type PageLayer, PromptButton, type Viewport } from "./PromptButton";
 import { HOVER_MS, LOAD_FAILED, NOT_YET, PromptList, type PromptLists } from "./PromptList";
 
 afterEach(cleanup);
@@ -512,6 +513,45 @@ describe("the ✦ button", () => {
     expect(screen.getByRole("dialog").querySelector(".hb-pr-onepane.hb-pr-narrow")).toBeTruthy();
     fireEvent.click(document.querySelector(".hb-pr-scrim")!);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("on a phone with the app's page layer, opens the sheet there, outside the message box that clips it", async () => {
+    // A real iPhone cut the in-box sheet down to the message box. The app's own dialog draws at page level; this
+    // stand-in does the same with a portal, as the app's does.
+    const closed = vi.fn();
+    const layer: PageLayer = ({ label, onClose, children }) => createPortal(
+      <div role="dialog" aria-label={label} className="page-layer">
+        <button type="button" onClick={() => { closed(); onClose(); }}>dim</button>{children}
+      </div>, document.body);
+    const fill = vi.fn();
+    const { container } = render(<div className="message-box"><PromptButton store={fakeStore()} fill={fill}
+      viewport={viewport(true)} layer={layer} /></div>);
+    fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
+    await settle();
+    const sheet = document.querySelector(".hb-pr-sheet")!;
+    expect(sheet.closest(".page-layer")).toBeTruthy();
+    expect(container.contains(sheet)).toBe(false);
+    expect(document.querySelector(".hb-pr-scrim")).toBeNull(); // the layer brings its own dim
+    expect(sheet.classList.contains("hb-pr-paged")).toBe(true);
+    fireEvent.click(within(sheet as HTMLElement).getAllByRole("option")[0]);
+    await settle();
+    fireEvent.click(within(sheet as HTMLElement).getByRole("button", { name: /Use prompt/ }));
+    expect(fill).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".hb-pr-sheet")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "dim" }));
+    expect(closed).toHaveBeenCalled();
+    expect(document.querySelector(".hb-pr-sheet")).toBeNull();
+  });
+
+  it("keeps the wide panel in place even when a page layer is given", async () => {
+    const layer: PageLayer = ({ children }) => createPortal(<div className="page-layer">{children}</div>, document.body);
+    render(<PromptButton store={fakeStore()} fill={vi.fn()} viewport={viewport(false)} layer={layer} />);
+    fireEvent.click(screen.getByRole("button", { name: "Prompt ideas" }));
+    await settle();
+    expect(document.querySelector(".page-layer")).toBeNull();
+    expect(screen.getByRole("dialog").className).toBe("hb-pr-panel");
   });
 
   it("rests muted like the composer's other icons and wears the accent only while open", async () => {

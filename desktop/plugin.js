@@ -14742,7 +14742,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
   const paged = narrow && Boolean(Layer);
   const [open, setOpen] = useState41(false);
   const [spinning, setSpinning] = useState41(() => spin?.() ?? false);
-  const [turns, setTurns] = useState41(0);
+  const [again, setAgain] = useState41(false);
   const [onePane, setOnePane] = useState41(false);
   const button = useRef31(null);
   const panel = useRef31(null);
@@ -14753,7 +14753,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
     if (!spinning) return;
     const done = setTimeout(() => setSpinning(false), SPIN_MS);
     return () => clearTimeout(done);
-  }, [spinning, turns]);
+  }, [spinning, again]);
   useEffect19(() => anchor.current ? installTouchTaps(anchor.current) : void 0, []);
   const close = (refocus = false) => {
     setOpen(false);
@@ -14804,67 +14804,82 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
     };
   }, [open]);
   const list = /* @__PURE__ */ jsx91(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx91(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: () => close() }) });
-  return /* @__PURE__ */ jsxs81("span", { ref: anchor, className: "hb-prompts-anchor", children: [
-    /* @__PURE__ */ jsx91(
-      "button",
+  return (
+    // Hermes wraps the chat in a menu that opens on a 0.7s touch hold or a right click. To React the sheet sits in
+    // the message box, wherever it is drawn, so a still finger on the ✦ or in the sheet opened that menu unseen, and
+    // it took the next tap, which closed the sheet. A finger's press and a right click stop here; a mouse press goes on.
+    /* @__PURE__ */ jsxs81(
+      "span",
       {
-        ref: button,
-        type: "button",
-        className: `hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`,
-        "aria-label": "Prompt ideas",
-        title: "Prompt ideas",
-        "aria-haspopup": "dialog",
-        "aria-expanded": open,
-        onClick: () => {
-          setOpen((was) => !was);
-          setTurns((n) => n + 1);
-          setSpinning(true);
+        ref: anchor,
+        className: "hb-prompts-anchor",
+        onPointerDown: (e) => {
+          if (e.pointerType !== "mouse") e.stopPropagation();
         },
-        children: /* @__PURE__ */ jsxs81(
-          "svg",
-          {
-            className: spinning ? "hb-pr-glyph hb-pr-spin" : "hb-pr-glyph",
-            viewBox: "0 0 16 16",
-            "aria-hidden": "true",
-            onAnimationEnd: () => setSpinning(false),
-            children: [
-              /* @__PURE__ */ jsx91("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
-              /* @__PURE__ */ jsx91("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
-            ]
-          },
-          turns
-        )
-      }
-    ),
-    open && paged && Layer && /* @__PURE__ */ jsx91(Layer, { label: "Prompt ideas", onClose: () => close(true), children: /* @__PURE__ */ jsx91(
-      "div",
-      {
-        ref: pagedRef,
-        className: "hb-prompts-anchor hb-pr-panel hb-pr-sheet hb-pr-paged",
-        "aria-label": "Prompt ideas",
-        tabIndex: -1,
-        children: list
-      }
-    ) }),
-    open && narrow && !paged && /* @__PURE__ */ jsx91("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
-    open && !paged && /* @__PURE__ */ jsx91(
-      "div",
-      {
-        ref: panel,
-        className: `hb-pr-panel${narrow ? " hb-pr-sheet" : ""}`,
-        role: "dialog",
-        "aria-label": "Prompt ideas",
-        tabIndex: -1,
-        onKeyDown: (e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            close(true);
-          }
-        },
-        children: list
+        onContextMenu: (e) => e.stopPropagation(),
+        children: [
+          /* @__PURE__ */ jsx91(
+            "button",
+            {
+              ref: button,
+              type: "button",
+              className: `hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`,
+              "aria-label": "Prompt ideas",
+              title: "Prompt ideas",
+              "aria-haspopup": "dialog",
+              "aria-expanded": open,
+              onClick: () => {
+                setOpen((was) => !was);
+                if (spinning) setAgain((was) => !was);
+                setSpinning(true);
+              },
+              children: /* @__PURE__ */ jsxs81(
+                "svg",
+                {
+                  className: spinning ? `hb-pr-glyph hb-pr-spin${again ? " hb-pr-again" : ""}` : "hb-pr-glyph",
+                  viewBox: "0 0 16 16",
+                  "aria-hidden": "true",
+                  onAnimationEnd: () => setSpinning(false),
+                  children: [
+                    /* @__PURE__ */ jsx91("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
+                    /* @__PURE__ */ jsx91("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
+                  ]
+                }
+              )
+            }
+          ),
+          open && paged && Layer && /* @__PURE__ */ jsx91(Layer, { label: "Prompt ideas", onClose: () => close(true), children: /* @__PURE__ */ jsx91(
+            "div",
+            {
+              ref: pagedRef,
+              className: "hb-prompts-anchor hb-pr-panel hb-pr-sheet hb-pr-paged",
+              "aria-label": "Prompt ideas",
+              tabIndex: -1,
+              children: list
+            }
+          ) }),
+          open && narrow && !paged && /* @__PURE__ */ jsx91("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
+          open && !paged && /* @__PURE__ */ jsx91(
+            "div",
+            {
+              ref: panel,
+              className: `hb-pr-panel${narrow ? " hb-pr-sheet" : ""}`,
+              role: "dialog",
+              "aria-label": "Prompt ideas",
+              tabIndex: -1,
+              onKeyDown: (e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  close(true);
+                }
+              },
+              children: list
+            }
+          )
+        ]
       }
     )
-  ] });
+  );
 }
 
 // src/prompts/register.tsx
@@ -16870,6 +16885,13 @@ var prompts_default = `/* The \u2726 button in the message box and its list (pro
 .hb-pr-glyph.hb-pr-spin {
   animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
 }
+/* The same turn under a second name: a tap mid-turn switches to it, and a new name starts the turn over. */
+@keyframes hb-pr-turn-again {
+  40% { color: var(--hb-pr-accent); }
+  70% { color: var(--hb-pr-accent); }
+  to { transform: rotate(360deg); }
+}
+.hb-pr-glyph.hb-pr-spin.hb-pr-again { animation-name: hb-pr-turn-again; }
 /* With a mouse, the \u2726 turns and takes the accent as the pointer comes onto it ("you're looking at me"); a tap or click
    turns it too (PromptButton). Not on touch screens, where :hover sticks after a tap. */
 @media (hover: hover) and (pointer: fine) {
@@ -16879,7 +16901,9 @@ var prompts_default = `/* The \u2726 button in the message box and its list (pro
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hb-pr-glyph.hb-pr-spin, .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph { animation: none; }
+  .hb-pr-glyph.hb-pr-spin, .hb-pr-glyph.hb-pr-spin.hb-pr-again, .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph {
+    animation: none;
+  }
 }
 
 /* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone: the app's menu surface. */

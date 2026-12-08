@@ -51,6 +51,13 @@
 .hb-pr-glyph.hb-pr-spin {
   animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
 }
+/* The same turn under a second name: a tap mid-turn switches to it, and a new name starts the turn over. */
+@keyframes hb-pr-turn-again {
+  40% { color: var(--hb-pr-accent); }
+  70% { color: var(--hb-pr-accent); }
+  to { transform: rotate(360deg); }
+}
+.hb-pr-glyph.hb-pr-spin.hb-pr-again { animation-name: hb-pr-turn-again; }
 /* With a mouse, the ✦ turns and takes the accent as the pointer comes onto it ("you're looking at me"); a tap or click
    turns it too (PromptButton). Not on touch screens, where :hover sticks after a tap. */
 @media (hover: hover) and (pointer: fine) {
@@ -60,7 +67,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hb-pr-glyph.hb-pr-spin, .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph { animation: none; }
+  .hb-pr-glyph.hb-pr-spin, .hb-pr-glyph.hb-pr-spin.hb-pr-again, .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph {
+    animation: none;
+  }
 }
 
 /* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone: the app's menu surface. */

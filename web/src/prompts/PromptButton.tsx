@@ -66,8 +66,9 @@ export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Prop
   const paged = narrow && Boolean(Layer);
   const [open, setOpen] = useState(false);
   const [spinning, setSpinning] = useState(() => spin?.() ?? false);
-  // Each tap or click turns the ✦ again: a new icon (its key) starts the turn over even mid-turn.
-  const [turns, setTurns] = useState(0);
+  // Each tap or click turns the ✦ again, mid-turn too: it switches between two same turns (prompts.css), as a new
+  // animation name starts over. Not a new icon: one swapped in mid-press loses the press's end (below).
+  const [again, setAgain] = useState(false);
   const [onePane, setOnePane] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -79,7 +80,7 @@ export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Prop
     if (!spinning) return;
     const done = setTimeout(() => setSpinning(false), SPIN_MS);
     return () => clearTimeout(done);
-  }, [spinning, turns]);
+  }, [spinning, again]);
 
   // iPhone Safari drops the click of a tap inside the message box, where the ✦ and its list live (touchTaps.ts).
   useEffect(() => (anchor.current ? installTouchTaps(anchor.current) : undefined), []);
@@ -147,12 +148,21 @@ export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Prop
   );
 
   return (
-    <span ref={anchor} className="hb-prompts-anchor">
+    // Hermes wraps the chat in a menu that opens on a 0.7s touch hold or a right click. To React the sheet sits in
+    // the message box, wherever it is drawn, so a still finger on the ✦ or in the sheet opened that menu unseen, and
+    // it took the next tap, which closed the sheet. A finger's press and a right click stop here; a mouse press goes on.
+    <span ref={anchor} className="hb-prompts-anchor"
+      onPointerDown={(e) => { if (e.pointerType !== "mouse") e.stopPropagation(); }}
+      onContextMenu={(e) => e.stopPropagation()}>
       <button ref={button} type="button" className={`hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`}
         aria-label="Prompt ideas" title="Prompt ideas" aria-haspopup="dialog" aria-expanded={open}
-        onClick={() => { setOpen((was) => !was); setTurns((n) => n + 1); setSpinning(true); }}>
-        <svg key={turns} className={spinning ? "hb-pr-glyph hb-pr-spin" : "hb-pr-glyph"} viewBox="0 0 16 16"
-          aria-hidden="true"
+        onClick={() => {
+          setOpen((was) => !was);
+          if (spinning) setAgain((was) => !was);
+          setSpinning(true);
+        }}>
+        <svg className={spinning ? `hb-pr-glyph hb-pr-spin${again ? " hb-pr-again" : ""}` : "hb-pr-glyph"}
+          viewBox="0 0 16 16" aria-hidden="true"
           onAnimationEnd={() => setSpinning(false)}>
           <path d="M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" />
           <path d="M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" />

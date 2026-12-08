@@ -585,15 +585,40 @@ describe("the ✦ button", () => {
     }
   });
 
-  it("turns on every tap or click, starting over each time", async () => {
+  it("turns on every tap or click, starting over each time, on the same icon", async () => {
     const { spark } = await drawButton();
+    const icon = spark.querySelector("svg")!;
     fireEvent.click(spark);
-    const first = spark.querySelector("svg")!;
-    expect(first.classList.contains("hb-pr-spin")).toBe(true);
+    expect(icon.getAttribute("class")).toBe("hb-pr-glyph hb-pr-spin");
     fireEvent.click(spark);
-    const second = spark.querySelector("svg")!;
-    expect(second.classList.contains("hb-pr-spin")).toBe(true);
-    expect(second).not.toBe(first); // a fresh icon, so the turn starts again instead of carrying on
+    // The other of two same turns: a new animation name starts it over. The icon itself stays: a new one in the
+    // middle of a press loses the press's end, and the chat's long-press menu then opened 0.7s later on an iPhone.
+    expect(icon.getAttribute("class")).toBe("hb-pr-glyph hb-pr-spin hb-pr-again");
+    expect(spark.querySelector("svg")).toBe(icon);
+    fireEvent.click(spark);
+    expect(icon.getAttribute("class")).toBe("hb-pr-glyph hb-pr-spin");
+  });
+
+  it("keeps a finger's press on the ✦ and in its sheet from the chat's long-press menu, mouse presses pass", async () => {
+    // Hermes wraps the chat in a menu that opens on a 0.7s touch hold (and on a right click). The sheet sits in the
+    // message box as far as React goes, so a still finger in it opened that menu, unseen, and the next tap closed it.
+    const outer = { down: vi.fn(), menu: vi.fn() };
+    const layer: PageLayer = ({ children }) => createPortal(<div className="page-layer">{children}</div>, document.body);
+    render(<div onPointerDown={(e) => outer.down(e.pointerType)} onContextMenu={outer.menu}>
+      <PromptButton store={fakeStore()} fill={vi.fn()} viewport={viewport(true)} layer={layer} /></div>);
+    const spark = screen.getByRole("button", { name: "Prompt ideas" });
+    fireEvent.pointerDown(spark, { pointerType: "touch" });
+    fireEvent.contextMenu(spark);
+    fireEvent.click(spark);
+    await settle();
+    const tab = within(document.querySelector(".hb-pr-paged") as HTMLElement).getByRole("tab", { name: /My prompts/ });
+    fireEvent.pointerDown(tab, { pointerType: "touch" });
+    fireEvent.pointerDown(tab, { pointerType: "pen" });
+    fireEvent.contextMenu(tab);
+    expect(outer.down).not.toHaveBeenCalled();
+    expect(outer.menu).not.toHaveBeenCalled();
+    fireEvent.pointerDown(spark, { pointerType: "mouse" });
+    expect(outer.down).toHaveBeenCalledWith("mouse");
   });
 
   it("turns and takes the accent on hover, only where there is a real pointer", () => {
@@ -617,7 +642,10 @@ describe("the ✦ button", () => {
     const css = Object.values(import.meta.glob("./prompts.css", { query: "?raw", import: "default", eager: true }))[0] as string;
     const frames = /@keyframes hb-pr-turn \{([\s\S]*?)\n\}/.exec(css)![1];
     expect(frames).not.toMatch(/from|(^|\D)0%\s*\{|scale/);
+    // The second name for a tap mid-turn is the very same turn.
+    expect(/@keyframes hb-pr-turn-again \{([\s\S]*?)\n\}/.exec(css)![1]).toBe(frames);
     expect(css).toMatch(/\.hb-pr-glyph\.hb-pr-spin \{[^}]*animation:[^;]* 1 none;/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.hb-pr-glyph\.hb-pr-spin[^{]*\{ animation: none; \}/);
+    const still = /prefers-reduced-motion: reduce\) \{\s*(\.hb-pr-glyph\.hb-pr-spin[^{]*)\{\s*animation: none;\s*\}/.exec(css)!;
+    expect(still[1]).toContain(".hb-pr-glyph.hb-pr-spin.hb-pr-again");
   });
 });

@@ -585,11 +585,39 @@ describe("the ✦ button", () => {
     }
   });
 
+  it("turns on every tap or click, starting over each time", async () => {
+    const { spark } = await drawButton();
+    fireEvent.click(spark);
+    const first = spark.querySelector("svg")!;
+    expect(first.classList.contains("hb-pr-spin")).toBe(true);
+    fireEvent.click(spark);
+    const second = spark.querySelector("svg")!;
+    expect(second.classList.contains("hb-pr-spin")).toBe(true);
+    expect(second).not.toBe(first); // a fresh icon, so the turn starts again instead of carrying on
+  });
+
+  it("turns and takes the accent on hover, only where there is a real pointer", () => {
+    const css = Object.values(import.meta.glob("./prompts.css", { query: "?raw", import: "default", eager: true }))[0] as string;
+    const hover = /@media \(hover: hover\) and \(pointer: fine\) \{([\s\S]*?)\n\}/.exec(css)![1];
+    expect(hover).toMatch(/\.hb-pr-spark:hover \{[^}]*color: var\(--hb-pr-accent\)/);
+    expect(hover).toMatch(/\.hb-pr-spark:hover \.hb-pr-glyph \{[^}]*animation: hb-pr-turn/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*\.hb-pr-spark:hover \.hb-pr-glyph/);
+  });
+
+  it("gives the blanks and the prompt box the theme's field colour, not the fixed near-white one", () => {
+    const css = Object.values(import.meta.glob("./prompts.css", { query: "?raw", import: "default", eager: true }))[0] as string;
+    // Hermes's --ui-bg-input is #fcfcfc in the dark theme too; --portal-surface-field follows the theme.
+    expect(css).not.toMatch(/background: var\(--ui-bg-input/);
+    expect(css).toMatch(/--hb-pr-field: var\(--portal-surface-field, /);
+    expect(css).toMatch(/\.hb-pr-field \{[^}]*background: var\(--hb-pr-field\)/);
+    expect(css).toMatch(/\.hb-pr-box \{[^}]*background: var\(--hb-pr-field\)/);
+  });
+
   it("the turn's keyframes give no start frame that could stick and keep no fill", () => {
     const css = Object.values(import.meta.glob("./prompts.css", { query: "?raw", import: "default", eager: true }))[0] as string;
     const frames = /@keyframes hb-pr-turn \{([\s\S]*?)\n\}/.exec(css)![1];
     expect(frames).not.toMatch(/from|(^|\D)0%\s*\{|scale/);
     expect(css).toMatch(/\.hb-pr-glyph\.hb-pr-spin \{[^}]*animation:[^;]* 1 none;/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.hb-pr-glyph\.hb-pr-spin \{ animation: none; \}/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.hb-pr-glyph\.hb-pr-spin[^{]*\{ animation: none; \}/);
   });
 });

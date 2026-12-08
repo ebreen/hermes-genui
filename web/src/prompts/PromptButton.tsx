@@ -1,7 +1,8 @@
 // The ✦ button in the message box's own button row, and the list it opens: a two-pane panel above the button on a
 // wide window (one pane when the window is too small for two), a bottom sheet on a phone. Esc, a tap outside or ✦
 // again closes it. The ✦ turns once when it first appears
-// on a device and when the Settings switch brings it back (never with reduced motion: see prompts.css).
+// on a device and when the Settings switch brings it back, on every tap or click, and (with a mouse) as the pointer
+// comes onto it; never with reduced motion (prompts.css). While its list is open it wears the accent.
 // The panel is position: fixed so the composer's overflow cannot clip it. Hermes has no react-dom for plugins (no
 // portals), and a moved (transformed) composer makes "fixed" count from the composer, so the panel is placed where it
 // should be and then nudged by however far it actually landed from there.
@@ -65,6 +66,8 @@ export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Prop
   const paged = narrow && Boolean(Layer);
   const [open, setOpen] = useState(false);
   const [spinning, setSpinning] = useState(() => spin?.() ?? false);
+  // Each tap or click turns the ✦ again: a new icon (its key) starts the turn over even mid-turn.
+  const [turns, setTurns] = useState(0);
   const [onePane, setOnePane] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -76,7 +79,7 @@ export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Prop
     if (!spinning) return;
     const done = setTimeout(() => setSpinning(false), SPIN_MS);
     return () => clearTimeout(done);
-  }, [spinning]);
+  }, [spinning, turns]);
 
   // iPhone Safari drops the click of a tap inside the message box, where the ✦ and its list live (touchTaps.ts).
   useEffect(() => (anchor.current ? installTouchTaps(anchor.current) : undefined), []);
@@ -147,8 +150,9 @@ export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Prop
     <span ref={anchor} className="hb-prompts-anchor">
       <button ref={button} type="button" className={`hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`}
         aria-label="Prompt ideas" title="Prompt ideas" aria-haspopup="dialog" aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}>
-        <svg className={spinning ? "hb-pr-glyph hb-pr-spin" : "hb-pr-glyph"} viewBox="0 0 16 16" aria-hidden="true"
+        onClick={() => { setOpen((was) => !was); setTurns((n) => n + 1); setSpinning(true); }}>
+        <svg key={turns} className={spinning ? "hb-pr-glyph hb-pr-spin" : "hb-pr-glyph"} viewBox="0 0 16 16"
+          aria-hidden="true"
           onAnimationEnd={() => setSpinning(false)}>
           <path d="M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" />
           <path d="M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" />

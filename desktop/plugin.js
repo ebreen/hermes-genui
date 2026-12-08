@@ -14742,6 +14742,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
   const paged = narrow && Boolean(Layer);
   const [open, setOpen] = useState41(false);
   const [spinning, setSpinning] = useState41(() => spin?.() ?? false);
+  const [turns, setTurns] = useState41(0);
   const [onePane, setOnePane] = useState41(false);
   const button = useRef31(null);
   const panel = useRef31(null);
@@ -14752,7 +14753,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
     if (!spinning) return;
     const done = setTimeout(() => setSpinning(false), SPIN_MS);
     return () => clearTimeout(done);
-  }, [spinning]);
+  }, [spinning, turns]);
   useEffect19(() => anchor.current ? installTouchTaps(anchor.current) : void 0, []);
   const close = (refocus = false) => {
     setOpen(false);
@@ -14814,7 +14815,11 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
         title: "Prompt ideas",
         "aria-haspopup": "dialog",
         "aria-expanded": open,
-        onClick: () => setOpen((was) => !was),
+        onClick: () => {
+          setOpen((was) => !was);
+          setTurns((n) => n + 1);
+          setSpinning(true);
+        },
         children: /* @__PURE__ */ jsxs81(
           "svg",
           {
@@ -14826,7 +14831,8 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
               /* @__PURE__ */ jsx91("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
               /* @__PURE__ */ jsx91("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
             ]
-          }
+          },
+          turns
         )
       }
     ),
@@ -16824,6 +16830,9 @@ var prompts_default = `/* The \u2726 button in the message box and its list (pro
   --hb-pr-danger: var(--ui-danger, var(--dt-destructive, #b42318));
   --hb-pr-surface: var(--ui-bg-elevated, var(--popover, var(--background, Canvas)));
   --hb-pr-radius: var(--radius-md, 0.375rem);
+  /* The theme's field colour. Hermes's older --ui-bg-input is #fcfcfc in the dark theme too, which left the blanks
+     and the prompt box white, their light text hard to read. */
+  --hb-pr-field: var(--portal-surface-field, var(--ui-bg-input, var(--background, Canvas)));
   display: inline-flex;
   color: var(--hb-pr-ink);
   font-family: var(--dt-font-sans, inherit);
@@ -16861,7 +16870,17 @@ var prompts_default = `/* The \u2726 button in the message box and its list (pro
 .hb-pr-glyph.hb-pr-spin {
   animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
 }
-@media (prefers-reduced-motion: reduce) { .hb-pr-glyph.hb-pr-spin { animation: none; } }
+/* With a mouse, the \u2726 turns and takes the accent as the pointer comes onto it ("you're looking at me"); a tap or click
+   turns it too (PromptButton). Not on touch screens, where :hover sticks after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .hb-prompts-anchor .hb-pr-spark:hover { color: var(--hb-pr-accent); }
+  .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph {
+    animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-pr-glyph.hb-pr-spin, .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph { animation: none; }
+}
 
 /* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone: the app's menu surface. */
 .hb-pr-panel {
@@ -16994,7 +17013,7 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-pr-fields { display: flex; flex-wrap: wrap; gap: 6px; }
 .hb-pr-field { display: inline-flex; align-items: stretch; max-width: 100%; overflow: hidden; cursor: text;
   border: 1px solid var(--hb-pr-line); border-radius: var(--hb-pr-radius); font-size: 0.72rem;
-  background: var(--ui-bg-input, var(--background, Canvas)); }
+  background: var(--hb-pr-field); }
 .hb-pr-field:focus-within { border-color: var(--hb-pr-accent); }
 .hb-pr-flabel { padding: 3px 7px; color: var(--hb-pr-muted); white-space: nowrap; border-right: 1px solid var(--hb-pr-line);
   background: color-mix(in srgb, var(--hb-pr-ink) 3%, transparent); }
@@ -17034,7 +17053,7 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-pr-paste { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 4px; }
 .hb-pr-box { flex: 1; min-height: 6rem; margin: 6px 14px; resize: none; padding: 8px 10px; font: inherit;
-  border-radius: var(--hb-pr-radius); color: var(--hb-pr-ink); background: var(--ui-bg-input, var(--background, Canvas));
+  border-radius: var(--hb-pr-radius); color: var(--hb-pr-ink); background: var(--hb-pr-field);
   border: 1px solid var(--hb-pr-line); }
 .hb-pr-box:focus { border-color: var(--hb-pr-accent); outline: none; }
 .hb-pr-hint { flex: 1; color: var(--hb-pr-muted); }

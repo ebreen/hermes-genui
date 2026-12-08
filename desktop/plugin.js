@@ -162,6 +162,11 @@ function actsBeforeTheModel(message) {
 }
 
 // src/host/actions.ts
+function sessionRest(rest, sessionId) {
+  const at2 = typeof sessionId === "string" && sessionId.trim() ? sessionId.trim() : null;
+  if (!at2) return (path, init) => rest(path, init);
+  return (path, init) => rest(path, init ? { ...init, sessionId: at2 } : { sessionId: at2 });
+}
 var NO_FILL = () => {
 };
 var BlockActions = createContext({ send: async () => "nowhere", fill: NO_FILL });
@@ -215,6 +220,41 @@ function composerActions(composer, sessionId) {
       return how === "taken" ? "drafted" : notKept(how);
     },
     fill
+  };
+}
+
+// src/host/links.ts
+var SCHEMES = /* @__PURE__ */ new Set(["http:", "https:", "mailto:"]);
+function linkToOpen(event) {
+  const target = event.target;
+  const link = target?.closest?.("a[href]");
+  if (!link || link.hasAttribute("download") || !link.closest(".hb-blocks")) return null;
+  let url;
+  try {
+    url = new URL(link.href);
+  } catch {
+    return null;
+  }
+  return SCHEMES.has(url.protocol) ? url.href : null;
+}
+function installLinkOpener(doc, open) {
+  const onClick = (event) => {
+    if (event.defaultPrevented) return;
+    if (event.type === "click" ? event.button !== 0 : event.button !== 1) return;
+    const url = linkToOpen(event);
+    if (!url) return;
+    event.preventDefault();
+    try {
+      Promise.resolve(open(url)).catch(() => {
+      });
+    } catch {
+    }
+  };
+  doc.addEventListener("click", onClick);
+  doc.addEventListener("auxclick", onClick);
+  return () => {
+    doc.removeEventListener("click", onClick);
+    doc.removeEventListener("auxclick", onClick);
   };
 }
 
@@ -13704,41 +13744,6 @@ function IconClose() {
   );
 }
 
-// src/host/links.ts
-var SCHEMES = /* @__PURE__ */ new Set(["http:", "https:", "mailto:"]);
-function linkToOpen(event) {
-  const target = event.target;
-  const link = target?.closest?.("a[href]");
-  if (!link || link.hasAttribute("download") || !link.closest(".hb-blocks")) return null;
-  let url;
-  try {
-    url = new URL(link.href);
-  } catch {
-    return null;
-  }
-  return SCHEMES.has(url.protocol) ? url.href : null;
-}
-function installLinkOpener(doc, open) {
-  const onClick = (event) => {
-    if (event.defaultPrevented) return;
-    if (event.type === "click" ? event.button !== 0 : event.button !== 1) return;
-    const url = linkToOpen(event);
-    if (!url) return;
-    event.preventDefault();
-    try {
-      Promise.resolve(open(url)).catch(() => {
-      });
-    } catch {
-    }
-  };
-  doc.addEventListener("click", onClick);
-  doc.addEventListener("auxclick", onClick);
-  return () => {
-    doc.removeEventListener("click", onClick);
-    doc.removeEventListener("auxclick", onClick);
-  };
-}
-
 // src/host/spoken.tsx
 import { useCallback as useCallback5, useEffect as useEffect16, useMemo as useMemo14, useRef as useRef28, useState as useState38 } from "react";
 import { jsx as jsx84, jsxs as jsxs75 } from "react/jsx-runtime";
@@ -13773,11 +13778,34 @@ function SpokenActions({ value, children }) {
   ] });
 }
 
+// src/host/register.tsx
+import { jsx as jsx85 } from "react/jsx-runtime";
+function registerBlocksTag(ctx, { area, sendIn, fillIn: fillIn2 }) {
+  const restIn = (sessionId) => sessionRest((path, init) => ctx.rest(path, init), sessionId);
+  ctx.register({
+    id: "hermes-genui-tag",
+    area,
+    data: {
+      name: "blocks",
+      render: ({ attrs, sessionId, streaming }) => {
+        const rest = restIn(sessionId);
+        return /* @__PURE__ */ jsx85(
+          SpokenActions,
+          {
+            value: { send: sendIn(sessionId), fill: fillIn2(sessionId), rest, blockId: attrs?.id, sessionScope: sessionId },
+            children: /* @__PURE__ */ jsx85(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load: (blockId) => rest(`/blocks/${blockId}`) })
+          }
+        );
+      }
+    }
+  });
+}
+
 // src/live/DashboardView.tsx
 import { useCallback as useCallback6, useEffect as useEffect17, useRef as useRef29, useState as useState39 } from "react";
 
 // src/live/RefreshBar.tsx
-import { jsx as jsx85, jsxs as jsxs76 } from "react/jsx-runtime";
+import { jsx as jsx86, jsxs as jsxs76 } from "react/jsx-runtime";
 function when(iso, now = /* @__PURE__ */ new Date()) {
   const at2 = new Date(iso);
   const time = at2.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -13786,13 +13814,13 @@ function when(iso, now = /* @__PURE__ */ new Date()) {
 }
 function RefreshBar({ label: label2, at: at2, refreshing, error, schedule, onRefresh }) {
   return /* @__PURE__ */ jsxs76("div", { className: "hb-refresh", role: "status", children: [
-    /* @__PURE__ */ jsx85("span", { className: "hb-refresh-label", children: label2 }),
-    /* @__PURE__ */ jsx85("span", { className: "hb-refresh-when", children: at2 ? `updated ${when(at2)}` : "not filled yet" }),
+    /* @__PURE__ */ jsx86("span", { className: "hb-refresh-label", children: label2 }),
+    /* @__PURE__ */ jsx86("span", { className: "hb-refresh-when", children: at2 ? `updated ${when(at2)}` : "not filled yet" }),
     schedule && /* @__PURE__ */ jsxs76("span", { className: "hb-refresh-when", children: [
       "\xB7 refreshes ",
       schedule
     ] }),
-    error && /* @__PURE__ */ jsx85("span", { className: "hb-refresh-error", children: error }),
+    error && /* @__PURE__ */ jsx86("span", { className: "hb-refresh-error", children: error }),
     /* @__PURE__ */ jsxs76(
       "button",
       {
@@ -13802,7 +13830,7 @@ function RefreshBar({ label: label2, at: at2, refreshing, error, schedule, onRef
         onClick: onRefresh,
         "aria-label": refreshing ? "Refreshing" : `Refresh ${label2}`,
         children: [
-          /* @__PURE__ */ jsx85("span", { "aria-hidden": "true", children: "\u21BB" }),
+          /* @__PURE__ */ jsx86("span", { "aria-hidden": "true", children: "\u21BB" }),
           " ",
           refreshing ? "Refreshing\u2026" : "Refresh"
         ]
@@ -13812,7 +13840,7 @@ function RefreshBar({ label: label2, at: at2, refreshing, error, schedule, onRef
 }
 
 // src/live/DashboardView.tsx
-import { jsx as jsx86, jsxs as jsxs77 } from "react/jsx-runtime";
+import { jsx as jsx87, jsxs as jsxs77 } from "react/jsx-runtime";
 function snapshotOf(b) {
   if (b.snapshots) return b.snapshots;
   if (b.at !== void 0 || b.refreshing !== void 0) {
@@ -13891,7 +13919,7 @@ function DashboardView({ load, fill, saveTicks, post, refreshNow = 0, refresh, r
     }
   };
   if (!board) {
-    return /* @__PURE__ */ jsx86("div", { className: "hb-blocks hb-dash", children: /* @__PURE__ */ jsx86("p", { className: "hb-dash-sub", children: missing ? "This page isn't in this profile. Switch back to the profile it was made in, or ask Hermes to make it here." : "Loading\u2026" }) });
+    return /* @__PURE__ */ jsx87("div", { className: "hb-blocks hb-dash", children: /* @__PURE__ */ jsx87("p", { className: "hb-dash-sub", children: missing ? "This page isn't in this profile. Switch back to the profile it was made in, or ask Hermes to make it here." : "Loading\u2026" }) });
   }
   const ids = checklistsByPath(board.blocks);
   const sig = signature(ids);
@@ -13920,10 +13948,10 @@ function DashboardView({ load, fill, saveTicks, post, refreshNow = 0, refresh, r
   };
   return /* @__PURE__ */ jsxs77("div", { className: "hb-blocks hb-dash", children: [
     board.blocks[0]?.type !== "briefing" && /* @__PURE__ */ jsxs77("header", { className: "hb-dash-head", children: [
-      /* @__PURE__ */ jsx86("div", { className: "hb-dash-date", children: board.at.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) }),
-      /* @__PURE__ */ jsx86("h1", { children: board.greeting ?? board.title ?? "Today" })
+      /* @__PURE__ */ jsx87("div", { className: "hb-dash-date", children: board.at.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) }),
+      /* @__PURE__ */ jsx87("h1", { children: board.greeting ?? board.title ?? "Today" })
     ] }),
-    refresh && board.snapshot && /* @__PURE__ */ jsx86(RefreshBar, { label: refreshLabel, ...board.snapshot, onRefresh: async () => {
+    refresh && board.snapshot && /* @__PURE__ */ jsx87(RefreshBar, { label: refreshLabel, ...board.snapshot, onRefresh: async () => {
       setBoard((b) => b ? { ...b, snapshot: { ...b.snapshot, refreshing: true, error: null } } : b);
       try {
         await refresh();
@@ -13931,7 +13959,7 @@ function DashboardView({ load, fill, saveTicks, post, refreshNow = 0, refresh, r
         void reload();
       }
     } }),
-    /* @__PURE__ */ jsx86(BlockActions.Provider, { value: { send, fill, rest, blockId: `dashboard-${sig}` }, children: /* @__PURE__ */ jsx86(Blocks, { blocks: board.blocks, live: board.live }, sig) })
+    /* @__PURE__ */ jsx87(BlockActions.Provider, { value: { send, fill, rest, blockId: `dashboard-${sig}` }, children: /* @__PURE__ */ jsx87(Blocks, { blocks: board.blocks, live: board.live }, sig) })
   ] });
 }
 
@@ -13963,7 +13991,7 @@ function pageRoutes(register, view) {
 }
 
 // src/live/register.tsx
-import { jsx as jsx87 } from "react/jsx-runtime";
+import { jsx as jsx88 } from "react/jsx-runtime";
 var POLL_MS = 5e3;
 var TODAY_PATH = "/genui-today";
 function registerLive(ctx, fill) {
@@ -13974,7 +14002,7 @@ function registerLive(ctx, fill) {
     area: "routes",
     title: "Today",
     data: { path: TODAY_PATH },
-    render: () => /* @__PURE__ */ jsx87(
+    render: () => /* @__PURE__ */ jsx88(
       DashboardView,
       {
         fill,
@@ -14012,7 +14040,7 @@ function registerLive(ctx, fill) {
       sync();
     }
   };
-  const syncPages = pageRoutes(ctx.register, (slug2) => /* @__PURE__ */ jsx87(
+  const syncPages = pageRoutes(ctx.register, (slug2) => /* @__PURE__ */ jsx88(
     DashboardView,
     {
       fill,
@@ -14063,13 +14091,13 @@ async function openAndFill(text, host2, { waitMs = 2e3, stepMs = 100 } = {}) {
 }
 
 // src/host/pageLayer.tsx
-import { jsx as jsx88, jsxs as jsxs78 } from "react/jsx-runtime";
+import { jsx as jsx89, jsxs as jsxs78 } from "react/jsx-runtime";
 var LAYER_CLASS = "hb-pr-layer";
 function pageLayer(sdk2) {
   const { Dialog, DialogContent, DialogTitle } = sdk2;
   if (!Dialog || !DialogContent || !DialogTitle) return void 0;
   return function Layer({ label: label2, onClose, children }) {
-    return /* @__PURE__ */ jsx88(Dialog, { open: true, onOpenChange: (open) => {
+    return /* @__PURE__ */ jsx89(Dialog, { open: true, onOpenChange: (open) => {
       if (!open) onClose();
     }, children: /* @__PURE__ */ jsxs78(
       DialogContent,
@@ -14083,7 +14111,7 @@ function pageLayer(sdk2) {
         },
         onCloseAutoFocus: (e) => e.preventDefault(),
         children: [
-          /* @__PURE__ */ jsx88(DialogTitle, { className: "hb-sr", children: label2 }),
+          /* @__PURE__ */ jsx89(DialogTitle, { className: "hb-sr", children: label2 }),
           children
         ]
       }
@@ -14207,14 +14235,14 @@ function toRecipe(raw, index) {
 }
 
 // src/prompts/Sketch.tsx
-import { Fragment as Fragment34, jsx as jsx89, jsxs as jsxs79 } from "react/jsx-runtime";
-var bars = (n, cls) => Array.from({ length: n }, (_, i) => /* @__PURE__ */ jsx89("i", { className: cls?.(i) }, i));
-var widths = (...w) => w.map((x, i) => /* @__PURE__ */ jsx89("i", { style: { width: `${x}%` } }, i));
+import { Fragment as Fragment34, jsx as jsx90, jsxs as jsxs79 } from "react/jsx-runtime";
+var bars = (n, cls) => Array.from({ length: n }, (_, i) => /* @__PURE__ */ jsx90("i", { className: cls?.(i) }, i));
+var widths = (...w) => w.map((x, i) => /* @__PURE__ */ jsx90("i", { style: { width: `${x}%` } }, i));
 var LINE2 = /* @__PURE__ */ jsxs79("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [
-  /* @__PURE__ */ jsx89("polyline", { className: "hb-pr-sk-stroke", points: "4,36 50,26 100,30 150,12 196,18" }),
-  /* @__PURE__ */ jsx89("line", { className: "hb-pr-sk-axis", x1: "0", y1: "44", x2: "200", y2: "44" })
+  /* @__PURE__ */ jsx90("polyline", { className: "hb-pr-sk-stroke", points: "4,36 50,26 100,30 150,12 196,18" }),
+  /* @__PURE__ */ jsx90("line", { className: "hb-pr-sk-axis", x1: "0", y1: "44", x2: "200", y2: "44" })
 ] });
-var BAR = /* @__PURE__ */ jsx89("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [30, 18, 24, 10].map((y, i) => /* @__PURE__ */ jsx89(
+var BAR = /* @__PURE__ */ jsx90("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [30, 18, 24, 10].map((y, i) => /* @__PURE__ */ jsx90(
   "rect",
   {
     className: i === 1 ? "hb-pr-sk-hot" : "hb-pr-sk-fill",
@@ -14227,39 +14255,39 @@ var BAR = /* @__PURE__ */ jsx89("svg", { className: "hb-pr-sk-svg", viewBox: "0 
   i
 )) });
 var SHAPES2 = {
-  upnext: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-strip", children: bars(7) }),
-  calendar: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-cal", children: bars(16, (i) => [2, 5, 9, 12, 14].includes(i) ? "on" : void 0) }),
+  upnext: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-strip", children: bars(7) }),
+  calendar: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-cal", children: bars(16, (i) => [2, 5, 9, 12, 14].includes(i) ? "on" : void 0) }),
   tabs: () => /* @__PURE__ */ jsxs79(Fragment34, { children: [
-    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tabs", children: bars(3) }),
-    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tl", children: widths(80, 65, 72) })
+    /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-tabs", children: bars(3) }),
+    /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-tl", children: widths(80, 65, 72) })
   ] }),
-  table: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
-  tasks: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
+  table: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
+  tasks: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
   line: () => LINE2,
   bar: () => BAR,
-  buttons: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-btns", children: bars(3) }),
-  kpis: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-kp", children: bars(4) }),
-  callout: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-call" }),
-  tiles: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tiles", children: bars(3) }),
-  weather: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-wx" }),
-  checklist: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-chk", children: widths(70, 55, 62) }),
-  flow: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-flow", children: [0, 1, 2, 3].flatMap((i) => i ? [/* @__PURE__ */ jsx89("b", { children: "\u203A" }, `b${i}`), /* @__PURE__ */ jsx89("i", {}, i)] : [/* @__PURE__ */ jsx89("i", {}, i)]) }),
-  flip: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-flip", children: bars(3) }),
-  progress: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-prog", children: /* @__PURE__ */ jsx89("i", {}) }),
-  calculator: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-calc", children: [30, 55, 70].map((p) => /* @__PURE__ */ jsx89("i", { style: { "--p": `${p}%` } }, p)) }),
-  streak: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-streak", children: bars(7, (i) => i < 4 ? "on" : void 0) }),
-  heatmap: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-heat", children: bars(36, (i) => i % 5 === 0 ? "hot" : i % 3 === 0 ? "on" : void 0) }),
+  buttons: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-btns", children: bars(3) }),
+  kpis: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-kp", children: bars(4) }),
+  callout: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-call" }),
+  tiles: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-tiles", children: bars(3) }),
+  weather: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-wx" }),
+  checklist: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-chk", children: widths(70, 55, 62) }),
+  flow: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-flow", children: [0, 1, 2, 3].flatMap((i) => i ? [/* @__PURE__ */ jsx90("b", { children: "\u203A" }, `b${i}`), /* @__PURE__ */ jsx90("i", {}, i)] : [/* @__PURE__ */ jsx90("i", {}, i)]) }),
+  flip: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-flip", children: bars(3) }),
+  progress: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-prog", children: /* @__PURE__ */ jsx90("i", {}) }),
+  calculator: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-calc", children: [30, 55, 70].map((p) => /* @__PURE__ */ jsx90("i", { style: { "--p": `${p}%` } }, p)) }),
+  streak: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-streak", children: bars(7, (i) => i < 4 ? "on" : void 0) }),
+  heatmap: () => /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-heat", children: bars(36, (i) => i % 5 === 0 ? "hot" : i % 3 === 0 ? "on" : void 0) }),
   sections: () => /* @__PURE__ */ jsxs79(Fragment34, { children: [
     /* @__PURE__ */ jsxs79("div", { className: "hb-pr-sk-sec", children: [
-      /* @__PURE__ */ jsx89("u", {}),
-      /* @__PURE__ */ jsx89("svg", { className: "hb-pr-sk-svg hb-pr-sk-short", viewBox: "0 0 200 24", preserveAspectRatio: "none", "aria-hidden": "true", children: /* @__PURE__ */ jsx89("polyline", { className: "hb-pr-sk-stroke", points: "4,20 60,12 120,15 196,4" }) })
+      /* @__PURE__ */ jsx90("u", {}),
+      /* @__PURE__ */ jsx90("svg", { className: "hb-pr-sk-svg hb-pr-sk-short", viewBox: "0 0 200 24", preserveAspectRatio: "none", "aria-hidden": "true", children: /* @__PURE__ */ jsx90("polyline", { className: "hb-pr-sk-stroke", points: "4,20 60,12 120,15 196,4" }) })
     ] }),
-    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-sec", children: /* @__PURE__ */ jsx89("u", {}) })
+    /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-sec", children: /* @__PURE__ */ jsx90("u", {}) })
   ] })
 };
 function Sketch({ blocks }) {
   if (!blocks.length) return null;
-  return /* @__PURE__ */ jsx89("div", { className: "hb-pr-sketch", role: "group", "aria-label": "What the board looks like", children: blocks.map((kind, i) => /* @__PURE__ */ jsx89(
+  return /* @__PURE__ */ jsx90("div", { className: "hb-pr-sketch", role: "group", "aria-label": "What the board looks like", children: blocks.map((kind, i) => /* @__PURE__ */ jsx90(
     "div",
     {
       className: "hb-pr-sb",
@@ -14267,14 +14295,14 @@ function Sketch({ blocks }) {
       "data-name": blockName(kind),
       role: "img",
       "aria-label": blockName(kind),
-      children: SHAPES2[kind]?.() ?? /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(2) })
+      children: SHAPES2[kind]?.() ?? /* @__PURE__ */ jsx90("div", { className: "hb-pr-sk-tbl", children: bars(2) })
     },
     `${i}:${kind}`
   )) });
 }
 
 // src/prompts/PromptList.tsx
-import { Fragment as Fragment35, jsx as jsx90, jsxs as jsxs80 } from "react/jsx-runtime";
+import { Fragment as Fragment35, jsx as jsx91, jsxs as jsxs80 } from "react/jsx-runtime";
 var HOVER_MS = 120;
 var MAX_PROMPTS = 50;
 var MAX_CHARS = 2e3;
@@ -14288,7 +14316,7 @@ var meta = (item) => [
   item.index !== void 0 ? "saved by you" : ""
 ].filter(Boolean).join(" \xB7 ");
 function filledText(text, values) {
-  return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-blank", children: own(values, part)?.trim() || part }, i) : part);
+  return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx91("span", { className: "hb-pr-blank", children: own(values, part)?.trim() || part }, i) : part);
 }
 function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }) {
   const { fill } = useContext40(BlockActions);
@@ -14454,10 +14482,10 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
     }
   };
   const full = mine.length >= MAX_PROMPTS;
-  const errorLine = error && /* @__PURE__ */ jsx90("div", { className: "hb-pr-error", role: "alert", children: error });
+  const errorLine = error && /* @__PURE__ */ jsx91("div", { className: "hb-pr-error", role: "alert", children: error });
   const head = /* @__PURE__ */ jsxs80("div", { className: "hb-pr-tabs", children: [
     /* @__PURE__ */ jsxs80("span", { className: "hb-pr-tablist", role: "tablist", children: [
-      /* @__PURE__ */ jsx90(
+      /* @__PURE__ */ jsx91(
         "button",
         {
           type: "button",
@@ -14478,13 +14506,13 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
           onClick: () => switchTab("mine"),
           children: [
             "My prompts",
-            mine.length > 0 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-count", children: mine.length }) : null
+            mine.length > 0 ? /* @__PURE__ */ jsx91("span", { className: "hb-pr-count", children: mine.length }) : null
           ]
         }
       )
     ] }),
-    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
-    /* @__PURE__ */ jsx90(
+    /* @__PURE__ */ jsx91("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsx91(
       "button",
       {
         type: "button",
@@ -14496,17 +14524,17 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         children: "+"
       }
     ),
-    narrow && /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: () => onClose(true), children: "\u2715" })
+    narrow && /* @__PURE__ */ jsx91("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: () => onClose(true), children: "\u2715" })
   ] });
   const pointAt = (i) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     hoverTimer.current = i === null || i === at2 ? void 0 : setTimeout(() => choose(i), HOVER_MS);
   };
   const lit = editing?.index === null ? -1 : at2;
-  const rows = loadError ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: loadError }) : !lists ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : items.length === 0 ? /* @__PURE__ */ jsxs80("div", { className: "hb-pr-empty", children: [
+  const rows = loadError ? /* @__PURE__ */ jsx91("div", { className: "hb-pr-empty", children: loadError }) : !lists ? /* @__PURE__ */ jsx91("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : items.length === 0 ? /* @__PURE__ */ jsxs80("div", { className: "hb-pr-empty", children: [
     "Nothing saved yet. Paste a prompt you like and it stays here.",
-    /* @__PURE__ */ jsx90("div", { children: /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: startNew, children: "+ New prompt" }) })
-  ] }) : /* @__PURE__ */ jsx90(
+    /* @__PURE__ */ jsx91("div", { children: /* @__PURE__ */ jsx91("button", { type: "button", className: "hb-pr-btn", onClick: startNew, children: "+ New prompt" }) })
+  ] }) : /* @__PURE__ */ jsx91(
     "div",
     {
       ref: listBox,
@@ -14535,10 +14563,10 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
             if (!onePane) use(item);
           },
           children: [
-            /* @__PURE__ */ jsx90("span", { className: "hb-pr-glyph-box", "aria-hidden": "true", children: item.glyph }),
+            /* @__PURE__ */ jsx91("span", { className: "hb-pr-glyph-box", "aria-hidden": "true", children: item.glyph }),
             /* @__PURE__ */ jsxs80("span", { className: "hb-pr-rowtext", children: [
-              /* @__PURE__ */ jsx90("span", { className: "hb-pr-title", children: item.title }),
-              /* @__PURE__ */ jsx90("span", { className: "hb-pr-sub", children: blocksLine(item) })
+              /* @__PURE__ */ jsx91("span", { className: "hb-pr-title", children: item.title }),
+              /* @__PURE__ */ jsx91("span", { className: "hb-pr-sub", children: blocksLine(item) })
             ] })
           ]
         },
@@ -14550,12 +14578,12 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
     const vals = valuesOf(item);
     const words = blanks(item.text);
     return /* @__PURE__ */ jsxs80(Fragment35, { children: [
-      words.length > 0 && /* @__PURE__ */ jsx90("div", { className: "hb-pr-fields", children: words.map((word) => {
+      words.length > 0 && /* @__PURE__ */ jsx91("div", { className: "hb-pr-fields", children: words.map((word) => {
         const label2 = own(item.fields, word);
         const value = own(vals, word) ?? word;
         return /* @__PURE__ */ jsxs80("label", { className: "hb-pr-field", children: [
-          label2 && /* @__PURE__ */ jsx90("span", { className: "hb-pr-flabel", children: label2 }),
-          /* @__PURE__ */ jsx90(
+          label2 && /* @__PURE__ */ jsx91("span", { className: "hb-pr-flabel", children: label2 }),
+          /* @__PURE__ */ jsx91(
             "input",
             {
               "aria-label": label2 || word,
@@ -14573,18 +14601,18 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
           )
         ] }, word);
       }) }),
-      /* @__PURE__ */ jsx90(Sketch, { blocks: item.blocks }),
+      /* @__PURE__ */ jsx91(Sketch, { blocks: item.blocks }),
       /* @__PURE__ */ jsxs80("details", { className: "hb-pr-fold", children: [
-        /* @__PURE__ */ jsx90("summary", { children: "Full prompt" }),
-        /* @__PURE__ */ jsx90("div", { className: "hb-pr-full", children: filledText(item.text, vals) })
+        /* @__PURE__ */ jsx91("summary", { children: "Full prompt" }),
+        /* @__PURE__ */ jsx91("div", { className: "hb-pr-full", children: filledText(item.text, vals) })
       ] })
     ] });
   };
-  const bar = (item) => /* @__PURE__ */ jsx90("div", { className: "hb-pr-bar", children: confirming && item.index !== void 0 ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
-    /* @__PURE__ */ jsx90("span", { className: "hb-pr-ask", children: "Delete this prompt?" }),
-    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
-    /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(false), children: "Keep" }),
-    /* @__PURE__ */ jsx90(
+  const bar = (item) => /* @__PURE__ */ jsx91("div", { className: "hb-pr-bar", children: confirming && item.index !== void 0 ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
+    /* @__PURE__ */ jsx91("span", { className: "hb-pr-ask", children: "Delete this prompt?" }),
+    /* @__PURE__ */ jsx91("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsx91("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(false), children: "Keep" }),
+    /* @__PURE__ */ jsx91(
       "button",
       {
         type: "button",
@@ -14595,7 +14623,7 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
       }
     )
   ] }) : /* @__PURE__ */ jsxs80(Fragment35, { children: [
-    item.index === void 0 ? /* @__PURE__ */ jsx90(
+    item.index === void 0 ? /* @__PURE__ */ jsx91(
       "button",
       {
         type: "button",
@@ -14606,31 +14634,31 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         children: "Save a copy"
       }
     ) : /* @__PURE__ */ jsxs80(Fragment35, { children: [
-      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => startEdit(item), children: "Edit" }),
-      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(true), children: "Delete" })
+      /* @__PURE__ */ jsx91("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => startEdit(item), children: "Edit" }),
+      /* @__PURE__ */ jsx91("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(true), children: "Delete" })
     ] }),
-    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsx91("span", { className: "hb-pr-grow" }),
     /* @__PURE__ */ jsxs80("button", { type: "button", className: "hb-pr-btn hb-pr-primary hb-pr-use", onClick: () => use(item), children: [
       "Use prompt",
-      !onePane && /* @__PURE__ */ jsx90("kbd", { "aria-hidden": "true", children: "\u21B5" })
+      !onePane && /* @__PURE__ */ jsx91("kbd", { "aria-hidden": "true", children: "\u21B5" })
     ] })
   ] }) });
   const paste = (() => {
     if (!editing) return null;
     const canSave = Boolean(editing.text.trim()) && !saving;
     const title = editing.index === null ? "New prompt" : "Edit prompt";
-    const cancelBtn = /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: cancel, children: "Cancel" });
-    const saveBtn = /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn hb-pr-primary", disabled: !canSave, onClick: () => void save(), children: "Save" });
+    const cancelBtn = /* @__PURE__ */ jsx91("button", { type: "button", className: "hb-pr-btn", onClick: cancel, children: "Cancel" });
+    const saveBtn = /* @__PURE__ */ jsx91("button", { type: "button", className: "hb-pr-btn hb-pr-primary", disabled: !canSave, onClick: () => void save(), children: "Save" });
     return /* @__PURE__ */ jsxs80("div", { className: "hb-pr-paste", children: [
       /* @__PURE__ */ jsxs80("div", { className: "hb-pr-addhead", children: [
         narrow && cancelBtn,
         /* @__PURE__ */ jsxs80("span", { className: "hb-pr-phead", children: [
-          /* @__PURE__ */ jsx90("b", { children: title }),
-          !narrow && /* @__PURE__ */ jsx90("span", { children: "Put the parts you change in [brackets]" })
+          /* @__PURE__ */ jsx91("b", { children: title }),
+          !narrow && /* @__PURE__ */ jsx91("span", { children: "Put the parts you change in [brackets]" })
         ] }),
         narrow && saveBtn
       ] }),
-      /* @__PURE__ */ jsx90(
+      /* @__PURE__ */ jsx91(
         "textarea",
         {
           ref: box,
@@ -14646,9 +14674,9 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
       errorLine,
       !narrow && /* @__PURE__ */ jsxs80("div", { className: "hb-pr-bar", children: [
         /* @__PURE__ */ jsxs80("span", { className: "hb-pr-hint", children: [
-          /* @__PURE__ */ jsx90("kbd", { children: "\u2318\u21B5" }),
+          /* @__PURE__ */ jsx91("kbd", { children: "\u2318\u21B5" }),
           " saves \xB7 ",
-          /* @__PURE__ */ jsx90("kbd", { children: "Esc" }),
+          /* @__PURE__ */ jsx91("kbd", { children: "Esc" }),
           " goes back"
         ] }),
         cancelBtn,
@@ -14665,9 +14693,9 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         rows,
         !covered && errorLine
       ] }),
-      editing ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-screen", children: paste }) : showDetail && current ? /* @__PURE__ */ jsxs80("div", { ref: screenRef, className: "hb-pr-screen", role: "group", "aria-label": current.title, tabIndex: -1, children: [
+      editing ? /* @__PURE__ */ jsx91("div", { className: "hb-pr-screen", children: paste }) : showDetail && current ? /* @__PURE__ */ jsxs80("div", { ref: screenRef, className: "hb-pr-screen", role: "group", "aria-label": current.title, tabIndex: -1, children: [
         /* @__PURE__ */ jsxs80("div", { className: "hb-pr-dhead", children: [
-          /* @__PURE__ */ jsx90(
+          /* @__PURE__ */ jsx91(
             "button",
             {
               type: "button",
@@ -14682,8 +14710,8 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
             }
           ),
           /* @__PURE__ */ jsxs80("span", { className: "hb-pr-phead", children: [
-            /* @__PURE__ */ jsx90("b", { children: current.title }),
-            /* @__PURE__ */ jsx90("span", { children: meta(current) })
+            /* @__PURE__ */ jsx91("b", { children: current.title }),
+            /* @__PURE__ */ jsx91("span", { children: meta(current) })
           ] })
         ] }),
         /* @__PURE__ */ jsxs80("div", { className: "hb-pr-scroll", children: [
@@ -14697,18 +14725,18 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
   return /* @__PURE__ */ jsxs80("div", { ref: root, className: cls, children: [
     head,
     /* @__PURE__ */ jsxs80("div", { className: "hb-pr-body", children: [
-      /* @__PURE__ */ jsx90("div", { className: "hb-pr-left", children: rows }),
-      /* @__PURE__ */ jsx90("div", { className: "hb-pr-pane", children: paste ?? (current ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
+      /* @__PURE__ */ jsx91("div", { className: "hb-pr-left", children: rows }),
+      /* @__PURE__ */ jsx91("div", { className: "hb-pr-pane", children: paste ?? (current ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
         /* @__PURE__ */ jsxs80("div", { className: "hb-pr-scroll", children: [
           /* @__PURE__ */ jsxs80("div", { className: "hb-pr-phead", children: [
-            /* @__PURE__ */ jsx90("b", { children: current.title }),
-            /* @__PURE__ */ jsx90("span", { children: meta(current) })
+            /* @__PURE__ */ jsx91("b", { children: current.title }),
+            /* @__PURE__ */ jsx91("span", { children: meta(current) })
           ] }),
           preview(current),
           errorLine
         ] }),
         bar(current)
-      ] }) : lists && !loadError ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: "Your saved prompts show here, with their blanks as fields." }) : null) })
+      ] }) : lists && !loadError ? /* @__PURE__ */ jsx91("div", { className: "hb-pr-empty", children: "Your saved prompts show here, with their blanks as fields." }) : null) })
     ] })
   ] });
 }
@@ -14790,7 +14818,7 @@ function installTouchTaps(root) {
 }
 
 // src/prompts/PromptButton.tsx
-import { jsx as jsx91, jsxs as jsxs81 } from "react/jsx-runtime";
+import { jsx as jsx92, jsxs as jsxs81 } from "react/jsx-runtime";
 var GAP3 = 8;
 var SPIN_MS = 1e3;
 var WIDTH = 640;
@@ -14878,7 +14906,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
       document.removeEventListener("keydown", esc2);
     };
   }, [open]);
-  const list = /* @__PURE__ */ jsx91(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx91(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: (refocus) => close(refocus) }) });
+  const list = /* @__PURE__ */ jsx92(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx92(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: (refocus) => close(refocus) }) });
   return (
     // Hermes wraps the chat in a menu that opens on a 0.7s touch hold or a right click. To React the sheet sits in
     // the message box, wherever it is drawn, so a still finger on the ✦ or in the sheet opened that menu unseen, and
@@ -14893,7 +14921,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
         },
         onContextMenu: (e) => e.stopPropagation(),
         children: [
-          /* @__PURE__ */ jsx91(
+          /* @__PURE__ */ jsx92(
             "button",
             {
               ref: button,
@@ -14916,14 +14944,14 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
                   "aria-hidden": "true",
                   onAnimationEnd: () => setSpinning(false),
                   children: [
-                    /* @__PURE__ */ jsx91("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
-                    /* @__PURE__ */ jsx91("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
+                    /* @__PURE__ */ jsx92("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
+                    /* @__PURE__ */ jsx92("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
                   ]
                 }
               )
             }
           ),
-          open && paged && Layer && /* @__PURE__ */ jsx91(Layer, { label: "Prompt ideas", onClose: () => close(true), children: /* @__PURE__ */ jsx91(
+          open && paged && Layer && /* @__PURE__ */ jsx92(Layer, { label: "Prompt ideas", onClose: () => close(true), children: /* @__PURE__ */ jsx92(
             "div",
             {
               ref: pagedRef,
@@ -14933,8 +14961,8 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
               children: list
             }
           ) }),
-          open && narrow && !paged && /* @__PURE__ */ jsx91("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
-          open && !paged && /* @__PURE__ */ jsx91(
+          open && narrow && !paged && /* @__PURE__ */ jsx92("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
+          open && !paged && /* @__PURE__ */ jsx92(
             "div",
             {
               ref: panel,
@@ -14958,7 +14986,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
 }
 
 // src/prompts/register.tsx
-import { jsx as jsx92 } from "react/jsx-runtime";
+import { jsx as jsx93 } from "react/jsx-runtime";
 var PROMPTS_AREA = "composer.actions";
 var SPIN_SEEN_KEY = "promptButtonSpinSeen";
 function registerPrompts(ctx, { fill, viewport, layer }) {
@@ -14990,7 +15018,7 @@ function registerPrompts(ctx, { fill, viewport, layer }) {
     id: "hermes-genui-prompts",
     area: PROMPTS_AREA,
     title: "Prompt ideas",
-    render: () => /* @__PURE__ */ jsx92(PromptSlot, { store: store2, fill, viewport, spin: takeSpin, layer })
+    render: () => /* @__PURE__ */ jsx93(PromptSlot, { store: store2, fill, viewport, spin: takeSpin, layer })
   });
 }
 function PromptSlot({ store: store2, ...rest }) {
@@ -15009,7 +15037,7 @@ function PromptSlot({ store: store2, ...rest }) {
       live = false;
     };
   }, [store2]);
-  return shown ? /* @__PURE__ */ jsx92(PromptButton, { store: store2, ...rest }) : null;
+  return shown ? /* @__PURE__ */ jsx93(PromptButton, { store: store2, ...rest }) : null;
 }
 
 // src/styles/tokens.css
@@ -17320,7 +17348,6 @@ var STYLE_PARTS = [
 var styles_default = STYLE_PARTS.join("\n");
 
 // src/plugin.tsx
-import { jsx as jsx93 } from "react/jsx-runtime";
 var ID4 = "hermes-genui";
 var STYLE_ID = "hermes-genui-css";
 function injectStyles() {
@@ -17348,24 +17375,9 @@ var plugin_default = {
   register(ctx) {
     injectStyles();
     openLinksOutside(ctx);
-    const load = (blockId) => ctx.rest(`/blocks/${blockId}`);
-    const rest = (path, init) => ctx.rest(path, init);
     const sendIn = (sessionId) => (text, opts) => composerActions(host?.composer, sessionId).send(text, opts);
     const fillIn2 = (sessionId) => (text) => composerActions(host?.composer, sessionId).fill(text);
-    ctx.register({
-      id: "hermes-genui-tag",
-      area: TRANSCRIPT_DIRECTIVE_AREA,
-      data: {
-        name: "blocks",
-        render: ({ attrs, sessionId, streaming }) => /* @__PURE__ */ jsx93(
-          SpokenActions,
-          {
-            value: { send: sendIn(sessionId), fill: fillIn2(sessionId), rest, blockId: attrs?.id, sessionScope: sessionId },
-            children: /* @__PURE__ */ jsx93(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load })
-          }
-        )
-      }
-    });
+    registerBlocksTag(ctx, { area: TRANSCRIPT_DIRECTIVE_AREA, sendIn, fillIn: fillIn2 });
     const open = (text) => openAndFill(text, host ?? {});
     registerLive(ctx, open);
     registerPrompts(ctx, {

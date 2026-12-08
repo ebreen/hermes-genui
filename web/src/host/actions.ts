@@ -4,6 +4,22 @@ import { createContext } from "react";
 import { actsBeforeTheModel } from "../core/fields";
 
 export type Rest = (path: string, init?: { method?: string; body?: unknown }) => Promise<unknown>;
+export type HostRest = (
+  path: string,
+  init?: { method?: string; body?: unknown; sessionId?: string },
+) => Promise<unknown>;
+
+/**
+ * Scope a board's REST calls to the chat that shows it (#126), matching composerActions (#98).
+ * Desktop routes `ctx.rest(path, { sessionId })` to the machine and profile that own that chat instead of
+ * whichever gateway is ambiently active in the window. Older hosts ignore unknown keys in `init`; when no chat
+ * id is known (or it is blank), the call goes through untouched.
+ */
+export function sessionRest(rest: HostRest, sessionId?: string | null): Rest {
+  const at = typeof sessionId === "string" && sessionId.trim() ? sessionId.trim() : null;
+  if (!at) return (path, init) => rest(path, init);
+  return (path, init) => rest(path, init ? { ...init, sessionId: at } : { sessionId: at });
+}
 
 /** Where a send actually went. Every answer except "nowhere" is the host's own:
  *  "sent" — submit returned true, the chat has the message; "drafted" — insertText acknowledged (resolved true)

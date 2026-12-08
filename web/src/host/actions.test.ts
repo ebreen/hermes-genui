@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { composerActions, SENT_WORDS, type SendResult } from "./actions";
+import { composerActions, SENT_WORDS, sessionRest, type SendResult } from "./actions";
 
 function fakeComposer(submitted: boolean) {
   return {
@@ -228,6 +228,40 @@ describe("taps go to the chat that shows the board (#98)", () => {
       const composer = fakeComposer(true);
       expect(await composerActions(composer, id).send("Plan day 2")).toBe("sent");
       expect(composer.submit).toHaveBeenCalledWith(null, "Plan day 2");
+    }
+  });
+});
+
+describe("board REST calls go to the chat that owns the board (#126)", () => {
+  it("adds sessionId to a bare GET so Desktop routes it to the chat's owning machine and profile", async () => {
+    const hostRest = vi.fn(async () => ({ blocks: [] }));
+    const rest = sessionRest(hostRest, "chat-a");
+    await rest("/blocks/bfd85b67");
+    expect(hostRest).toHaveBeenCalledWith("/blocks/bfd85b67", { sessionId: "chat-a" });
+  });
+
+  it("preserves method and body and trims sessionId without mutating the caller's init object", async () => {
+    const hostRest = vi.fn(async () => ({ ok: true }));
+    const rest = sessionRest(hostRest, "  chat-a  ");
+    const init = { method: "PUT", body: { state: { "0": [1] } } };
+    await rest("/blocks/bfd85b67/state", init);
+    expect(hostRest).toHaveBeenCalledWith("/blocks/bfd85b67/state", {
+      method: "PUT",
+      body: { state: { "0": [1] } },
+      sessionId: "chat-a",
+    });
+    expect(init).toEqual({ method: "PUT", body: { state: { "0": [1] } } });
+  });
+
+  it("leaves calls untouched when no chat id is known or it is blank", async () => {
+    for (const id of [undefined, null, "", "   "]) {
+      const hostRest = vi.fn(async () => ({ ok: true }));
+      const rest = sessionRest(hostRest, id);
+      await rest("/blocks/bfd85b67");
+      expect(hostRest).toHaveBeenLastCalledWith("/blocks/bfd85b67", undefined);
+      const init = { method: "PUT", body: { ticks: [] } };
+      await rest("/blocks/bfd85b67/state", init);
+      expect(hostRest).toHaveBeenLastCalledWith("/blocks/bfd85b67/state", init);
     }
   });
 });

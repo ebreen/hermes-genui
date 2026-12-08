@@ -29,6 +29,8 @@ export type Actions = {
   send(text: string, opts?: SendOptions): Promise<SendResult>;
   /** Puts the text in the composer for the user to edit and send. */
   fill(text: string): void;
+  /** Explicitly mark a host as unable to draft. Unspecified keeps existing hosts compatible. */
+  canFill?: boolean;
   /** The id of the stored board these blocks were drawn from ("7f3a09bc"); absent outside a `::blocks` tag. */
   blockId?: string;
   /** The conversation this board is drawn in (the host's sessionId, when the carrier knows it). Living
@@ -40,7 +42,8 @@ export type Actions = {
 };
 
 // With no app around the blocks (tests, a preview), a tap does nothing rather than throwing.
-export const BlockActions = createContext<Actions>({ send: async () => "nowhere", fill: () => {} });
+export const NO_FILL = () => {};
+export const BlockActions = createContext<Actions>({ send: async () => "nowhere", fill: NO_FILL });
 
 /** The slice of the SDK's host.composer these actions use. */
 export type Composer = {

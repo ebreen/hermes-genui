@@ -13,8 +13,41 @@ export const PointInfo = createContext<Record<string, Block[]> | undefined>(unde
 
 /** The question "Ask about this point" puts in the composer.
  *    ("Q2", "Revenue") → Tell me more about Q2 in "Revenue";  ("Q2", undefined) → Tell me more about Q2 */
-export const askAbout = (datum: string, chartTitle?: string) =>
-  `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
+export const askAbout = (datum: string, chartTitle?: string, names: string[] = [], total = names.length) => {
+  const listed = names.slice(0, 10);
+  const more = Math.max(0, total - listed.length);
+  const summary = listed.length
+    ? `${listed.join(", ")}${more ? ` and ${more} more` : ""}`
+    : more ? `and ${more} more` : "";
+  return `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}${total ? ` (${total}): ${summary}` : ""}`;
+};
+
+function recordNames(blocks: Block[]): { names: string[]; total: number } {
+  const find = (items: Block[]): { names: string[]; total: number } | undefined => {
+    for (const block of items) {
+      if (block.type === "table") {
+        const table = block as any;
+        const rows = table.rows ?? [];
+        const firstId = table.columns?.[0]?.id;
+        const names = rows.map((row: any) => Array.isArray(row)
+          ? row[0]
+          : (firstId === undefined ? undefined : row.cells?.[firstId])?.text ?? "").filter(Boolean);
+        return { names, total: rows.length };
+      }
+      if (block.type === "list") {
+        const rows = (block as any).items ?? [];
+        const names = rows.map((row: any) => row.title ?? row.text).filter(Boolean);
+        return { names, total: names.length };
+      }
+      if (["row", "section", "grid", "columns"].includes(block.type)) {
+        const nested = find((block as any).children ?? []);
+        if (nested) return nested;
+      }
+    }
+    return undefined;
+  };
+  return find(blocks) ?? { names: [], total: 0 };
+}
 
 /** The detail dialog for one datum, with what the chart wrote for that x label: its details when it has them, else —
  *  on a chart that has details for some points — an "Ask about this point" button. A chart with none adds neither, and a point the chart cannot key (no label) gets no ask. */
@@ -24,6 +57,8 @@ export function PointDetail({ detail, onClose }: { detail: Detail; onClose: () =
   const key = detail.x;
   // Own keys only: an x label like "constructor" must not find what every object inherits.
   const info = pointInfo && key !== undefined && Object.hasOwn(pointInfo, key) ? pointInfo[key] : undefined;
-  const ask = pointInfo && key !== undefined && !info ? askAbout(detail.datum, detail.chartTitle) : undefined;
+  const records = info ? recordNames(info) : { names: [], total: 0 };
+  const { names, total } = records;
+  const ask = key !== undefined ? askAbout(detail.datum, detail.chartTitle, names, total) : undefined;
   return <ChartDetail detail={detail} onClose={onClose} info={info} ask={ask} />;
 }

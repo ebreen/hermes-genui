@@ -161,8 +161,9 @@ function actsBeforeTheModel(message) {
 }
 
 // src/host/actions.ts
-var BlockActions = createContext({ send: async () => "nowhere", fill: () => {
-} });
+var NO_FILL = () => {
+};
+var BlockActions = createContext({ send: async () => "nowhere", fill: NO_FILL });
 var MAX_SENT = 120;
 var SENT_WORDS = {
   sent: "Sent to chat.",
@@ -2462,7 +2463,7 @@ function ChartDetail({ detail, onClose, info, ask }) {
   const draw = useContext5(DrawBlocks);
   const caps = useContext5(HostCapsContext);
   const shown = useMemo2(() => info ? showable(info, caps) : void 0, [info, caps]);
-  const { fill } = useContext5(BlockActions);
+  const { fill, canFill } = useContext5(BlockActions);
   const layer = useRef2(0);
   useEffect2(() => {
     const id = pushLayer();
@@ -2529,7 +2530,7 @@ function ChartDetail({ detail, onClose, info, ask }) {
             shown.captions.length > 0 && /* @__PURE__ */ jsx7("p", { className: "hb-info-captions", children: shown.captions.join(" \xB7 ") }),
             draw(shown.blocks)
           ] }) }) }),
-          ask && /* @__PURE__ */ jsx7("button", { type: "button", className: "hb-pill hb-chart-detail-ask", onClick: () => {
+          ask && fill !== NO_FILL && canFill !== false && /* @__PURE__ */ jsx7("button", { type: "button", className: "hb-pill hb-chart-detail-ask", onClick: () => {
             fill(ask);
             onClose();
           }, children: "Ask about this point" }),
@@ -2543,13 +2544,44 @@ function ChartDetail({ detail, onClose, info, ask }) {
 // src/blocks/chart/PointDetail.tsx
 import { jsx as jsx8 } from "react/jsx-runtime";
 var PointInfo = createContext6(void 0);
-var askAbout = (datum, chartTitle) => `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}`;
+var askAbout = (datum, chartTitle, names = [], total = names.length) => {
+  const listed2 = names.slice(0, 10);
+  const more = Math.max(0, total - listed2.length);
+  const summary = listed2.length ? `${listed2.join(", ")}${more ? ` and ${more} more` : ""}` : more ? `and ${more} more` : "";
+  return `Tell me more about ${datum}${chartTitle ? ` in "${chartTitle}"` : ""}${total ? ` (${total}): ${summary}` : ""}`;
+};
+function recordNames(blocks) {
+  const find = (items) => {
+    for (const block of items) {
+      if (block.type === "table") {
+        const table = block;
+        const rows = table.rows ?? [];
+        const firstId = table.columns?.[0]?.id;
+        const names = rows.map((row) => Array.isArray(row) ? row[0] : (firstId === void 0 ? void 0 : row.cells?.[firstId])?.text ?? "").filter(Boolean);
+        return { names, total: rows.length };
+      }
+      if (block.type === "list") {
+        const rows = block.items ?? [];
+        const names = rows.map((row) => row.title ?? row.text).filter(Boolean);
+        return { names, total: names.length };
+      }
+      if (["row", "section", "grid", "columns"].includes(block.type)) {
+        const nested = find(block.children ?? []);
+        if (nested) return nested;
+      }
+    }
+    return void 0;
+  };
+  return find(blocks) ?? { names: [], total: 0 };
+}
 function PointDetail({ detail, onClose }) {
   const live = useContext6(PointInfo);
   const [pointInfo] = useState5(live);
   const key = detail.x;
   const info = pointInfo && key !== void 0 && Object.hasOwn(pointInfo, key) ? pointInfo[key] : void 0;
-  const ask = pointInfo && key !== void 0 && !info ? askAbout(detail.datum, detail.chartTitle) : void 0;
+  const records = info ? recordNames(info) : { names: [], total: 0 };
+  const { names, total } = records;
+  const ask = key !== void 0 ? askAbout(detail.datum, detail.chartTitle, names, total) : void 0;
   return /* @__PURE__ */ jsx8(ChartDetail, { detail, onClose, info, ask });
 }
 

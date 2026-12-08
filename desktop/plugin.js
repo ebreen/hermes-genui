@@ -5539,7 +5539,8 @@ var INFO_TYPES = /* @__PURE__ */ new Set([
   "section",
   "calendar_add",
   "person",
-  "quote"
+  "quote",
+  "weather"
 ]);
 var NO_OWN_INFO = /* @__PURE__ */ new Set([
   "row",

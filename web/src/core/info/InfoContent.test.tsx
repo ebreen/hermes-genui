@@ -73,6 +73,22 @@ describe("the heading row", () => {
   });
 });
 
+describe("a day's weather in details", () => {
+  it("draws the weather card itself, in the panel and in the peek", () => {
+    const sky = { type: "weather", temp: 14, place: "Mussoorie", condition: "Showers", high: 17, low: 9 };
+    draw([stop([sky, { type: "text", text: "Pack a rain jacket." }])]);
+    fireEvent.click(theMark());
+    const card = details().querySelector(".hb-weather")!;
+    expect(card.textContent).toContain("Showers in Mussoorie");
+    expect(card.querySelector(".hb-weather-temp")!.textContent).toMatch(/14/);
+    cleanup();
+    narrow();
+    draw([stop([sky])]);
+    fireEvent.click(theMark());
+    expect(details().querySelector(".hb-weather")!.textContent).toContain("Showers in Mussoorie");
+  });
+});
+
 describe("the Kempty Falls details", () => {
   it("in the panel: collage, words, facts, then the action row", () => {
     draw([stop()]);

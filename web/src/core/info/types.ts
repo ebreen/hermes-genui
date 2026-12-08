@@ -4,7 +4,7 @@ import type { Block } from "../../registry";
 /** The block types that may sit inside details: the same list as the Python check. Anything else is left out. */
 export const INFO_TYPES: ReadonlySet<string> = new Set([
   "images", "image", "text", "heading", "table", "chart", "kpis", "stat", "list", "link", "button", "actions",
-  "badge", "callout", "source", "divider", "row", "section", "calendar_add", "person", "quote",
+  "badge", "callout", "source", "divider", "row", "section", "calendar_add", "person", "quote", "weather",
 ]);
 
 /** The block types that never carry details of their own (an item inside one still can). */

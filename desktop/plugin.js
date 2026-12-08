@@ -14613,6 +14613,77 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
   ] });
 }
 
+// src/prompts/touchTaps.ts
+var TAPPABLE = "button, [role='option'], [role='tab'], summary, a[href], label, input, textarea, select";
+var FIELD = "input, textarea, select";
+var STILL_PX = 10;
+var TAP_MS = 500;
+var CLICK_AFTER_MS = 700;
+function installTouchTaps(root) {
+  let down = null;
+  let tapped = null;
+  let clicking = false;
+  const isFinger = (e) => {
+    const type = e.pointerType;
+    return type === "touch" || type === "pen";
+  };
+  const onDown = (e) => {
+    const p = e;
+    down = isFinger(e) && p.button === 0 && e.target instanceof Element ? { id: p.pointerId, x: p.clientX, y: p.clientY, at: Date.now(), target: e.target } : null;
+  };
+  const onMove = (e) => {
+    const p = e;
+    if (down && p.pointerId === down.id && Math.hypot(p.clientX - down.x, p.clientY - down.y) > STILL_PX) down = null;
+  };
+  const onUp = (e) => {
+    const p = e;
+    const began = down;
+    down = null;
+    if (!began || p.pointerId !== began.id || !isFinger(e)) return;
+    if (Math.hypot(p.clientX - began.x, p.clientY - began.y) > STILL_PX || Date.now() - began.at > TAP_MS) return;
+    const el = began.target.closest(TAPPABLE);
+    if (!el || !root.contains(el)) return;
+    if (el.matches(FIELD) || el.matches("label")) {
+      const box = el.matches(FIELD) ? el : el.control ?? el.querySelector(FIELD);
+      if (box instanceof HTMLElement && document.activeElement !== box) box.focus();
+      return;
+    }
+    if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    tapped = { el, at: Date.now() };
+    clicking = true;
+    try {
+      el.click();
+    } finally {
+      clicking = false;
+    }
+  };
+  const onClick = (e) => {
+    if (clicking || !tapped) return;
+    const late = Date.now() - tapped.at <= CLICK_AFTER_MS;
+    const same = e.target instanceof Node && tapped.el.contains(e.target);
+    if (late && same) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+    tapped = null;
+  };
+  root.addEventListener("pointerdown", onDown, true);
+  root.addEventListener("pointermove", onMove, true);
+  root.addEventListener("pointerup", onUp, true);
+  const onCancel = () => {
+    down = null;
+  };
+  root.addEventListener("pointercancel", onCancel, true);
+  root.addEventListener("click", onClick, true);
+  return () => {
+    root.removeEventListener("pointerdown", onDown, true);
+    root.removeEventListener("pointermove", onMove, true);
+    root.removeEventListener("pointerup", onUp, true);
+    root.removeEventListener("pointercancel", onCancel, true);
+    root.removeEventListener("click", onClick, true);
+  };
+}
+
 // src/prompts/PromptButton.tsx
 import { jsx as jsx90, jsxs as jsxs80 } from "react/jsx-runtime";
 var GAP3 = 8;
@@ -14644,12 +14715,14 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
   const button = useRef31(null);
   const panel = useRef31(null);
   const scrim = useRef31(null);
+  const anchor = useRef31(null);
   const actions = { send: async () => "nowhere", fill };
   useEffect19(() => {
     if (!spinning) return;
     const done = setTimeout(() => setSpinning(false), SPIN_MS);
     return () => clearTimeout(done);
   }, [spinning]);
+  useEffect19(() => anchor.current ? installTouchTaps(anchor.current) : void 0, []);
   const close = (refocus = false) => {
     setOpen(false);
     if (refocus) button.current?.focus();
@@ -14694,7 +14767,7 @@ function PromptButton({ store: store2, fill, viewport, spin }) {
       document.removeEventListener("keydown", esc2);
     };
   }, [open]);
-  return /* @__PURE__ */ jsxs80("span", { className: "hb-prompts-anchor", children: [
+  return /* @__PURE__ */ jsxs80("span", { ref: anchor, className: "hb-prompts-anchor", children: [
     /* @__PURE__ */ jsx90(
       "button",
       {

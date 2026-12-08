@@ -405,6 +405,24 @@ async function drawButton(opts: { narrow?: boolean; spin?: boolean } = {}) {
 }
 
 describe("the ✦ button", () => {
+  it("opens on an iPhone tap, where Safari sends the touch but never the click, and works the sheet by touch too", async () => {
+    const finger = (el: Element) => {
+      for (const type of ["pointerdown", "pointerup"]) {
+        const e = new Event(type, { bubbles: true, cancelable: true });
+        Object.assign(e, { pointerType: "touch", pointerId: 3, clientX: 5, clientY: 5, button: 0 });
+        el.dispatchEvent(e);
+      }
+    };
+    const { spark, fill } = await drawButton({ narrow: true });
+    finger(spark.querySelector("path")!);
+    await settle();
+    expect(screen.getByRole("dialog", { name: "Prompt ideas" })).toBeTruthy();
+    finger(screen.getAllByRole("option")[0]);
+    await settle();
+    finger(screen.getByRole("button", { name: /Use prompt/ }));
+    expect(fill).toHaveBeenCalledTimes(1);
+  });
+
   it("opens the list above it and closes on ✦ again, Esc, or a tap outside", async () => {
     const { spark } = await drawButton();
     fireEvent.click(spark);

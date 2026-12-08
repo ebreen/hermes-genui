@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BlockActions, type Actions } from "../host/actions";
 import { PromptList, type PromptStore } from "./PromptList";
+import { installTouchTaps } from "./touchTaps";
 
 /** The slice of a nanostores atom used here (host.state.viewport). */
 export type Viewport = { get(): { narrow?: boolean } | undefined; listen?(fn: () => void): () => void;
@@ -59,6 +60,7 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
   const actions: Actions = { send: async () => "nowhere", fill };
 
   useEffect(() => {
@@ -66,6 +68,9 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
     const done = setTimeout(() => setSpinning(false), SPIN_MS);
     return () => clearTimeout(done);
   }, [spinning]);
+
+  // iPhone Safari drops the click of a tap inside the message box, where the ✦ and its list live (touchTaps.ts).
+  useEffect(() => (anchor.current ? installTouchTaps(anchor.current) : undefined), []);
 
   const close = (refocus = false) => {
     setOpen(false);
@@ -117,7 +122,7 @@ export function PromptButton({ store, fill, viewport, spin }: Props) {
   }, [open]);
 
   return (
-    <span className="hb-prompts-anchor">
+    <span ref={anchor} className="hb-prompts-anchor">
       <button ref={button} type="button" className={`hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`}
         aria-label="Prompt ideas" title="Prompt ideas" aria-haspopup="dialog" aria-expanded={open}
         onClick={() => setOpen((was) => !was)}>

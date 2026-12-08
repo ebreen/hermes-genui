@@ -16892,8 +16892,10 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 /* The phone sheet in the app's page layer (host/pageLayer.tsx). A real iPhone cut the in-box sheet down to the message
    box, so the sheet goes into the app's own dialog, drawn at page level with its own dim. The dialog's centred box
    becomes a tall bottom sheet: a strip of the dimmed chat stays above it, to show where you are and to tap closed.
-   The app styles its box with utility classes in a cascade layer, so these plain rules win without !important. */
-.hb-pr-layer {
+   The app styles its box with utility classes in a cascade layer, and under 640px wide makes every dialog the whole
+   window with a rule of four attributes and classes (portal-floating.css). This selector is one stronger, so the \u2726
+   sheet keeps its own shape without !important; other dialogs are untouched. */
+:root:root [data-slot="dialog-content"].hb-pr-layer:not([data-variant]) {
   inset: auto 0 0 0; translate: none; transform: none; animation: hb-pr-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   width: 100%; max-width: none; height: 88dvh; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 44px);
   padding: 0; overflow: hidden; border-width: 1px 0 0;
@@ -16903,7 +16905,9 @@ body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
 .hb-pr-layer > :has(> .hb-pr-paged) { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0;
   overflow: hidden; }
 @keyframes hb-pr-rise { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .hb-pr-layer { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:root [data-slot="dialog-content"].hb-pr-layer:not([data-variant]) { animation: none; }
+}
 /* The sheet inside it carries the \u2726 list's own variables (the anchor class), so it looks the same out of the box. */
 .hb-pr-panel.hb-pr-sheet.hb-pr-paged {
   position: relative; inset: auto; display: flex; flex: 1; min-height: 0; width: 100%; height: auto;

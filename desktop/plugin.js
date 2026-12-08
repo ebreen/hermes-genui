@@ -4411,7 +4411,13 @@ function ScatterChart({ spec }) {
             onPointerLeave: () => pick(null),
             onClick: (e) => {
               const d = down.current;
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(nearest(e) ?? null);
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) {
+                const i = nearest(e) ?? null;
+                if (i !== null) {
+                  setHover(i);
+                  open(i);
+                }
+              }
             },
             children: [
               /* @__PURE__ */ jsx26(Axis, { spec, layout }),
@@ -4547,7 +4553,13 @@ function WaterfallChart({ spec }) {
             onPointerLeave: () => pick(null),
             onClick: (e) => {
               const d = down.current;
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(nearest(e) ?? null);
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) {
+                const i = nearest(e) ?? null;
+                if (i !== null) {
+                  setHover(i);
+                  open(i);
+                }
+              }
             },
             children: [
               /* @__PURE__ */ jsx27(Axis2, { spec, layout }),
@@ -4723,7 +4735,13 @@ function XYChart({ spec }) {
             onPointerLeave: () => pick(null),
             onClick: (e) => {
               const d = down.current;
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(nearest(e));
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) {
+                const i = nearest(e);
+                if (i !== null) {
+                  setHover(i);
+                  open(i);
+                }
+              }
             },
             children: [
               /* @__PURE__ */ jsx28(XLabels, { spec, layout }),

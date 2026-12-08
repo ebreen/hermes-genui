@@ -89,7 +89,10 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
               // A click that never moved off its column drills into it; a scrub does not. The column is the one under
               // the click, not the pick: a phone sends the leave (which drops the pick) before a tap's click.
               const d = down.current;
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(nearest(e) ?? null);
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) {
+                const i = nearest(e) ?? null;
+                if (i !== null) { setHover(i); open(i); }  // the tapped step becomes the pick, as a keyboard pick
+              }
             }}>
             <Axis spec={spec} layout={layout} />
             <g aria-hidden="true">

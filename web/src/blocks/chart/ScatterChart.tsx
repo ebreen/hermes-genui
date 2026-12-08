@@ -80,7 +80,10 @@ export function ScatterChart({ spec }: { spec: ChartSpec }) {
               // A click that never left its dot drills into it; a scrub does not. The dot is the one under the click,
               // not the pick: a phone sends the leave (which drops the pick) before a tap's click.
               const d = down.current;
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(nearest(e) ?? null);
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) {
+                const i = nearest(e) ?? null;
+                if (i !== null) { setHover(i); open(i); }  // the tapped dot becomes the pick, as a keyboard pick
+              }
             }}>
             <Axis spec={spec} layout={layout} />
             {layout.dots.map((dot, i) => (

@@ -762,6 +762,44 @@ describe("a finger's tap opens the datum it landed on", () => {
     expect(container.querySelector(".hb-chart-detail")?.getAttribute("aria-label")).toBe("Chart details: Returns");
   });
 
+  it("the tapped datum stays picked: after the details close, Enter opens it again and arrows step from it", () => {
+    const { container } = render(<Blocks blocks={revenue()} />);
+    const svg = container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    tap(svg, labelX(container, "Mar"), 60);
+    fireEvent.click(container.querySelector(".hb-overlay-close")!);
+    expect(document.activeElement).toBe(svg);
+    fireEvent.keyDown(svg, { key: "Enter" });
+    expect(container.querySelector(".hb-chart-detail")?.getAttribute("aria-label")).toBe("Chart details: Mar");
+    fireEvent.click(container.querySelector(".hb-overlay-close")!);
+    fireEvent.keyDown(svg, { key: "ArrowLeft" });
+    fireEvent.keyDown(svg, { key: "Enter" });
+    expect(container.querySelector(".hb-chart-detail")?.getAttribute("aria-label")).toBe("Chart details: Feb");
+  });
+
+  it("a tapped dot and a tapped waterfall step stay picked too", () => {
+    const dots = render(<Blocks blocks={chart({ kind: "scatter", title: "W", unit: "kg",
+      series: [{ name: "S", points: [{ x: 1, y: 10, label: "Light" }, { x: 4, y: 90, label: "Heavy" }] }] })} />);
+    let svg = dots.container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg, 230);
+    const mark = [...dots.container.querySelectorAll("circle.hb-chart-dot")].find((c) => Number(c.getAttribute("cy")) < 100)!;
+    tap(svg, Number(mark.getAttribute("cx")), Number(mark.getAttribute("cy")));
+    fireEvent.click(dots.container.querySelector(".hb-overlay-close")!);
+    fireEvent.keyDown(svg, { key: "Enter" });
+    expect(dots.container.querySelector(".hb-chart-detail")?.getAttribute("aria-label")).toBe("Chart details: Heavy");
+    dots.unmount();
+
+    const steps = render(<Blocks blocks={chart({ kind: "waterfall", title: "Monthly profit", unit: "₹",
+      series: [{ points: [{ label: "Revenue", value: 120, total: true }, { label: "Returns", value: -8 },
+        { label: "Net", value: 112, total: true }] }] })} />);
+    svg = steps.container.querySelector<SVGSVGElement>("svg.hb-chart-svg")!;
+    layoutLikeChrome(svg);
+    tap(svg, labelX(steps.container, "Returns"), 60);
+    fireEvent.click(steps.container.querySelector(".hb-overlay-close")!);
+    fireEvent.keyDown(svg, { key: "Enter" });
+    expect(steps.container.querySelector(".hb-chart-detail")?.getAttribute("aria-label")).toBe("Chart details: Returns");
+  });
+
   it("a tap off every dot opens nothing", () => {
     const { container } = render(<Blocks blocks={chart({ kind: "scatter", title: "W", unit: "kg",
       series: [{ name: "S", points: [{ x: 1, y: 10, label: "Light" }, { x: 4, y: 90, label: "Heavy" }] }] })} />);

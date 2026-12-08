@@ -19,7 +19,7 @@ import { BoardAlign } from "../../core/boardAlign";
 import { showable } from "../../core/info/arrange";
 import { DrawBlocks, HostCapsContext, InInfo } from "../../core/info/context";
 import { isTopLayer, popLayer, pushLayer } from "../../core/overlays";
-import { BlockActions } from "../../host/actions";
+import { BlockActions, NO_FILL } from "../../host/actions";
 import type { Block } from "../../registry";
 import type { ChartKind } from "./chartData";
 import type { TipRow } from "./ChartTip";
@@ -61,7 +61,7 @@ export function ChartDetail({ detail, onClose, info, ask }: {
   const draw = useContext(DrawBlocks);
   const caps = useContext(HostCapsContext);
   const shown = useMemo(() => (info ? showable(info, caps) : undefined), [info, caps]);
-  const { fill } = useContext(BlockActions);
+  const { fill, canFill } = useContext(BlockActions);
   // The dialog IS its mount: one instance, mounted and unmounted as the drill opens and closes. It takes the
   // top of the overlay stack for exactly as long as it is up — over it only a photo can sit (core/overlays.ts).
   const layer = useRef(0);
@@ -124,7 +124,7 @@ export function ChartDetail({ detail, onClose, info, ask }: {
             </BoardAlign>
           </div>
         )}
-        {ask && (
+        {ask && fill !== NO_FILL && canFill !== false && (
           <button type="button" className="hb-pill hb-chart-detail-ask" onClick={() => { fill(ask); onClose(); }}>
             Ask about this point
           </button>

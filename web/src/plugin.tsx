@@ -1,5 +1,7 @@
 // The Hermes Desktop half: claims the `::blocks{id="..."}` tag and draws the stored blocks inside the reply. Buttons,
 // tiles and forms in them act through the app's composer; checklists save their ticks through the plugin's REST routes.
+// It also puts the ✦ prompt button in the message box.
+import * as sdk from "@hermes/plugin-sdk";
 import { host, TRANSCRIPT_DIRECTIVE_AREA } from "@hermes/plugin-sdk";
 import { composerActions, type Rest, type SendOptions } from "./host/actions";
 import { BlockTag } from "./host/BlockTag";
@@ -7,6 +9,8 @@ import { installLinkOpener } from "./host/links";
 import { SpokenActions } from "./host/spoken";
 import { registerLive } from "./live/register";
 import { openAndFill } from "./live/open";
+import { pageLayer } from "./host/pageLayer";
+import { registerPrompts } from "./prompts/register";
 import css from "./styles";
 
 const ID = "hermes-genui";
@@ -73,5 +77,13 @@ export default {
     // The promise goes to the page, so a block's send can answer with what the fill acknowledged.
     const open = (text: string) => openAndFill(text, host ?? {});
     registerLive(ctx, open);
+    // The ✦ button. Its composer slot is not told which chat it sits in, so a pick goes to the focused chat (the
+    // one whose message box was just used), through the same fill the boards use.
+    registerPrompts(ctx, {
+      fill: (text) => fillIn(host?.state?.focusedSessionId?.get() ?? undefined)(text),
+      viewport: host?.state?.viewport,
+      // Read off the whole SDK, not imported by name: an app without its dialog would refuse to load a named import.
+      layer: pageLayer(sdk),
+    });
   },
 };

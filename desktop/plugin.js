@@ -1,4 +1,5 @@
 // src/plugin.tsx
+import * as sdk from "@hermes/plugin-sdk";
 import { host, TRANSCRIPT_DIRECTIVE_AREA } from "@hermes/plugin-sdk";
 
 // src/host/actions.ts
@@ -132,8 +133,8 @@ var Trail = class _Trail {
     const path = this.path ? `${this.path}.${step}` : String(step);
     return new _Trail(path, this.dropped);
   }
-  drop(why) {
-    this.dropped.push({ path: this.path, why });
+  drop(why2) {
+    this.dropped.push({ path: this.path, why: why2 });
     return null;
   }
 };
@@ -2175,9 +2176,9 @@ function scatterTip(spec, i, layout) {
 }
 var WATERFALL_VALUE_LABELS = 8;
 function waterfallLayout(spec, width) {
-  const bars = waterfallBars(spec.series[0]?.points ?? []);
-  const n = bars.length;
-  const ends = bars.flatMap((b) => b === null ? [] : [b.from, b.to]);
+  const bars2 = waterfallBars(spec.series[0]?.points ?? []);
+  const n = bars2.length;
+  const ends = bars2.flatMap((b) => b === null ? [] : [b.from, b.to]);
   const ticks = ends.length ? niceTicks(Math.min(0, ...ends), Math.max(0, ...ends)) : [0];
   const H = COLUMNS_H;
   const base = H - BOTTOM;
@@ -2186,7 +2187,7 @@ function waterfallLayout(spec, width) {
   const right = width - 4;
   const columns = columnLayout(right - left, n, 1);
   const xAt = (i) => left + columns.start + columns.slot * (i + 0.5);
-  const drawn2 = bars.filter((b) => b !== null);
+  const drawn2 = bars2.filter((b) => b !== null);
   const values = drawn2.map((b) => waterfallValue(b, spec.unit));
   const valueLabels = drawn2.length <= WATERFALL_VALUE_LABELS && values.every((v) => textWidth(v, 11.5) <= columns.slot - 4);
   const top = TOP + (valueLabels ? VALUE_ROOM : 0);
@@ -2206,7 +2207,7 @@ function waterfallLayout(spec, width) {
     ticks,
     valueLabels,
     labels: labels2,
-    bars
+    bars: bars2
   };
 }
 function waterfallValue(bar, unit) {
@@ -5281,11 +5282,11 @@ function Collage({ photos, compact }) {
 
 // src/core/info/InfoParts.tsx
 import { jsx as jsx35, jsxs as jsxs29 } from "react/jsx-runtime";
-function InfoHead({ title, meta, onClose, titleId, titleRef }) {
+function InfoHead({ title, meta: meta2, onClose, titleId, titleRef }) {
   return /* @__PURE__ */ jsxs29("div", { className: "hb-info-head", children: [
     /* @__PURE__ */ jsxs29("div", { className: "hb-info-heading", children: [
       /* @__PURE__ */ jsx35("div", { className: "hb-info-title", id: titleId, ref: titleRef, ...titleRef ? { tabIndex: -1 } : {}, children: title }),
-      meta && /* @__PURE__ */ jsx35("div", { className: "hb-info-meta", children: meta })
+      meta2 && /* @__PURE__ */ jsx35("div", { className: "hb-info-meta", children: meta2 })
     ] }),
     /* @__PURE__ */ jsx35("button", { type: "button", className: "hb-info-close", "aria-label": "Close details", onClick: onClose, children: /* @__PURE__ */ jsx35(
       "svg",
@@ -5307,14 +5308,14 @@ function InfoHead({ title, meta, onClose, titleId, titleRef }) {
 
 // src/core/info/InfoContent.tsx
 import { Fragment as Fragment11, jsx as jsx36, jsxs as jsxs30 } from "react/jsx-runtime";
-function InfoContent({ title, meta, info, compact, onClose, titleId, titleRef }) {
+function InfoContent({ title, meta: meta2, info, compact, onClose, titleId, titleRef }) {
   const draw = useContext16(DrawBlocks);
   const caps = useContext16(HostCapsContext);
   const { collage, captions, facts, factsAt, body, actions } = useMemo9(() => arrangeInfo(info, caps), [info, caps]);
   const drawn2 = draw ? draw([...body, ...actions]) : [];
   const split = factsAt ?? body.length;
   return /* @__PURE__ */ jsxs30(Fragment11, { children: [
-    /* @__PURE__ */ jsx36(InfoHead, { title, meta, onClose, titleId, titleRef }),
+    /* @__PURE__ */ jsx36(InfoHead, { title, meta: meta2, onClose, titleId, titleRef }),
     /* @__PURE__ */ jsx36("div", { className: compact ? "hb-info-body hb-info-compact" : "hb-info-body", children: /* @__PURE__ */ jsx36(BoardAlign, { children: /* @__PURE__ */ jsxs30(InInfo.Provider, { value: true, children: [
       collage && /* @__PURE__ */ jsx36(Collage, { photos: collage, compact }),
       captions && /* @__PURE__ */ jsx36("p", { className: "hb-info-captions", children: captions.join(" \xB7 ") }),
@@ -5335,7 +5336,7 @@ function Facts({ facts }) {
 // src/core/info/InfoPeek.tsx
 import { jsx as jsx37, jsxs as jsxs31 } from "react/jsx-runtime";
 var NOTCH_MARGIN = 14;
-function InfoPeek({ title, meta, info, onClose }) {
+function InfoPeek({ title, meta: meta2, info, onClose }) {
   const root = useRef12(null);
   const anchor = useContext17(InfoBoardContext)?.open?.anchor;
   const mark = useRef12(anchor);
@@ -5386,7 +5387,7 @@ function InfoPeek({ title, meta, info, onClose }) {
   }, []);
   return /* @__PURE__ */ jsxs31("section", { ref: root, className: "hb-info-peek", role: "region", "aria-label": detailsLabel(title), children: [
     /* @__PURE__ */ jsx37("span", { className: "hb-info-peek-notch", "aria-hidden": "true" }),
-    /* @__PURE__ */ jsx37(InfoContent, { title, meta, info, compact: true, onClose })
+    /* @__PURE__ */ jsx37(InfoContent, { title, meta: meta2, info, compact: true, onClose })
   ] });
 }
 
@@ -5394,7 +5395,7 @@ function InfoPeek({ title, meta, info, onClose }) {
 import { jsx as jsx38 } from "react/jsx-runtime";
 var NOTHING = { has: false, mark: null, peek: null, open: () => {
 } };
-function useInfo({ info, title, meta, id }) {
+function useInfo({ info, title, meta: meta2, id }) {
   const inInfo = useContext18(InInfo);
   const draw = useContext18(DrawBlocks);
   const slot = useContext18(BlockSlot);
@@ -5408,7 +5409,7 @@ function useInfo({ info, title, meta, id }) {
     prevMark.current = anchor;
     if (inInfo || !board || !draw || !board.open || !isOpenFor(board.open, key, anchor, prev)) return;
     if (!info?.length || !anchor) board.close();
-    else board.update({ id: key, info, title, ...meta ? { meta } : {}, anchor }, prev);
+    else board.update({ id: key, info, title, ...meta2 ? { meta: meta2 } : {}, anchor }, prev);
   });
   const recheck = useRef13(board?.recheck);
   recheck.current = board?.recheck;
@@ -5417,7 +5418,7 @@ function useInfo({ info, title, meta, id }) {
   const isOpen = !!board.open && isOpenFor(board.open, key, markRef.current, prevMark.current);
   const open = () => {
     const anchor = markRef.current;
-    if (anchor) board.toggle({ id: key, info, title, ...meta ? { meta } : {}, anchor });
+    if (anchor) board.toggle({ id: key, info, title, ...meta2 ? { meta: meta2 } : {}, anchor });
   };
   const close = () => {
     board.close();
@@ -5427,7 +5428,7 @@ function useInfo({ info, title, meta, id }) {
     has: true,
     mark: /* @__PURE__ */ jsx38(InfoMark, { ref: markRef, title, expanded: isOpen, onToggle: open }),
     // Open as a panel, the details float beside the ⓘ instead (the board draws them: InfoPanel.tsx).
-    peek: isOpen && board.open?.mode === "peek" ? /* @__PURE__ */ jsx38(InfoPeek, { title, meta, info, onClose: close }) : null,
+    peek: isOpen && board.open?.mode === "peek" ? /* @__PURE__ */ jsx38(InfoPeek, { title, meta: meta2, info, onClose: close }) : null,
     open
   };
 }
@@ -6665,9 +6666,9 @@ function KpiCard({ item, trendColour, mark, onTap }) {
   const shown = kpiValue(item);
   const full = kpiValue(item, { full: true });
   const change = formatChange(item.change, item.change_unit);
-  const isText = typeof item.value === "string";
+  const isText2 = typeof item.value === "string";
   const empty = item.value === null;
-  const valueClass = ["hb-kpi-value", isText ? "hb-kpi-value-text" : "", empty ? "hb-kpi-value-empty" : ""].filter(Boolean).join(" ");
+  const valueClass = ["hb-kpi-value", isText2 ? "hb-kpi-value-text" : "", empty ? "hb-kpi-value-empty" : ""].filter(Boolean).join(" ");
   return /* @__PURE__ */ jsxs40("div", { className: mark ? "hb-card hb-kpi hb-kpi-info" : "hb-card hb-kpi", onClick: onTap, children: [
     /* @__PURE__ */ jsx47("div", { className: "hb-kpi-label", children: item.label }),
     /* @__PURE__ */ jsx47("div", { className: valueClass, title: full !== shown ? full : void 0, children: shown }),
@@ -7184,8 +7185,8 @@ function checkExpr(expr, depth = 0) {
   const args = expr.args;
   if (!Array.isArray(args) || args.length !== ARITY[op]) return "wrong arity";
   for (const arg of args) {
-    const why = checkExpr(arg, depth + 1);
-    if (why) return why;
+    const why2 = checkExpr(arg, depth + 1);
+    if (why2) return why2;
   }
   return null;
 }
@@ -7966,16 +7967,16 @@ function readWidget(raw, here) {
 function readData(raw, here) {
   if (raw === void 0 || raw === null) return {};
   if (!isObject3(raw)) return here.drop("widget data must be an object");
-  const why = forbidden(raw, 0);
-  if (why) return here.drop(why);
+  const why2 = forbidden(raw, 0);
+  if (why2) return here.drop(why2);
   return raw;
 }
 function forbidden(value, depth) {
   if (depth > 12) return "widget data is nested too deep";
   if (Array.isArray(value)) {
     for (const item of value) {
-      const why = forbidden(item, depth + 1);
-      if (why) return why;
+      const why2 = forbidden(item, depth + 1);
+      if (why2) return why2;
     }
     return null;
   }
@@ -7983,8 +7984,8 @@ function forbidden(value, depth) {
   if (value.type === "include") return "widget data can't carry an include block";
   for (const [key, inner] of Object.entries(value)) {
     if (FORBIDDEN_KEYS.has(key)) return `widget data can't carry "${key}"`;
-    const why = forbidden(inner, depth + 1);
-    if (why) return why;
+    const why2 = forbidden(inner, depth + 1);
+    if (why2) return why2;
   }
   return null;
 }
@@ -8062,8 +8063,8 @@ function readComputed(raw, here) {
   const computed = {};
   for (const name of names) {
     if (!NAME2.test(name) || PROTO2.has(name)) return here.at(name).drop("computed name must be a letter, then letters, digits, _ or -");
-    const why = checkExpr(raw[name]);
-    if (why) return here.at(name).drop(`computed "${name}": ${why}`);
+    const why2 = checkExpr(raw[name]);
+    if (why2) return here.at(name).drop(`computed "${name}": ${why2}`);
     computed[name] = raw[name];
   }
   const cycle = findCycle(computed);
@@ -8390,8 +8391,8 @@ function applyBindings(spec, bindings, scope, resolve) {
       if (segments[0] !== "max") writeBinding(out, segments, null);
       continue;
     }
-    const why = writeBinding(out, segments, result.value);
-    if (why) errors.push(`${pointer}: ${why}`);
+    const why2 = writeBinding(out, segments, result.value);
+    if (why2) errors.push(`${pointer}: ${why2}`);
   }
   return { spec: out, errors };
 }
@@ -8685,7 +8686,7 @@ function Embedded({ spec, bindings, scope, resolve }) {
   const block = readEmbed(spec.type, bound2);
   return /* @__PURE__ */ jsxs44(Fragment18, { children: [
     block && drawn(block),
-    errors.map((why) => /* @__PURE__ */ jsx51("div", { className: "hb-widget-note", role: "note", children: why }, why))
+    errors.map((why2) => /* @__PURE__ */ jsx51("div", { className: "hb-widget-note", role: "note", children: why2 }, why2))
   ] });
 }
 function drawn(block) {
@@ -12935,10 +12936,10 @@ function listed(id, token) {
   const e = entries.get(id);
   return !!e && (e.owner === token || e.pointers.includes(token));
 }
-function setMeta(id, meta) {
+function setMeta(id, meta2) {
   const e = entry(id);
-  const same = e.meta.version === meta.version && e.meta.updatedAt === meta.updatedAt;
-  e.meta = meta;
+  const same = e.meta.version === meta2.version && e.meta.updatedAt === meta2.updatedAt;
+  e.meta = meta2;
   if (!same) shout(e);
 }
 function getMeta(id) {
@@ -13072,12 +13073,12 @@ function LinkedBoard({ link }) {
   ] });
 }
 function LivePointer({ id, address }) {
-  const meta = getMeta(address);
+  const meta2 = getMeta(address);
   return /* @__PURE__ */ jsxs72("div", { className: "hb-tag hb-live-pointer", "data-pointer": id, children: [
     /* @__PURE__ */ jsx81("span", { className: "hb-live-mark", "aria-hidden": "true", children: "\u21BB" }),
     /* @__PURE__ */ jsxs72("span", { children: [
       "The same live board",
-      meta.version ? ` \xB7 v${meta.version}` : "",
+      meta2.version ? ` \xB7 v${meta2.version}` : "",
       " \u2014 its live view is where its first tag stands above."
     ] }),
     /* @__PURE__ */ jsxs72("code", { className: "hb-live-addr", children: [
@@ -14059,6 +14060,956 @@ async function openAndFill(text, host2, { waitMs = 2e3, stepMs = 100 } = {}) {
   }
   if (landed) host2.composer?.focus(null);
   return landed;
+}
+
+// src/host/pageLayer.tsx
+import { jsx as jsx88, jsxs as jsxs78 } from "react/jsx-runtime";
+var LAYER_CLASS = "hb-pr-layer";
+function pageLayer(sdk2) {
+  const { Dialog, DialogContent, DialogTitle } = sdk2;
+  if (!Dialog || !DialogContent || !DialogTitle) return void 0;
+  return function Layer({ label: label2, onClose, children }) {
+    return /* @__PURE__ */ jsx88(Dialog, { open: true, onOpenChange: (open) => {
+      if (!open) onClose();
+    }, children: /* @__PURE__ */ jsxs78(
+      DialogContent,
+      {
+        className: LAYER_CLASS,
+        showCloseButton: false,
+        "aria-describedby": void 0,
+        onOpenAutoFocus: (e) => {
+          e.preventDefault();
+          document.querySelector(".hb-pr-paged")?.focus({ preventScroll: true });
+        },
+        onCloseAutoFocus: (e) => e.preventDefault(),
+        children: [
+          /* @__PURE__ */ jsx88(DialogTitle, { className: "hb-sr", children: label2 }),
+          children
+        ]
+      }
+    ) });
+  };
+}
+
+// src/prompts/register.tsx
+import { useEffect as useEffect20, useState as useState42 } from "react";
+
+// src/prompts/PromptButton.tsx
+import { useCallback as useCallback7, useEffect as useEffect19, useLayoutEffect as useLayoutEffect13, useRef as useRef31, useState as useState41, useSyncExternalStore } from "react";
+
+// src/prompts/PromptList.tsx
+import { useContext as useContext40, useEffect as useEffect18, useId as useId9, useRef as useRef30, useState as useState40 } from "react";
+
+// src/prompts/recipes.ts
+var BLOCK_NAMES = {
+  upnext: "Up next",
+  calendar: "Calendar",
+  tabs: "Day tabs + timeline",
+  table: "Table",
+  line: "Line chart",
+  bar: "Bar chart",
+  buttons: "Suggestions",
+  kpis: "KPI tiles",
+  callout: "Verdict",
+  tiles: "Photo tiles",
+  weather: "Weather",
+  tasks: "Tasks",
+  checklist: "Checklist",
+  flow: "Flow + steps",
+  flip: "Flash cards",
+  progress: "Progress",
+  calculator: "Calculator",
+  streak: "Streak",
+  heatmap: "Heatmap",
+  sections: "Sections + charts"
+};
+var DETECT = [
+  ["up next", "upnext"],
+  ["calendar", "calendar"],
+  ["tabs", "tabs"],
+  ["timeline", "tabs"],
+  ["table", "table"],
+  ["line chart", "line"],
+  ["bar chart", "bar"],
+  ["kpi", "kpis"],
+  ["callout", "callout"],
+  ["verdict", "callout"],
+  ["tiles", "tiles"],
+  ["photo", "tiles"],
+  ["weather", "weather"],
+  ["tasks", "tasks"],
+  ["checklist", "checklist"],
+  ["flow", "flow"],
+  ["flash card", "flip"],
+  ["progress", "progress"],
+  ["slider", "calculator"],
+  ["calculator", "calculator"],
+  ["streak", "streak"],
+  ["heatmap", "heatmap"],
+  ["section", "sections"],
+  ["button", "buttons"]
+];
+var BLANK2 = /\[([^\]\n]+)\]/g;
+var blockName = (kind) => BLOCK_NAMES[kind] ?? kind;
+function blanks(text) {
+  return [...new Set(Array.from(text.matchAll(BLANK2), (m) => m[1]))];
+}
+var splitBlanks = (text) => text.split(/\[([^\]\n]+)\]/);
+function own(map, word) {
+  return Object.prototype.hasOwnProperty.call(map, word) ? map[word] : void 0;
+}
+function fillIn(text, values) {
+  return text.replace(BLANK2, (_, word) => own(values, word)?.trim() || word);
+}
+function fillKeepingBlanks(text, values) {
+  return text.replace(BLANK2, (_, word) => `[${own(values, word)?.replace(/[[\]\n]/g, "").trim() || word}]`);
+}
+function detectBlocks(text) {
+  const low = text.toLowerCase();
+  const first = /* @__PURE__ */ new Map();
+  for (const [word, kind] of DETECT) {
+    const at2 = low.search(new RegExp(`\\b${word}`));
+    if (at2 >= 0 && at2 < (first.get(kind) ?? Infinity)) first.set(kind, at2);
+  }
+  return [...first].sort((a, b) => a[1] - b[1]).map(([kind]) => kind);
+}
+function titleOf(text) {
+  const first = text.trim().split("\n")[0];
+  const plain2 = first.replace(/\[|\]/g, "").trim();
+  const clean2 = first.replace(/^(draw|make|write)\s+(a\s+)?(genui\s+)?(board|report)\s+(for|of|on|comparing)?\s*/i, "").replace(/\[|\]/g, "").replace(/ as a genui board\.?$/i, "").replace(/\.$/, "").trim() || plain2;
+  const chars = Array.from(clean2);
+  if (!chars.length) return "";
+  return chars[0].toUpperCase() + chars.slice(1, 48).join("") + (chars.length > 48 ? "\u2026" : "");
+}
+function savedRecipe(text, index) {
+  return {
+    id: `mine-${index}`,
+    title: titleOf(text) || "Prompt",
+    glyph: "\u2726",
+    blocks: detectBlocks(text),
+    fields: {},
+    text
+  };
+}
+var isText = (v) => typeof v === "string" && v.trim() !== "";
+function toRecipe(raw, index) {
+  const r = raw ?? {};
+  if (!isText(r.text)) return null;
+  const fields = r.fields && typeof r.fields === "object" && !Array.isArray(r.fields) ? Object.fromEntries(Object.entries(r.fields).filter(([, v]) => isText(v))) : {};
+  return {
+    id: isText(r.id) ? r.id : `recipe-${index}`,
+    title: isText(r.title) ? r.title : titleOf(r.text),
+    glyph: isText(r.glyph) ? r.glyph : "\u2726",
+    blocks: Array.isArray(r.blocks) ? r.blocks.filter(isText) : detectBlocks(r.text),
+    fields,
+    text: r.text
+  };
+}
+
+// src/prompts/Sketch.tsx
+import { Fragment as Fragment34, jsx as jsx89, jsxs as jsxs79 } from "react/jsx-runtime";
+var bars = (n, cls) => Array.from({ length: n }, (_, i) => /* @__PURE__ */ jsx89("i", { className: cls?.(i) }, i));
+var widths = (...w) => w.map((x, i) => /* @__PURE__ */ jsx89("i", { style: { width: `${x}%` } }, i));
+var LINE2 = /* @__PURE__ */ jsxs79("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [
+  /* @__PURE__ */ jsx89("polyline", { className: "hb-pr-sk-stroke", points: "4,36 50,26 100,30 150,12 196,18" }),
+  /* @__PURE__ */ jsx89("line", { className: "hb-pr-sk-axis", x1: "0", y1: "44", x2: "200", y2: "44" })
+] });
+var BAR = /* @__PURE__ */ jsx89("svg", { className: "hb-pr-sk-svg", viewBox: "0 0 200 46", preserveAspectRatio: "none", "aria-hidden": "true", children: [30, 18, 24, 10].map((y, i) => /* @__PURE__ */ jsx89(
+  "rect",
+  {
+    className: i === 1 ? "hb-pr-sk-hot" : "hb-pr-sk-fill",
+    x: 12 + i * 48,
+    y,
+    width: "30",
+    height: 44 - y,
+    rx: "3"
+  },
+  i
+)) });
+var SHAPES2 = {
+  upnext: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-strip", children: bars(7) }),
+  calendar: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-cal", children: bars(16, (i) => [2, 5, 9, 12, 14].includes(i) ? "on" : void 0) }),
+  tabs: () => /* @__PURE__ */ jsxs79(Fragment34, { children: [
+    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tabs", children: bars(3) }),
+    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tl", children: widths(80, 65, 72) })
+  ] }),
+  table: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
+  tasks: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(5) }),
+  line: () => LINE2,
+  bar: () => BAR,
+  buttons: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-btns", children: bars(3) }),
+  kpis: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-kp", children: bars(4) }),
+  callout: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-call" }),
+  tiles: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tiles", children: bars(3) }),
+  weather: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-wx" }),
+  checklist: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-chk", children: widths(70, 55, 62) }),
+  flow: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-flow", children: [0, 1, 2, 3].flatMap((i) => i ? [/* @__PURE__ */ jsx89("b", { children: "\u203A" }, `b${i}`), /* @__PURE__ */ jsx89("i", {}, i)] : [/* @__PURE__ */ jsx89("i", {}, i)]) }),
+  flip: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-flip", children: bars(3) }),
+  progress: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-prog", children: /* @__PURE__ */ jsx89("i", {}) }),
+  calculator: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-calc", children: [30, 55, 70].map((p) => /* @__PURE__ */ jsx89("i", { style: { "--p": `${p}%` } }, p)) }),
+  streak: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-streak", children: bars(7, (i) => i < 4 ? "on" : void 0) }),
+  heatmap: () => /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-heat", children: bars(36, (i) => i % 5 === 0 ? "hot" : i % 3 === 0 ? "on" : void 0) }),
+  sections: () => /* @__PURE__ */ jsxs79(Fragment34, { children: [
+    /* @__PURE__ */ jsxs79("div", { className: "hb-pr-sk-sec", children: [
+      /* @__PURE__ */ jsx89("u", {}),
+      /* @__PURE__ */ jsx89("svg", { className: "hb-pr-sk-svg hb-pr-sk-short", viewBox: "0 0 200 24", preserveAspectRatio: "none", "aria-hidden": "true", children: /* @__PURE__ */ jsx89("polyline", { className: "hb-pr-sk-stroke", points: "4,20 60,12 120,15 196,4" }) })
+    ] }),
+    /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-sec", children: /* @__PURE__ */ jsx89("u", {}) })
+  ] })
+};
+function Sketch({ blocks }) {
+  if (!blocks.length) return null;
+  return /* @__PURE__ */ jsx89("div", { className: "hb-pr-sketch", role: "group", "aria-label": "What the board looks like", children: blocks.map((kind, i) => /* @__PURE__ */ jsx89(
+    "div",
+    {
+      className: "hb-pr-sb",
+      "data-kind": kind,
+      "data-name": blockName(kind),
+      role: "img",
+      "aria-label": blockName(kind),
+      children: SHAPES2[kind]?.() ?? /* @__PURE__ */ jsx89("div", { className: "hb-pr-sk-tbl", children: bars(2) })
+    },
+    `${i}:${kind}`
+  )) });
+}
+
+// src/prompts/PromptList.tsx
+import { Fragment as Fragment35, jsx as jsx90, jsxs as jsxs80 } from "react/jsx-runtime";
+var HOVER_MS = 120;
+var MAX_PROMPTS = 50;
+var MAX_CHARS = 2e3;
+var NOT_YET = "Prompts aren't available yet. Restart Hermes after updating the plugin.";
+var LOAD_FAILED = "Couldn't load prompts. Close the list and try again.";
+var isMissing = (e) => e?.status === 404 || e instanceof Error && /(^|\D)404(\D|$)/.test(e.message);
+var why = (e) => e instanceof Error && e.message ? `: ${e.message}` : ".";
+var blocksLine = (r) => r.blocks.map(blockName).join(" \xB7 ") || "Your prompt";
+var meta = (item) => [
+  item.blocks.length ? `${item.blocks.length} block${item.blocks.length === 1 ? "" : "s"}` : "",
+  item.index !== void 0 ? "saved by you" : ""
+].filter(Boolean).join(" \xB7 ");
+function filledText(text, values) {
+  return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-blank", children: own(values, part)?.trim() || part }, i) : part);
+}
+function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }) {
+  const { fill } = useContext40(BlockActions);
+  const [lists, setLists] = useState40(null);
+  const [loadError, setLoadError] = useState40(null);
+  const [tab, setTab] = useState40("recipes");
+  const [sel, setSel] = useState40(0);
+  const [detail, setDetail] = useState40(false);
+  const [editing, setEditing] = useState40(null);
+  const [confirming, setConfirming] = useState40(false);
+  const [saving, setSaving] = useState40(false);
+  const [error, setError] = useState40(null);
+  const [values, setValues] = useState40({});
+  const root = useRef30(null);
+  const listBox = useRef30(null);
+  const box = useRef30(null);
+  const screenRef = useRef30(null);
+  const keyed = useRef30(false);
+  const hoverTimer = useRef30(void 0);
+  useEffect18(() => () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+  }, []);
+  const uid = useId9();
+  useEffect18(() => {
+    let live = true;
+    store2.load().then((got) => {
+      if (!live) return;
+      const recipes = (Array.isArray(got?.templates) ? got.templates : []).map(toRecipe).filter((r) => r !== null);
+      setLists({ recipes, mine: Array.isArray(got?.mine) ? got.mine : [] });
+    }).catch((e) => live && setLoadError(isMissing(e) ? NOT_YET : LOAD_FAILED));
+    return () => {
+      live = false;
+    };
+  }, [store2]);
+  const loaded = lists !== null;
+  useEffect18(() => {
+    if (!loaded || narrow) return;
+    const at3 = document.activeElement;
+    if (!at3 || at3 === document.body || at3 === root.current?.parentElement) listBox.current?.focus({ preventScroll: true });
+  }, [loaded, narrow]);
+  const isEditing = editing !== null;
+  useEffect18(() => {
+    if (isEditing) box.current?.focus();
+  }, [isEditing]);
+  const mine = lists?.mine ?? [];
+  const items = tab === "recipes" ? (lists?.recipes ?? []).map((r) => ({ ...r, key: `r:${r.id}` })) : mine.map((text, i) => ({ ...savedRecipe(text, i), key: `m:${text}`, index: i }));
+  const at2 = Math.min(sel, items.length - 1);
+  const current = at2 >= 0 ? items[at2] : void 0;
+  const showDetail = onePane && detail && current !== void 0 && !editing;
+  const wasDetail = useRef30(false);
+  useEffect18(() => {
+    if (showDetail) screenRef.current?.focus({ preventScroll: true });
+    else if (wasDetail.current && !editing) listBox.current?.focus({ preventScroll: true });
+    wasDetail.current = showDetail;
+  }, [showDetail, editing]);
+  useEffect18(() => {
+    if (!keyed.current) return;
+    keyed.current = false;
+    listBox.current?.querySelector("[aria-selected='true']")?.scrollIntoView?.({ block: "nearest" });
+  }, [at2]);
+  const choose = (i) => {
+    if (i === at2) return;
+    setSel(i);
+    setConfirming(false);
+    setError(null);
+  };
+  const valuesOf = (item) => values[item.key] ?? {};
+  const setValue = (item, word, value) => setValues((was) => ({ ...was, [item.key]: { ...was[item.key], [word]: value } }));
+  const use = (item) => {
+    fill(fillIn(item.text, valuesOf(item)));
+    onClose();
+  };
+  const commit = async (next) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = await store2.save(next);
+      setLists((was) => ({ recipes: was?.recipes ?? [], mine: Array.isArray(saved) ? saved : next }));
+      return true;
+    } catch (e) {
+      setError(`Couldn't save${why(e)}`);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+  const draft = useRef30(editing);
+  draft.current = editing;
+  const save = async () => {
+    if (!editing || !editing.text.trim()) return;
+    const submitted = editing;
+    const text = editing.text.trim();
+    const next = editing.index === null ? [text, ...mine] : mine.map((p, i) => i === editing.index ? text : p);
+    if (await commit(next) && draft.current === submitted) {
+      setTab("mine");
+      setSel(submitted.index ?? 0);
+      if (submitted.index === null) setDetail(false);
+      setEditing(null);
+    }
+  };
+  const saveCopy = async (item) => {
+    if (await commit([fillKeepingBlanks(item.text, valuesOf(item)), ...mine])) {
+      setTab("mine");
+      setSel(0);
+      setDetail(false);
+    }
+  };
+  const remove = async (item) => {
+    if (item.index === void 0) return;
+    if (await commit(mine.filter((_, i) => i !== item.index))) {
+      setConfirming(false);
+      setDetail(false);
+    }
+  };
+  const cancel = () => {
+    setEditing(null);
+    setError(null);
+  };
+  const startNew = () => {
+    setConfirming(false);
+    setError(null);
+    setTab("mine");
+    setEditing({ index: null, text: "" });
+  };
+  const startEdit = (item) => {
+    setConfirming(false);
+    setError(null);
+    setEditing({ index: item.index ?? null, text: item.text });
+  };
+  const switchTab = (to) => {
+    setTab(to);
+    setSel(0);
+    setDetail(false);
+    setEditing(null);
+    setConfirming(false);
+    setError(null);
+  };
+  const open = (i) => {
+    choose(i);
+    setEditing(null);
+    if (onePane) setDetail(true);
+  };
+  const onBoxKey = (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      cancel();
+    }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      void save();
+    }
+  };
+  const onListKey = (e) => {
+    if (!items.length || editing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      keyed.current = true;
+      choose((at2 + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
+    } else if (e.key === "Enter" && current) {
+      e.preventDefault();
+      if (onePane) setDetail(true);
+      else use(current);
+    }
+  };
+  const full = mine.length >= MAX_PROMPTS;
+  const errorLine = error && /* @__PURE__ */ jsx90("div", { className: "hb-pr-error", role: "alert", children: error });
+  const head = /* @__PURE__ */ jsxs80("div", { className: "hb-pr-tabs", children: [
+    /* @__PURE__ */ jsxs80("span", { className: "hb-pr-tablist", role: "tablist", children: [
+      /* @__PURE__ */ jsx90(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": tab === "recipes",
+          className: "hb-pr-tab",
+          onClick: () => switchTab("recipes"),
+          children: "Recipes"
+        }
+      ),
+      /* @__PURE__ */ jsxs80(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          "aria-selected": tab === "mine",
+          className: "hb-pr-tab",
+          onClick: () => switchTab("mine"),
+          children: [
+            "My prompts",
+            mine.length > 0 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-count", children: mine.length }) : null
+          ]
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsx90(
+      "button",
+      {
+        type: "button",
+        className: "hb-pr-icon",
+        "aria-label": "New prompt",
+        disabled: !lists || full,
+        title: full ? `${MAX_PROMPTS} saved prompts is the most` : "New prompt",
+        onClick: startNew,
+        children: "+"
+      }
+    ),
+    narrow && /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: () => onClose(true), children: "\u2715" })
+  ] });
+  const pointAt = (i) => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = i === null || i === at2 ? void 0 : setTimeout(() => choose(i), HOVER_MS);
+  };
+  const lit = editing?.index === null ? -1 : at2;
+  const rows = loadError ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: loadError }) : !lists ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: "Loading\u2026" }) : items.length === 0 ? /* @__PURE__ */ jsxs80("div", { className: "hb-pr-empty", children: [
+    "Nothing saved yet. Paste a prompt you like and it stays here.",
+    /* @__PURE__ */ jsx90("div", { children: /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: startNew, children: "+ New prompt" }) })
+  ] }) : /* @__PURE__ */ jsx90(
+    "div",
+    {
+      ref: listBox,
+      className: "hb-pr-list",
+      role: "listbox",
+      tabIndex: 0,
+      "aria-label": tab === "recipes" ? "Recipes" : "My prompts",
+      "aria-activedescendant": lit >= 0 ? `${uid}-${lit}` : void 0,
+      onKeyDown: onListKey,
+      onMouseLeave: () => pointAt(null),
+      children: items.map((item, i) => /* @__PURE__ */ jsxs80(
+        "div",
+        {
+          id: `${uid}-${i}`,
+          role: "option",
+          "aria-selected": i === lit,
+          className: "hb-pr-row",
+          onMouseMove: () => {
+            if (!editing) pointAt(i);
+          },
+          onClick: () => {
+            pointAt(null);
+            open(i);
+          },
+          onDoubleClick: () => {
+            if (!onePane) use(item);
+          },
+          children: [
+            /* @__PURE__ */ jsx90("span", { className: "hb-pr-glyph-box", "aria-hidden": "true", children: item.glyph }),
+            /* @__PURE__ */ jsxs80("span", { className: "hb-pr-rowtext", children: [
+              /* @__PURE__ */ jsx90("span", { className: "hb-pr-title", children: item.title }),
+              /* @__PURE__ */ jsx90("span", { className: "hb-pr-sub", children: blocksLine(item) })
+            ] })
+          ]
+        },
+        item.key + i
+      ))
+    }
+  );
+  const preview = (item) => {
+    const vals = valuesOf(item);
+    const words = blanks(item.text);
+    return /* @__PURE__ */ jsxs80(Fragment35, { children: [
+      words.length > 0 && /* @__PURE__ */ jsx90("div", { className: "hb-pr-fields", children: words.map((word) => {
+        const label2 = own(item.fields, word);
+        const value = own(vals, word) ?? word;
+        return /* @__PURE__ */ jsxs80("label", { className: "hb-pr-field", children: [
+          label2 && /* @__PURE__ */ jsx90("span", { className: "hb-pr-flabel", children: label2 }),
+          /* @__PURE__ */ jsx90(
+            "input",
+            {
+              "aria-label": label2 || word,
+              value,
+              spellCheck: false,
+              style: { width: `${Math.max(3, Array.from(value).length) + 2}ch` },
+              onChange: (e) => setValue(item, word, e.target.value),
+              onKeyDown: (e) => {
+                if (e.key === "Enter" && !onePane && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  use(item);
+                }
+              }
+            }
+          )
+        ] }, word);
+      }) }),
+      /* @__PURE__ */ jsx90(Sketch, { blocks: item.blocks }),
+      /* @__PURE__ */ jsxs80("details", { className: "hb-pr-fold", children: [
+        /* @__PURE__ */ jsx90("summary", { children: "Full prompt" }),
+        /* @__PURE__ */ jsx90("div", { className: "hb-pr-full", children: filledText(item.text, vals) })
+      ] })
+    ] });
+  };
+  const bar = (item) => /* @__PURE__ */ jsx90("div", { className: "hb-pr-bar", children: confirming && item.index !== void 0 ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-ask", children: "Delete this prompt?" }),
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(false), children: "Keep" }),
+    /* @__PURE__ */ jsx90(
+      "button",
+      {
+        type: "button",
+        className: "hb-pr-btn hb-pr-danger",
+        disabled: saving,
+        onClick: () => void remove(item),
+        children: "Delete"
+      }
+    )
+  ] }) : /* @__PURE__ */ jsxs80(Fragment35, { children: [
+    item.index === void 0 ? /* @__PURE__ */ jsx90(
+      "button",
+      {
+        type: "button",
+        className: "hb-pr-btn",
+        title: "Copy into My prompts to change it",
+        disabled: saving || full,
+        onClick: () => void saveCopy(item),
+        children: "Save a copy"
+      }
+    ) : /* @__PURE__ */ jsxs80(Fragment35, { children: [
+      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => startEdit(item), children: "Edit" }),
+      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(true), children: "Delete" })
+    ] }),
+    /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
+    /* @__PURE__ */ jsxs80("button", { type: "button", className: "hb-pr-btn hb-pr-primary hb-pr-use", onClick: () => use(item), children: [
+      "Use prompt",
+      !onePane && /* @__PURE__ */ jsx90("kbd", { "aria-hidden": "true", children: "\u21B5" })
+    ] })
+  ] }) });
+  const paste = (() => {
+    if (!editing) return null;
+    const canSave = Boolean(editing.text.trim()) && !saving;
+    const title = editing.index === null ? "New prompt" : "Edit prompt";
+    const cancelBtn = /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: cancel, children: "Cancel" });
+    const saveBtn = /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn hb-pr-primary", disabled: !canSave, onClick: () => void save(), children: "Save" });
+    return /* @__PURE__ */ jsxs80("div", { className: "hb-pr-paste", children: [
+      /* @__PURE__ */ jsxs80("div", { className: "hb-pr-addhead", children: [
+        narrow && cancelBtn,
+        /* @__PURE__ */ jsxs80("span", { className: "hb-pr-phead", children: [
+          /* @__PURE__ */ jsx90("b", { children: title }),
+          !narrow && /* @__PURE__ */ jsx90("span", { children: "Put the parts you change in [brackets]" })
+        ] }),
+        narrow && saveBtn
+      ] }),
+      /* @__PURE__ */ jsx90(
+        "textarea",
+        {
+          ref: box,
+          className: "hb-pr-box",
+          "aria-label": title,
+          maxLength: MAX_CHARS,
+          value: editing.text,
+          placeholder: "Paste or type a prompt. Put the parts you change in [brackets].",
+          onChange: (e) => setEditing({ ...editing, text: e.target.value }),
+          onKeyDown: onBoxKey
+        }
+      ),
+      errorLine,
+      !narrow && /* @__PURE__ */ jsxs80("div", { className: "hb-pr-bar", children: [
+        /* @__PURE__ */ jsxs80("span", { className: "hb-pr-hint", children: [
+          /* @__PURE__ */ jsx90("kbd", { children: "\u2318\u21B5" }),
+          " saves \xB7 ",
+          /* @__PURE__ */ jsx90("kbd", { children: "Esc" }),
+          " goes back"
+        ] }),
+        cancelBtn,
+        saveBtn
+      ] })
+    ] });
+  })();
+  const cls = `hb-prompts${narrow ? " hb-pr-narrow" : ""}${onePane ? " hb-pr-onepane" : " hb-pr-split"}`;
+  if (onePane) {
+    const covered = Boolean(editing) || showDetail;
+    return /* @__PURE__ */ jsxs80("div", { ref: root, className: cls, children: [
+      /* @__PURE__ */ jsxs80("div", { className: "hb-pr-under", inert: covered, "aria-hidden": covered || void 0, children: [
+        head,
+        rows,
+        !covered && errorLine
+      ] }),
+      editing ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-screen", children: paste }) : showDetail && current ? /* @__PURE__ */ jsxs80("div", { ref: screenRef, className: "hb-pr-screen", role: "group", "aria-label": current.title, tabIndex: -1, children: [
+        /* @__PURE__ */ jsxs80("div", { className: "hb-pr-dhead", children: [
+          /* @__PURE__ */ jsx90(
+            "button",
+            {
+              type: "button",
+              className: "hb-pr-icon hb-pr-back",
+              "aria-label": "Back",
+              onClick: () => {
+                setDetail(false);
+                setConfirming(false);
+                setError(null);
+              },
+              children: "\u2039"
+            }
+          ),
+          /* @__PURE__ */ jsxs80("span", { className: "hb-pr-phead", children: [
+            /* @__PURE__ */ jsx90("b", { children: current.title }),
+            /* @__PURE__ */ jsx90("span", { children: meta(current) })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxs80("div", { className: "hb-pr-scroll", children: [
+          preview(current),
+          errorLine
+        ] }),
+        bar(current)
+      ] }) : null
+    ] });
+  }
+  return /* @__PURE__ */ jsxs80("div", { ref: root, className: cls, children: [
+    head,
+    /* @__PURE__ */ jsxs80("div", { className: "hb-pr-body", children: [
+      /* @__PURE__ */ jsx90("div", { className: "hb-pr-left", children: rows }),
+      /* @__PURE__ */ jsx90("div", { className: "hb-pr-pane", children: paste ?? (current ? /* @__PURE__ */ jsxs80(Fragment35, { children: [
+        /* @__PURE__ */ jsxs80("div", { className: "hb-pr-scroll", children: [
+          /* @__PURE__ */ jsxs80("div", { className: "hb-pr-phead", children: [
+            /* @__PURE__ */ jsx90("b", { children: current.title }),
+            /* @__PURE__ */ jsx90("span", { children: meta(current) })
+          ] }),
+          preview(current),
+          errorLine
+        ] }),
+        bar(current)
+      ] }) : lists && !loadError ? /* @__PURE__ */ jsx90("div", { className: "hb-pr-empty", children: "Your saved prompts show here, with their blanks as fields." }) : null) })
+    ] })
+  ] });
+}
+
+// src/prompts/touchTaps.ts
+var TAPPABLE = "button, [role='option'], [role='tab'], summary, a[href], label, input, textarea, select";
+var FIELD = "input, textarea, select";
+var STILL_PX = 10;
+var TAP_MS = 500;
+var CLICK_AFTER_MS = 700;
+function installTouchTaps(root) {
+  let down = null;
+  let tapped = null;
+  let clicking = false;
+  const isFinger = (e) => {
+    const type = e.pointerType;
+    return type === "touch" || type === "pen";
+  };
+  const onDown = (e) => {
+    const p = e;
+    down = isFinger(e) && p.button === 0 && e.target instanceof Element ? { id: p.pointerId, x: p.clientX, y: p.clientY, at: Date.now(), target: e.target } : null;
+  };
+  const onMove = (e) => {
+    const p = e;
+    if (down && p.pointerId === down.id && Math.hypot(p.clientX - down.x, p.clientY - down.y) > STILL_PX) down = null;
+  };
+  const onUp = (e) => {
+    const p = e;
+    const began = down;
+    down = null;
+    if (!began || p.pointerId !== began.id || !isFinger(e)) return;
+    if (Math.hypot(p.clientX - began.x, p.clientY - began.y) > STILL_PX || Date.now() - began.at > TAP_MS) return;
+    const el = began.target.closest(TAPPABLE);
+    if (!el || !root.contains(el)) return;
+    if (el.matches(FIELD) || el.matches("label")) {
+      const box = el.matches(FIELD) ? el : el.control ?? el.querySelector(FIELD);
+      if (box instanceof HTMLElement && document.activeElement !== box) box.focus();
+      return;
+    }
+    if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    tapped = { el, at: Date.now() };
+    clicking = true;
+    try {
+      el.click();
+    } finally {
+      clicking = false;
+    }
+  };
+  const onClick = (e) => {
+    if (clicking || !tapped) return;
+    const late = Date.now() - tapped.at <= CLICK_AFTER_MS;
+    const same = e.target instanceof Node && tapped.el.contains(e.target);
+    if (late && same) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+    tapped = null;
+  };
+  root.addEventListener("pointerdown", onDown, true);
+  root.addEventListener("pointermove", onMove, true);
+  root.addEventListener("pointerup", onUp, true);
+  const onCancel = () => {
+    down = null;
+  };
+  root.addEventListener("pointercancel", onCancel, true);
+  root.addEventListener("click", onClick, true);
+  const onKey = () => {
+    tapped = null;
+  };
+  root.addEventListener("keydown", onKey, true);
+  return () => {
+    root.removeEventListener("keydown", onKey, true);
+    root.removeEventListener("pointerdown", onDown, true);
+    root.removeEventListener("pointermove", onMove, true);
+    root.removeEventListener("pointerup", onUp, true);
+    root.removeEventListener("pointercancel", onCancel, true);
+    root.removeEventListener("click", onClick, true);
+  };
+}
+
+// src/prompts/PromptButton.tsx
+import { jsx as jsx91, jsxs as jsxs81 } from "react/jsx-runtime";
+var GAP3 = 8;
+var SPIN_MS = 1e3;
+var WIDTH = 640;
+var HEIGHT2 = 440;
+var TWO_PANES = 560;
+function useNarrow(viewport) {
+  const follow = useCallback7(
+    (fn) => (viewport?.listen ?? viewport?.subscribe)?.call(viewport, fn) ?? (() => {
+    }),
+    [viewport]
+  );
+  return useSyncExternalStore(follow, () => Boolean(viewport?.get()?.narrow));
+}
+function pin(el, x, y) {
+  el.style.left = `${x}px`;
+  el.style.bottom = `${window.innerHeight - y}px`;
+  const at2 = el.getBoundingClientRect();
+  if (!at2.width && !at2.height) return;
+  el.style.left = `${x + (x - at2.left)}px`;
+  el.style.bottom = `${window.innerHeight - y + (at2.bottom - y)}px`;
+}
+function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
+  const narrow = useNarrow(viewport);
+  const paged = narrow && Boolean(Layer);
+  const [open, setOpen] = useState41(false);
+  const [spinning, setSpinning] = useState41(() => spin?.() ?? false);
+  const [again, setAgain] = useState41(false);
+  const [onePane, setOnePane] = useState41(false);
+  const button = useRef31(null);
+  const panel = useRef31(null);
+  const scrim = useRef31(null);
+  const anchor = useRef31(null);
+  const actions = { send: async () => "nowhere", fill };
+  useEffect19(() => {
+    if (!spinning) return;
+    const done = setTimeout(() => setSpinning(false), SPIN_MS);
+    return () => clearTimeout(done);
+  }, [spinning, again]);
+  useEffect19(() => anchor.current ? installTouchTaps(anchor.current) : void 0, []);
+  const close = (refocus = false) => {
+    setOpen(false);
+    if (refocus) button.current?.focus();
+  };
+  const pagedRef = useCallback7((el) => {
+    panel.current = el;
+    return el ? installTouchTaps(el) : void 0;
+  }, []);
+  useLayoutEffect13(() => {
+    if (!open || paged || !panel.current) return;
+    const place2 = () => {
+      const el = panel.current;
+      if (!el) return;
+      if (narrow) {
+        el.style.width = el.style.height = "";
+        pin(el, 0, window.innerHeight);
+        if (scrim.current) pin(scrim.current, 0, window.innerHeight);
+        return;
+      }
+      const b = button.current.getBoundingClientRect();
+      const width = Math.min(WIDTH, window.innerWidth - 2 * GAP3);
+      el.style.width = `${width}px`;
+      el.style.height = `${Math.max(200, Math.min(HEIGHT2, b.top - 2 * GAP3))}px`;
+      setOnePane(width < TWO_PANES);
+      pin(el, Math.max(GAP3, Math.min(b.right - width, window.innerWidth - width - GAP3)), b.top - GAP3);
+    };
+    place2();
+    panel.current.focus({ preventScroll: true });
+    window.addEventListener("resize", place2);
+    return () => window.removeEventListener("resize", place2);
+  }, [open, narrow, paged]);
+  useEffect19(() => {
+    if (!open) return;
+    const outside = (e) => {
+      const t = e.target;
+      if (!panel.current?.contains(t) && !button.current?.contains(t)) close();
+    };
+    const esc2 = (e) => {
+      const at2 = document.activeElement;
+      if (e.key === "Escape" && (!at2 || at2 === document.body)) close(true);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", esc2);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", esc2);
+    };
+  }, [open]);
+  const list = /* @__PURE__ */ jsx91(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx91(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: (refocus) => close(refocus) }) });
+  return (
+    // Hermes wraps the chat in a menu that opens on a 0.7s touch hold or a right click. To React the sheet sits in
+    // the message box, wherever it is drawn, so a still finger on the ✦ or in the sheet opened that menu unseen, and
+    // it took the next tap, which closed the sheet. A finger's press and a right click stop here; a mouse press goes on.
+    /* @__PURE__ */ jsxs81(
+      "span",
+      {
+        ref: anchor,
+        className: "hb-prompts-anchor",
+        onPointerDown: (e) => {
+          if (e.pointerType !== "mouse") e.stopPropagation();
+        },
+        onContextMenu: (e) => e.stopPropagation(),
+        children: [
+          /* @__PURE__ */ jsx91(
+            "button",
+            {
+              ref: button,
+              type: "button",
+              className: `hb-pr-spark${open ? " hb-pr-on" : ""}${narrow ? " hb-pr-narrow" : ""}`,
+              "aria-label": "Prompt ideas",
+              title: "Prompt ideas",
+              "aria-haspopup": "dialog",
+              "aria-expanded": open,
+              onClick: () => {
+                setOpen((was) => !was);
+                if (spinning) setAgain((was) => !was);
+                setSpinning(true);
+              },
+              children: /* @__PURE__ */ jsxs81(
+                "svg",
+                {
+                  className: spinning ? `hb-pr-glyph hb-pr-spin${again ? " hb-pr-again" : ""}` : "hb-pr-glyph",
+                  viewBox: "0 0 16 16",
+                  "aria-hidden": "true",
+                  onAnimationEnd: () => setSpinning(false),
+                  children: [
+                    /* @__PURE__ */ jsx91("path", { d: "M8 1.2c.4 3.3 1.5 4.4 4.8 4.8-3.3.4-4.4 1.5-4.8 4.8-.4-3.3-1.5-4.4-4.8-4.8 3.3-.4 4.4-1.5 4.8-4.8z" }),
+                    /* @__PURE__ */ jsx91("path", { d: "M12.8 10.2c.2 1.4.7 1.9 2.1 2.1-1.4.2-1.9.7-2.1 2.1-.2-1.4-.7-1.9-2.1-2.1 1.4-.2 1.9-.7 2.1-2.1z" })
+                  ]
+                }
+              )
+            }
+          ),
+          open && paged && Layer && /* @__PURE__ */ jsx91(Layer, { label: "Prompt ideas", onClose: () => close(true), children: /* @__PURE__ */ jsx91(
+            "div",
+            {
+              ref: pagedRef,
+              className: "hb-prompts-anchor hb-pr-panel hb-pr-sheet hb-pr-paged",
+              "aria-label": "Prompt ideas",
+              tabIndex: -1,
+              children: list
+            }
+          ) }),
+          open && narrow && !paged && /* @__PURE__ */ jsx91("div", { ref: scrim, className: "hb-pr-scrim", onClick: () => close() }),
+          open && !paged && /* @__PURE__ */ jsx91(
+            "div",
+            {
+              ref: panel,
+              className: `hb-pr-panel${narrow ? " hb-pr-sheet" : ""}`,
+              role: "dialog",
+              "aria-label": "Prompt ideas",
+              tabIndex: -1,
+              onKeyDown: (e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  close(true);
+                }
+              },
+              children: list
+            }
+          )
+        ]
+      }
+    )
+  );
+}
+
+// src/prompts/register.tsx
+import { jsx as jsx92 } from "react/jsx-runtime";
+var PROMPTS_AREA = "composer.actions";
+var SPIN_SEEN_KEY = "promptButtonSpinSeen";
+function registerPrompts(ctx, { fill, viewport, layer }) {
+  const read = (key) => {
+    try {
+      return ctx.storage?.get(key, false) === true;
+    } catch {
+      return false;
+    }
+  };
+  const write = (key, value) => {
+    try {
+      ctx.storage?.set(key, value);
+    } catch {
+    }
+  };
+  const store2 = {
+    load: () => ctx.rest("/prompts"),
+    save: async (mine) => (await ctx.rest("/prompts/mine", { method: "PUT", body: { mine } })).mine
+  };
+  let spinNext = !read(SPIN_SEEN_KEY);
+  const takeSpin = () => {
+    if (!spinNext) return false;
+    spinNext = false;
+    write(SPIN_SEEN_KEY, true);
+    return true;
+  };
+  ctx.register({
+    id: "hermes-genui-prompts",
+    area: PROMPTS_AREA,
+    title: "Prompt ideas",
+    render: () => /* @__PURE__ */ jsx92(PromptSlot, { store: store2, fill, viewport, spin: takeSpin, layer })
+  });
+}
+function PromptSlot({ store: store2, ...rest }) {
+  const [shown, setShown] = useState42(null);
+  useEffect20(() => {
+    let live = true;
+    store2.load().then(
+      (lists) => {
+        if (live) setShown(lists?.shown !== false);
+      },
+      () => {
+        if (live) setShown(true);
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [store2]);
+  return shown ? /* @__PURE__ */ jsx92(PromptButton, { store: store2, ...rest }) : null;
 }
 
 // src/styles/tokens.css
@@ -15955,6 +16906,371 @@ var info_default = `/* Details (core/info): the \u24D8 mark an item or a block w
 // src/live/dashboard.css
 var dashboard_default = "/* The Today page: an assembled dashboard. Only its header is the page's own; everything under it is catalog blocks. */\n.hb-dash { box-sizing: border-box; height: 100%; overflow-y: auto; padding: 28px clamp(16px, 4vw, 40px) 48px;\n  background: var(--hb-surface); color: var(--hb-ink); }\n/* The page takes the whole window: no chat-column cap on it or the board inside it. */\n.hb-blocks.hb-dash, .hb-dash > .hb-blocks { max-width: none; }\n.hb-dash-head { margin-bottom: 18px; }\n.hb-dash-date { font-size: 13px; font-weight: 600; color: var(--hb-muted); }\n.hb-dash-head h1 { margin: 6px 0 0; font-size: clamp(28px, 4vw, 36px); line-height: 1.12; font-weight: 700;\n  letter-spacing: -0.025em; }\n.hb-dash-sub { color: var(--hb-muted); }\n/* On the Today page, a row of numbers spans the page's width; in chat it keeps its compact 200px cards. */\n.hb-dash .hb-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }\n/* A lone number (one stock's price) stays a card, not a banner. */\n.hb-dash .hb-kpis:has(> :only-child) { grid-template-columns: minmax(150px, 320px); }\n/* A designed page's snapshot line under the header: label \xB7 updated 09:12 \xB7 (why it failed) \xB7 \u21BB Refresh. */\n.hb-refresh { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: -6px 0 16px; font-size: 13px;\n  color: var(--hb-muted); }\n.hb-refresh-label { font-weight: 700; color: var(--hb-ink-2); }\n.hb-refresh-error { color: var(--hb-warn, #b7791f); }\n.hb-refresh-button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 28px;\n  padding: 0 12px; border-radius: 99px; border: 1px solid var(--hb-line); color: var(--hb-ink); font-weight: 600; }\n.hb-refresh-button:disabled { cursor: default; opacity: .6; }\n.hb-refresh-button:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 2px; }\n";
 
+// src/prompts/prompts.css
+var prompts_default = `/* The \u2726 button in the message box and its list (prompts/). It sits in Hermes's own composer, so it wears Hermes's own
+   look: the button copies the composer's ghost icon buttons (control-classes.ts: GHOST_ICON_BTN) and the panel copies
+   the app's floating menus (components/ui/menu.ts: menuSurfaceClass, menuItemClass), through the same CSS variables,
+   with fallbacks for older hosts and pages outside Hermes. */
+.hb-prompts-anchor {
+  --hb-pr-ink: var(--foreground, var(--color-foreground, #1f2328));
+  --hb-pr-muted: var(--ui-text-tertiary, color-mix(in srgb, var(--hb-pr-ink) 54%, transparent));
+  --hb-pr-line: var(--ui-stroke-secondary, color-mix(in srgb, var(--hb-pr-ink) 14%, transparent));
+  --hb-pr-row-hover: var(--ui-control-active-background, color-mix(in srgb, var(--hb-pr-ink) 7%, transparent));
+  --hb-pr-accent: var(--ui-accent, var(--theme-primary, #2f6fed));
+  --hb-pr-danger: var(--ui-danger, var(--dt-destructive, #b42318));
+  --hb-pr-surface: var(--ui-bg-elevated, var(--popover, var(--background, Canvas)));
+  --hb-pr-radius: var(--radius-md, 0.375rem);
+  /* The theme's field colour. Hermes's older --ui-bg-input is #fcfcfc in the dark theme too, which left the blanks
+     and the prompt box white, their light text hard to read. */
+  --hb-pr-field: var(--portal-surface-field, var(--ui-bg-input, var(--background, Canvas)));
+  display: inline-flex;
+  color: var(--hb-pr-ink);
+  font-family: var(--dt-font-sans, inherit);
+}
+.hb-prompts-anchor button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0;
+  padding: 0; }
+.hb-prompts-anchor button:disabled { opacity: 0.5; cursor: default; }
+.hb-prompts-anchor button:focus-visible { outline: 2px solid var(--hb-pr-accent); outline-offset: 1px; }
+
+/* The button: the same box, icon size, muted colour and hover as the mic beside it. The accent only while the list is
+   open, or for the one turn. */
+.hb-prompts-anchor .hb-pr-spark {
+  width: var(--composer-control-size, 1.5rem); height: var(--composer-control-size, 1.5rem); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--hb-pr-radius);
+  color: var(--hb-pr-muted);
+}
+.hb-prompts-anchor .hb-pr-spark:hover {
+  background: var(--chrome-action-hover, var(--ui-control-hover-background, var(--hb-pr-row-hover)));
+  color: var(--hb-pr-ink);
+}
+.hb-prompts-anchor .hb-pr-spark.hb-pr-on,
+.hb-prompts-anchor .hb-pr-spark.hb-pr-on:hover {
+  background: color-mix(in srgb, var(--hb-pr-accent) 10%, transparent); color: var(--hb-pr-accent);
+}
+/* A phone: Hermes widens --composer-control-size to 2.75rem itself; this is only for hosts that don't. */
+.hb-prompts-anchor .hb-pr-spark.hb-pr-narrow { min-width: 2.5rem; min-height: 2.5rem; }
+.hb-pr-glyph { width: 0.875rem; height: 0.875rem; fill: currentColor; display: block; }
+/* The turn: only the middle and end frames are given, so the start is the button's own look, and with no fill mode
+   nothing of it stays once it ends or is cut short (PromptButton also drops the class after 1s). */
+@keyframes hb-pr-turn {
+  40% { color: var(--hb-pr-accent); }
+  70% { color: var(--hb-pr-accent); }
+  to { transform: rotate(360deg); }
+}
+.hb-pr-glyph.hb-pr-spin {
+  animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
+}
+/* The same turn under a second name: a tap mid-turn switches to it, and a new name starts the turn over. */
+@keyframes hb-pr-turn-again {
+  40% { color: var(--hb-pr-accent); }
+  70% { color: var(--hb-pr-accent); }
+  to { transform: rotate(360deg); }
+}
+.hb-pr-glyph.hb-pr-spin.hb-pr-again { animation-name: hb-pr-turn-again; }
+/* With a mouse, the \u2726 turns and takes the accent as the pointer comes onto it ("you're looking at me"); a tap or click
+   turns it too (PromptButton). Not on touch screens, where :hover sticks after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .hb-prompts-anchor .hb-pr-spark:hover { color: var(--hb-pr-accent); }
+  .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph {
+    animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-pr-glyph.hb-pr-spin, .hb-pr-glyph.hb-pr-spin.hb-pr-again, .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph {
+    animation: none;
+  }
+}
+
+/* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone: the app's menu surface. */
+.hb-pr-panel {
+  position: fixed; z-index: 60; display: flex; flex-direction: column; overflow: hidden; outline: none; padding: 0;
+  border: 1px solid var(--hb-pr-line); border-radius: var(--radius-lg, 0.5rem);
+  background: color-mix(in srgb, var(--hb-pr-surface) 96%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: var(--color-popover-foreground, var(--hb-pr-ink));
+  box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.08), 0 16px 32px -24px rgba(0, 0, 0, 0.18));
+  font-size: var(--conversation-text-font-size, 0.875rem); text-align: left;
+}
+/* The panel renders inside the composer's actions slot, so the Webapp's rule that centres composer buttons in the
+   message-box row (margin-block on every \`button\` there, very specific) hits our list buttons too and makes the rows
+   overlap. Nothing inside the panel belongs to that row. */
+.hb-pr-panel button { margin-block: 0 !important; }
+/* The sheet keeps one height, so it doesn't jump between the list and a row's screen. Its bottom padding keeps the
+   rows and the sticky bar clear of the home indicator. */
+.hb-pr-panel.hb-pr-sheet {
+  width: 100vw; height: 72vh; border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
+  border-width: 1px 0 0; padding: 0 0 env(safe-area-inset-bottom, 0px);
+}
+/* Plugins get no portals, so the sheet lives inside the message box's own layer, and the Webapp's coloured edge
+   line under the box (a higher layer) would cut across the sheet's first row. Hide that line while the sheet is open;
+   where there is no such line, this matches nothing. */
+body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
+.hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); }
+
+/* The phone sheet in the app's page layer (host/pageLayer.tsx). A real iPhone cut the in-box sheet down to the message
+   box, so the sheet goes into the app's own dialog, drawn at page level with its own dim. The dialog's centred box
+   becomes a tall bottom sheet: a strip of the dimmed chat stays above it, to show where you are and to tap closed.
+   The app styles its box with utility classes in a cascade layer, and under 640px wide makes every dialog the whole
+   window with a rule of four attributes and classes (portal-floating.css). This selector is one stronger, so the \u2726
+   sheet keeps its own shape without !important; other dialogs are untouched. */
+:root:root [data-slot="dialog-content"].hb-pr-layer:not([data-variant]) {
+  inset: auto 0 0 0; translate: none; transform: none; animation: hb-pr-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 100%; max-width: none; height: 88dvh; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 44px);
+  padding: 0; overflow: hidden; border-width: 1px 0 0;
+  border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
+  --dialog-body-padding: 0; --dialog-max-h: 100dvh;
+}
+.hb-pr-layer > :has(> .hb-pr-paged) { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0;
+  overflow: hidden; }
+@keyframes hb-pr-rise { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  :root:root [data-slot="dialog-content"].hb-pr-layer:not([data-variant]) { animation: none; }
+}
+/* The sheet inside it carries the \u2726 list's own variables (the anchor class), so it looks the same out of the box. */
+.hb-pr-panel.hb-pr-sheet.hb-pr-paged {
+  position: relative; inset: auto; display: flex; flex: 1; min-height: 0; width: 100%; height: auto;
+  border: 0; border-radius: inherit; box-shadow: none; background: var(--hb-pr-surface);
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 0 env(safe-area-inset-bottom, 0px);
+}
+/* A grab pill, as a cue only: the dim above and \u2715 close it. */
+.hb-pr-paged::before { content: ""; flex: none; width: 36px; height: 4px; margin: 8px auto 2px; border-radius: 2px;
+  background: var(--hb-pr-line); }
+.hb-pr-paged .hb-pr-list, .hb-pr-paged .hb-pr-scroll { overscroll-behavior: contain; }
+.hb-pr-paged .hb-pr-tablist { display: flex; flex: 1; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-tab { flex: 1; height: 2.25rem; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-icon { width: 2.75rem; height: 2.75rem; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-row { min-height: 60px; gap: 12px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-glyph-box { width: 36px; height: 36px; font-size: 16px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-phead b { font-size: 1.0625rem; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-scroll { padding: 4px 16px 16px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-fold summary { min-height: 44px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-bar { padding: 10px 16px; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-bar .hb-pr-btn { height: 3rem; font-size: 1rem;
+  border-radius: 0.625rem; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-bar .hb-pr-primary { flex: 1.6; }
+
+.hb-prompts { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 0.75rem;
+  line-height: 1.4; }
+
+/* Tabs: the app's segmented tab list (components/ui/tabs.tsx), made compact, over a hairline. */
+.hb-pr-tabs { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 8px; flex: none;
+  border-bottom: 1px solid var(--hb-pr-line); }
+.hb-pr-tablist { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-lg, 0.5rem);
+  background: var(--color-muted, var(--dt-muted, color-mix(in srgb, var(--hb-pr-ink) 6%, transparent))); }
+.hb-prompts-anchor .hb-pr-tab {
+  height: 1.375rem; padding: 0 10px; border-radius: var(--hb-pr-radius); font-weight: 500; white-space: nowrap;
+  color: var(--color-muted-foreground, var(--hb-pr-muted));
+}
+.hb-prompts-anchor .hb-pr-tab[aria-selected="true"] {
+  background: var(--background, Canvas); color: var(--hb-pr-ink);
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+}
+.hb-pr-count { margin-left: 5px; color: var(--hb-pr-muted); }
+.hb-pr-grow { flex: 1; }
+.hb-prompts-anchor .hb-pr-icon {
+  width: var(--composer-control-size, 1.5rem); height: var(--composer-control-size, 1.5rem); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--hb-pr-radius);
+  color: var(--hb-pr-muted); font-size: 1rem; line-height: 1;
+}
+.hb-prompts-anchor .hb-pr-icon:hover:not(:disabled) {
+  background: var(--chrome-action-hover, var(--ui-control-hover-background, var(--hb-pr-row-hover)));
+  color: var(--hb-pr-ink);
+}
+
+/* Two panes: the rows, a hairline, the selected row's preview. */
+.hb-pr-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 232px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); }
+.hb-pr-left { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--hb-pr-line); }
+.hb-pr-pane { min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 10px; }
+
+/* Rows: glyph, bold title, one muted line of the blocks it draws. Only the selected row is lit (hover selects): no
+   :hover or :focus-within highlight of its own, so two rows never light at once. */
+.hb-pr-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; outline: none; }
+.hb-pr-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: var(--hb-pr-radius);
+  cursor: pointer; user-select: none; }
+.hb-pr-row[aria-selected="true"] { background: var(--hb-pr-row-hover); }
+.hb-pr-list:focus-visible .hb-pr-row[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--hb-pr-accent); }
+/* One pane (a phone) has no preview to follow the selection, so the first row would only look pressed: there the tint
+   is for the keyboard, and a tap shows its own. */
+.hb-pr-onepane .hb-pr-list:not(:focus-visible) .hb-pr-row[aria-selected="true"] { background: none; }
+.hb-pr-onepane .hb-pr-row:active { background: var(--hb-pr-row-hover); }
+.hb-pr-glyph-box { width: 26px; height: 26px; flex: none; margin-top: 1px; display: grid; place-items: center;
+  border-radius: var(--hb-pr-radius); font-size: 13px; color: var(--hb-pr-accent);
+  background: color-mix(in srgb, var(--hb-pr-accent) 10%, transparent); }
+.hb-pr-rowtext { display: flex; flex-direction: column; min-width: 0; }
+.hb-pr-title { font-weight: 600; font-size: 0.78rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.hb-pr-sub { font-size: 0.6875rem; color: var(--hb-pr-muted); line-height: 1.35; margin-top: 1px;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* The preview: title and block count, the blanks as fields, the sketch, the full prompt folded. */
+.hb-pr-phead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.hb-pr-phead b { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-pr-phead span { font-size: 0.6875rem; color: var(--hb-pr-muted); white-space: nowrap; }
+.hb-pr-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-pr-field { display: inline-flex; align-items: stretch; max-width: 100%; overflow: hidden; cursor: text;
+  border: 1px solid var(--hb-pr-line); border-radius: var(--hb-pr-radius); font-size: 0.72rem;
+  background: var(--hb-pr-field); }
+.hb-pr-field:focus-within { border-color: var(--hb-pr-accent); }
+.hb-pr-flabel { padding: 3px 7px; color: var(--hb-pr-muted); white-space: nowrap; border-right: 1px solid var(--hb-pr-line);
+  background: color-mix(in srgb, var(--hb-pr-ink) 3%, transparent); }
+.hb-pr-field input { min-width: 3ch; max-width: 100%; border: 0; outline: 0; margin: 0; padding: 3px 7px; font: inherit;
+  font-weight: 500; color: var(--hb-pr-accent); background: none; }
+.hb-pr-blank { color: var(--hb-pr-accent); font-weight: 500; }
+.hb-pr-fold summary { cursor: pointer; color: var(--hb-pr-muted); font-size: 0.72rem; list-style: none; width: max-content; }
+.hb-pr-fold summary::-webkit-details-marker { display: none; }
+.hb-pr-fold summary::before { content: "\u25B8 "; }
+.hb-pr-fold[open] summary::before { content: "\u25BE "; }
+.hb-pr-full { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; padding: 8px 10px; font-size: 0.72rem;
+  line-height: 1.5; border: 1px solid var(--hb-pr-line); border-radius: var(--hb-pr-radius);
+  background: color-mix(in srgb, var(--hb-pr-ink) 3%, transparent); }
+
+/* The action bar, pinned to the bottom of the preview (and of a row's screen in one pane). */
+.hb-pr-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-top: 1px solid var(--hb-pr-line); }
+.hb-pr-ask { color: var(--hb-pr-muted); }
+.hb-pr-use kbd { margin-left: 6px; font: inherit; font-size: 0.625rem; opacity: 0.6; }
+
+.hb-pr-empty { padding: 16px 12px 12px; text-align: center; color: var(--hb-pr-muted); }
+.hb-pr-empty .hb-pr-btn { margin-top: 10px; }
+.hb-prompts-anchor .hb-pr-btn {
+  height: 1.625rem; padding: 0 12px; border-radius: var(--hb-pr-radius); border: 1px solid var(--hb-pr-line); flex: none;
+  font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
+}
+.hb-prompts-anchor .hb-pr-btn:hover:not(:disabled) { background: var(--hb-pr-row-hover); }
+.hb-prompts-anchor .hb-pr-primary { background: var(--hb-pr-ink); border-color: var(--hb-pr-ink);
+  color: var(--background, Canvas); }
+.hb-prompts-anchor .hb-pr-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hb-pr-ink) 90%, transparent);
+}
+.hb-prompts-anchor .hb-pr-danger { border-color: var(--hb-pr-danger); color: var(--hb-pr-danger); }
+.hb-pr-error { padding: 4px 14px; color: var(--hb-pr-danger); }
+
+/* The paste box: the preview pane on a wide window, its own screen in one pane. */
+.hb-pr-paste { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 4px; }
+.hb-pr-box { flex: 1; min-height: 6rem; margin: 6px 14px; resize: none; padding: 8px 10px; font: inherit;
+  border-radius: var(--hb-pr-radius); color: var(--hb-pr-ink); background: var(--hb-pr-field);
+  border: 1px solid var(--hb-pr-line); }
+.hb-pr-box:focus { border-color: var(--hb-pr-accent); outline: none; }
+.hb-pr-hint { flex: 1; color: var(--hb-pr-muted); }
+.hb-pr-hint kbd { font: 0.6875rem ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid var(--hb-pr-line);
+  border-radius: 4px; }
+
+/* One pane: the rows fill the panel; a row's screen (or the paste screen) slides over them from the right. */
+.hb-pr-under { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-screen { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; outline: none;
+  background: var(--hb-pr-surface); animation: hb-pr-slide 0.22s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)); }
+@keyframes hb-pr-slide { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .hb-pr-screen { animation: none; } }
+.hb-pr-dhead { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 8px; min-width: 0; }
+.hb-prompts-anchor .hb-pr-back { font-size: 1.25rem; }
+.hb-pr-onepane .hb-pr-scroll { padding-top: 4px; }
+
+/* A phone: rows at least 44px with room for two lines of blocks, targets of 40px or more, 16px in the fields and
+   the box so the browser does not zoom in. */
+.hb-pr-narrow { font-size: 0.875rem; }
+.hb-pr-narrow .hb-pr-tabs { border-bottom: 0; padding: 8px 8px 4px 10px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-tab { height: 2.5rem; padding: 0 14px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-icon { width: 2.5rem; height: 2.5rem; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { height: 2.5rem; padding: 0 14px; }
+.hb-pr-narrow .hb-pr-list { padding: 0 8px 8px; }
+.hb-pr-narrow .hb-pr-row { min-height: 44px; padding: 10px 8px; align-items: center; }
+.hb-pr-narrow .hb-pr-glyph-box { width: 32px; height: 32px; font-size: 15px; }
+.hb-pr-narrow .hb-pr-title { font-size: 0.9375rem; }
+.hb-pr-narrow .hb-pr-sub { font-size: 0.75rem; -webkit-line-clamp: 2; }
+.hb-pr-narrow .hb-pr-phead b { font-size: 1rem; }
+.hb-pr-narrow .hb-pr-field { font-size: 0.875rem; }
+.hb-pr-narrow .hb-pr-field input { font-size: 16px; padding: 9px 8px; }
+.hb-pr-narrow .hb-pr-flabel { display: flex; align-items: center; padding: 0 8px; }
+.hb-pr-narrow .hb-pr-fold summary { display: flex; align-items: center; min-height: 40px; font-size: 0.8125rem; }
+.hb-pr-narrow .hb-pr-full { font-size: 0.8125rem; }
+.hb-pr-narrow .hb-pr-bar { gap: 8px; padding: 10px 14px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-bar .hb-pr-btn { flex: 1; height: 2.75rem; border-radius: var(--radius-lg, 0.5rem); }
+.hb-pr-narrow .hb-pr-bar .hb-pr-grow { display: none; }
+.hb-pr-narrow .hb-pr-addhead { padding: 8px 10px; }
+.hb-pr-narrow .hb-pr-box { font-size: 16px; }
+
+/* The sketch: one plain shape per block, in the text colour at low strength and the accent, so it reads on light
+   and dark themes alike. Hover a shape for its name. */
+.hb-pr-sketch {
+  --sk: color-mix(in srgb, currentColor 9%, transparent);
+  --sk2: color-mix(in srgb, currentColor 18%, transparent);
+  --ska: color-mix(in srgb, var(--hb-pr-accent) 28%, transparent);
+  --skb: color-mix(in srgb, var(--hb-pr-accent) 62%, transparent);
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--hb-pr-line);
+  border-radius: var(--radius-lg, 0.5rem); background: color-mix(in srgb, currentColor 2%, transparent);
+}
+.hb-pr-sketch i { display: block; font-style: normal; }
+.hb-pr-sb { position: relative; border-radius: 6px; transition: box-shadow 0.15s; }
+.hb-pr-sb:hover { box-shadow: 0 0 0 1.5px var(--hb-pr-accent); }
+.hb-pr-sb:hover::after { content: attr(data-name); position: absolute; right: 4px; top: -9px; z-index: 2;
+  padding: 1px 5px; border-radius: 4px; font-size: 0.6rem; white-space: nowrap; pointer-events: none;
+  background: var(--hb-pr-accent); color: var(--background, Canvas); }
+.hb-pr-sk-strip { display: flex; gap: 3px; }
+.hb-pr-sk-strip i { flex: 1; height: 26px; border-radius: 4px; background: var(--sk); position: relative; }
+.hb-pr-sk-strip i::after { content: ""; position: absolute; right: 3px; top: 3px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--sk2); }
+.hb-pr-sk-cal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.hb-pr-sk-cal i { height: 7px; border-radius: 2px; background: var(--sk); }
+.hb-pr-sk-cal i.on { background: var(--ska); }
+.hb-pr-sk-tabs { display: flex; gap: 3px; }
+.hb-pr-sk-tabs i { width: 34px; height: 8px; border-radius: 3px; background: var(--sk); }
+.hb-pr-sk-tabs i:first-child { background: var(--sk2); }
+.hb-pr-sk-tl { display: flex; flex-direction: column; gap: 3px; margin: 5px 0 0 3px; padding-left: 9px;
+  border-left: 2px solid var(--sk); }
+.hb-pr-sk-tl i { height: 7px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-tl i::before { content: ""; position: absolute; left: -13px; top: 0; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--sk2); }
+.hb-pr-sk-tbl { display: flex; flex-direction: column; gap: 2px; }
+.hb-pr-sk-tbl i { height: 7px; border-radius: 2px; background: var(--sk); }
+.hb-pr-sk-tbl i:first-child { background: var(--sk2); }
+.hb-pr-sk-svg { display: block; width: 100%; height: 46px; }
+.hb-pr-sk-svg.hb-pr-sk-short { height: 24px; }
+.hb-pr-sk-stroke { fill: none; stroke: var(--skb); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hb-pr-sk-axis { stroke: var(--sk2); vector-effect: non-scaling-stroke; }
+.hb-pr-sk-fill { fill: var(--sk2); }
+.hb-pr-sk-hot { fill: var(--skb); }
+.hb-pr-sk-btns { display: flex; gap: 4px; }
+.hb-pr-sk-btns i { width: 58px; height: 12px; border-radius: 999px; border: 1.5px solid var(--sk2); }
+.hb-pr-sk-kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.hb-pr-sk-kp i { height: 22px; border-radius: 4px; background: var(--sk); }
+.hb-pr-sk-call { height: 14px; border-radius: 5px; background: color-mix(in srgb, var(--hb-pr-accent) 14%, transparent);
+  border-left: 3px solid var(--hb-pr-accent); }
+.hb-pr-sk-wx { height: 20px; border-radius: 5px; background: linear-gradient(90deg, var(--ska), var(--sk)); }
+.hb-pr-sk-flow { display: flex; align-items: center; gap: 3px; }
+.hb-pr-sk-flow i { flex: 1; height: 14px; border-radius: 4px; background: var(--sk); }
+.hb-pr-sk-flow b { font-size: 9px; font-weight: 400; color: var(--sk2); }
+.hb-pr-sk-flip { display: flex; gap: 3px; }
+.hb-pr-sk-flip i { width: 22px; height: 28px; border-radius: 4px; background: var(--sk); transform: rotate(-4deg); }
+.hb-pr-sk-flip i:nth-child(2) { transform: rotate(3deg); }
+.hb-pr-sk-prog { height: 8px; border-radius: 4px; background: var(--sk); overflow: hidden; }
+.hb-pr-sk-prog i { width: 62%; height: 100%; background: var(--ska); }
+.hb-pr-sk-calc { display: flex; flex-direction: column; gap: 6px; padding: 3px 0; }
+.hb-pr-sk-calc i { height: 4px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-calc i::after { content: ""; position: absolute; left: var(--p); top: -3px; width: 10px; height: 10px;
+  box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--sk2); background: var(--hb-pr-surface); }
+.hb-pr-sk-heat { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.hb-pr-sk-heat i { height: 6px; border-radius: 1px; background: var(--sk); }
+.hb-pr-sk-heat i.on { background: var(--ska); }
+.hb-pr-sk-heat i.hot { background: var(--skb); }
+.hb-pr-sk-streak { display: flex; gap: 3px; }
+.hb-pr-sk-streak i { width: 14px; height: 14px; border-radius: 50%; background: var(--sk); }
+.hb-pr-sk-streak i.on { background: var(--skb); }
+.hb-pr-sk-sec { display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; border: 1px solid var(--sk2);
+  border-radius: 6px; }
+.hb-pr-sk-sec + .hb-pr-sk-sec { margin-top: 3px; }
+.hb-pr-sk-sec u { display: block; width: 40%; height: 6px; border-radius: 2px; background: var(--sk2); }
+.hb-pr-sk-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.hb-pr-sk-tiles i { height: 34px; border-radius: 5px; background: linear-gradient(160deg, var(--sk), var(--sk2)); }
+.hb-pr-sk-chk { display: flex; flex-direction: column; gap: 3px; }
+.hb-pr-sk-chk i { height: 7px; margin-left: 11px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-chk i::before { content: ""; position: absolute; left: -11px; top: 0; width: 7px; height: 7px;
+  box-sizing: border-box; border: 1.5px solid var(--sk2); border-radius: 2px; }
+`;
+
 // src/styles/index.ts
 var STYLE_PARTS = [
   tokens_default,
@@ -15998,12 +17314,13 @@ var STYLE_PARTS = [
   person_default,
   quote_default,
   info_default,
-  dashboard_default
+  dashboard_default,
+  prompts_default
 ];
 var styles_default = STYLE_PARTS.join("\n");
 
 // src/plugin.tsx
-import { jsx as jsx88 } from "react/jsx-runtime";
+import { jsx as jsx93 } from "react/jsx-runtime";
 var ID4 = "hermes-genui";
 var STYLE_ID = "hermes-genui-css";
 function injectStyles() {
@@ -16034,23 +17351,29 @@ var plugin_default = {
     const load = (blockId) => ctx.rest(`/blocks/${blockId}`);
     const rest = (path, init) => ctx.rest(path, init);
     const sendIn = (sessionId) => (text, opts) => composerActions(host?.composer, sessionId).send(text, opts);
-    const fillIn = (sessionId) => (text) => composerActions(host?.composer, sessionId).fill(text);
+    const fillIn2 = (sessionId) => (text) => composerActions(host?.composer, sessionId).fill(text);
     ctx.register({
       id: "hermes-genui-tag",
       area: TRANSCRIPT_DIRECTIVE_AREA,
       data: {
         name: "blocks",
-        render: ({ attrs, sessionId, streaming }) => /* @__PURE__ */ jsx88(
+        render: ({ attrs, sessionId, streaming }) => /* @__PURE__ */ jsx93(
           SpokenActions,
           {
-            value: { send: sendIn(sessionId), fill: fillIn(sessionId), rest, blockId: attrs?.id, sessionScope: sessionId },
-            children: /* @__PURE__ */ jsx88(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load })
+            value: { send: sendIn(sessionId), fill: fillIn2(sessionId), rest, blockId: attrs?.id, sessionScope: sessionId },
+            children: /* @__PURE__ */ jsx93(BlockTag, { id: attrs?.id, streaming: Boolean(streaming), load })
           }
         )
       }
     });
     const open = (text) => openAndFill(text, host ?? {});
     registerLive(ctx, open);
+    registerPrompts(ctx, {
+      fill: (text) => fillIn2(host?.state?.focusedSessionId?.get() ?? void 0)(text),
+      viewport: host?.state?.viewport,
+      // Read off the whole SDK, not imported by name: an app without its dialog would refuse to load a named import.
+      layer: pageLayer(sdk)
+    });
   }
 };
 export {

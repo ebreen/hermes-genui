@@ -1,0 +1,362 @@
+/* The ✦ button in the message box and its list (prompts/). It sits in Hermes's own composer, so it wears Hermes's own
+   look: the button copies the composer's ghost icon buttons (control-classes.ts: GHOST_ICON_BTN) and the panel copies
+   the app's floating menus (components/ui/menu.ts: menuSurfaceClass, menuItemClass), through the same CSS variables,
+   with fallbacks for older hosts and pages outside Hermes. */
+.hb-prompts-anchor {
+  --hb-pr-ink: var(--foreground, var(--color-foreground, #1f2328));
+  --hb-pr-muted: var(--ui-text-tertiary, color-mix(in srgb, var(--hb-pr-ink) 54%, transparent));
+  --hb-pr-line: var(--ui-stroke-secondary, color-mix(in srgb, var(--hb-pr-ink) 14%, transparent));
+  --hb-pr-row-hover: var(--ui-control-active-background, color-mix(in srgb, var(--hb-pr-ink) 7%, transparent));
+  --hb-pr-accent: var(--ui-accent, var(--theme-primary, #2f6fed));
+  --hb-pr-danger: var(--ui-danger, var(--dt-destructive, #b42318));
+  --hb-pr-surface: var(--ui-bg-elevated, var(--popover, var(--background, Canvas)));
+  --hb-pr-radius: var(--radius-md, 0.375rem);
+  /* The theme's field colour. Hermes's older --ui-bg-input is #fcfcfc in the dark theme too, which left the blanks
+     and the prompt box white, their light text hard to read. */
+  --hb-pr-field: var(--portal-surface-field, var(--ui-bg-input, var(--background, Canvas)));
+  display: inline-flex;
+  color: var(--hb-pr-ink);
+  font-family: var(--dt-font-sans, inherit);
+}
+.hb-prompts-anchor button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0;
+  padding: 0; }
+.hb-prompts-anchor button:disabled { opacity: 0.5; cursor: default; }
+.hb-prompts-anchor button:focus-visible { outline: 2px solid var(--hb-pr-accent); outline-offset: 1px; }
+
+/* The button: the same box, icon size, muted colour and hover as the mic beside it. The accent only while the list is
+   open, or for the one turn. */
+.hb-prompts-anchor .hb-pr-spark {
+  width: var(--composer-control-size, 1.5rem); height: var(--composer-control-size, 1.5rem); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--hb-pr-radius);
+  color: var(--hb-pr-muted);
+}
+.hb-prompts-anchor .hb-pr-spark:hover {
+  background: var(--chrome-action-hover, var(--ui-control-hover-background, var(--hb-pr-row-hover)));
+  color: var(--hb-pr-ink);
+}
+.hb-prompts-anchor .hb-pr-spark.hb-pr-on,
+.hb-prompts-anchor .hb-pr-spark.hb-pr-on:hover {
+  background: color-mix(in srgb, var(--hb-pr-accent) 10%, transparent); color: var(--hb-pr-accent);
+}
+/* A phone: Hermes widens --composer-control-size to 2.75rem itself; this is only for hosts that don't. */
+.hb-prompts-anchor .hb-pr-spark.hb-pr-narrow { min-width: 2.5rem; min-height: 2.5rem; }
+.hb-pr-glyph { width: 0.875rem; height: 0.875rem; fill: currentColor; display: block; }
+/* The turn: only the middle and end frames are given, so the start is the button's own look, and with no fill mode
+   nothing of it stays once it ends or is cut short (PromptButton also drops the class after 1s). */
+@keyframes hb-pr-turn {
+  40% { color: var(--hb-pr-accent); }
+  70% { color: var(--hb-pr-accent); }
+  to { transform: rotate(360deg); }
+}
+.hb-pr-glyph.hb-pr-spin {
+  animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
+}
+/* The same turn under a second name: a tap mid-turn switches to it, and a new name starts the turn over. */
+@keyframes hb-pr-turn-again {
+  40% { color: var(--hb-pr-accent); }
+  70% { color: var(--hb-pr-accent); }
+  to { transform: rotate(360deg); }
+}
+.hb-pr-glyph.hb-pr-spin.hb-pr-again { animation-name: hb-pr-turn-again; }
+/* With a mouse, the ✦ turns and takes the accent as the pointer comes onto it ("you're looking at me"); a tap or click
+   turns it too (PromptButton). Not on touch screens, where :hover sticks after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .hb-prompts-anchor .hb-pr-spark:hover { color: var(--hb-pr-accent); }
+  .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph {
+    animation: hb-pr-turn 0.8s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) 1 none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-pr-glyph.hb-pr-spin, .hb-pr-glyph.hb-pr-spin.hb-pr-again, .hb-prompts-anchor .hb-pr-spark:hover .hb-pr-glyph {
+    animation: none;
+  }
+}
+
+/* The panel above the button (placed in PromptButton.tsx), or a bottom sheet on a phone: the app's menu surface. */
+.hb-pr-panel {
+  position: fixed; z-index: 60; display: flex; flex-direction: column; overflow: hidden; outline: none; padding: 0;
+  border: 1px solid var(--hb-pr-line); border-radius: var(--radius-lg, 0.5rem);
+  background: color-mix(in srgb, var(--hb-pr-surface) 96%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: var(--color-popover-foreground, var(--hb-pr-ink));
+  box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.08), 0 16px 32px -24px rgba(0, 0, 0, 0.18));
+  font-size: var(--conversation-text-font-size, 0.875rem); text-align: left;
+}
+/* The panel renders inside the composer's actions slot, so the Webapp's rule that centres composer buttons in the
+   message-box row (margin-block on every `button` there, very specific) hits our list buttons too and makes the rows
+   overlap. Nothing inside the panel belongs to that row. */
+.hb-pr-panel button { margin-block: 0 !important; }
+/* The sheet keeps one height, so it doesn't jump between the list and a row's screen. Its bottom padding keeps the
+   rows and the sticky bar clear of the home indicator. */
+.hb-pr-panel.hb-pr-sheet {
+  width: 100vw; height: 72vh; border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
+  border-width: 1px 0 0; padding: 0 0 env(safe-area-inset-bottom, 0px);
+}
+/* Plugins get no portals, so the sheet lives inside the message box's own layer, and the Webapp's coloured edge
+   line under the box (a higher layer) would cut across the sheet's first row. Hide that line while the sheet is open;
+   where there is no such line, this matches nothing. */
+body:has(.hb-pr-sheet) .portal-composer-edge { visibility: hidden; }
+.hb-pr-scrim { position: fixed; z-index: 59; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); }
+
+/* The phone sheet in the app's page layer (host/pageLayer.tsx). A real iPhone cut the in-box sheet down to the message
+   box, so the sheet goes into the app's own dialog, drawn at page level with its own dim. The dialog's centred box
+   becomes a tall bottom sheet: a strip of the dimmed chat stays above it, to show where you are and to tap closed.
+   The app styles its box with utility classes in a cascade layer, and under 640px wide makes every dialog the whole
+   window with a rule of four attributes and classes (portal-floating.css). This selector is one stronger, so the ✦
+   sheet keeps its own shape without !important; other dialogs are untouched. */
+:root:root [data-slot="dialog-content"].hb-pr-layer:not([data-variant]) {
+  inset: auto 0 0 0; translate: none; transform: none; animation: hb-pr-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 100%; max-width: none; height: 88dvh; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 44px);
+  padding: 0; overflow: hidden; border-width: 1px 0 0;
+  border-radius: var(--radius-xl, 1rem) var(--radius-xl, 1rem) 0 0;
+  --dialog-body-padding: 0; --dialog-max-h: 100dvh;
+}
+.hb-pr-layer > :has(> .hb-pr-paged) { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0;
+  overflow: hidden; }
+@keyframes hb-pr-rise { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  :root:root [data-slot="dialog-content"].hb-pr-layer:not([data-variant]) { animation: none; }
+}
+/* The sheet inside it carries the ✦ list's own variables (the anchor class), so it looks the same out of the box. */
+.hb-pr-panel.hb-pr-sheet.hb-pr-paged {
+  position: relative; inset: auto; display: flex; flex: 1; min-height: 0; width: 100%; height: auto;
+  border: 0; border-radius: inherit; box-shadow: none; background: var(--hb-pr-surface);
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 0 env(safe-area-inset-bottom, 0px);
+}
+/* A grab pill, as a cue only: the dim above and ✕ close it. */
+.hb-pr-paged::before { content: ""; flex: none; width: 36px; height: 4px; margin: 8px auto 2px; border-radius: 2px;
+  background: var(--hb-pr-line); }
+.hb-pr-paged .hb-pr-list, .hb-pr-paged .hb-pr-scroll { overscroll-behavior: contain; }
+.hb-pr-paged .hb-pr-tablist { display: flex; flex: 1; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-tab { flex: 1; height: 2.25rem; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-icon { width: 2.75rem; height: 2.75rem; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-row { min-height: 60px; gap: 12px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-glyph-box { width: 36px; height: 36px; font-size: 16px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-phead b { font-size: 1.0625rem; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-scroll { padding: 4px 16px 16px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-fold summary { min-height: 44px; }
+.hb-pr-paged .hb-pr-narrow .hb-pr-bar { padding: 10px 16px; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-bar .hb-pr-btn { height: 3rem; font-size: 1rem;
+  border-radius: 0.625rem; }
+.hb-prompts-anchor.hb-pr-paged .hb-pr-narrow .hb-pr-bar .hb-pr-primary { flex: 1.6; }
+
+.hb-prompts { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 0.75rem;
+  line-height: 1.4; }
+
+/* Tabs: the app's segmented tab list (components/ui/tabs.tsx), made compact, over a hairline. */
+.hb-pr-tabs { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 8px; flex: none;
+  border-bottom: 1px solid var(--hb-pr-line); }
+.hb-pr-tablist { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--radius-lg, 0.5rem);
+  background: var(--color-muted, var(--dt-muted, color-mix(in srgb, var(--hb-pr-ink) 6%, transparent))); }
+.hb-prompts-anchor .hb-pr-tab {
+  height: 1.375rem; padding: 0 10px; border-radius: var(--hb-pr-radius); font-weight: 500; white-space: nowrap;
+  color: var(--color-muted-foreground, var(--hb-pr-muted));
+}
+.hb-prompts-anchor .hb-pr-tab[aria-selected="true"] {
+  background: var(--background, Canvas); color: var(--hb-pr-ink);
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
+}
+.hb-pr-count { margin-left: 5px; color: var(--hb-pr-muted); }
+.hb-pr-grow { flex: 1; }
+.hb-prompts-anchor .hb-pr-icon {
+  width: var(--composer-control-size, 1.5rem); height: var(--composer-control-size, 1.5rem); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--hb-pr-radius);
+  color: var(--hb-pr-muted); font-size: 1rem; line-height: 1;
+}
+.hb-prompts-anchor .hb-pr-icon:hover:not(:disabled) {
+  background: var(--chrome-action-hover, var(--ui-control-hover-background, var(--hb-pr-row-hover)));
+  color: var(--hb-pr-ink);
+}
+
+/* Two panes: the rows, a hairline, the selected row's preview. */
+.hb-pr-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 232px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); }
+.hb-pr-left { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--hb-pr-line); }
+.hb-pr-pane { min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 10px; }
+
+/* Rows: glyph, bold title, one muted line of the blocks it draws. Only the selected row is lit (hover selects): no
+   :hover or :focus-within highlight of its own, so two rows never light at once. */
+.hb-pr-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; outline: none; }
+.hb-pr-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: var(--hb-pr-radius);
+  cursor: pointer; user-select: none; }
+.hb-pr-row[aria-selected="true"] { background: var(--hb-pr-row-hover); }
+.hb-pr-list:focus-visible .hb-pr-row[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--hb-pr-accent); }
+/* One pane (a phone) has no preview to follow the selection, so the first row would only look pressed: there the tint
+   is for the keyboard, and a tap shows its own. */
+.hb-pr-onepane .hb-pr-list:not(:focus-visible) .hb-pr-row[aria-selected="true"] { background: none; }
+.hb-pr-onepane .hb-pr-row:active { background: var(--hb-pr-row-hover); }
+.hb-pr-glyph-box { width: 26px; height: 26px; flex: none; margin-top: 1px; display: grid; place-items: center;
+  border-radius: var(--hb-pr-radius); font-size: 13px; color: var(--hb-pr-accent);
+  background: color-mix(in srgb, var(--hb-pr-accent) 10%, transparent); }
+.hb-pr-rowtext { display: flex; flex-direction: column; min-width: 0; }
+.hb-pr-title { font-weight: 600; font-size: 0.78rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.hb-pr-sub { font-size: 0.6875rem; color: var(--hb-pr-muted); line-height: 1.35; margin-top: 1px;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* The preview: title and block count, the blanks as fields, the sketch, the full prompt folded. */
+.hb-pr-phead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.hb-pr-phead b { font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-pr-phead span { font-size: 0.6875rem; color: var(--hb-pr-muted); white-space: nowrap; }
+.hb-pr-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-pr-field { display: inline-flex; align-items: stretch; max-width: 100%; overflow: hidden; cursor: text;
+  border: 1px solid var(--hb-pr-line); border-radius: var(--hb-pr-radius); font-size: 0.72rem;
+  background: var(--hb-pr-field); }
+.hb-pr-field:focus-within { border-color: var(--hb-pr-accent); }
+.hb-pr-flabel { padding: 3px 7px; color: var(--hb-pr-muted); white-space: nowrap; border-right: 1px solid var(--hb-pr-line);
+  background: color-mix(in srgb, var(--hb-pr-ink) 3%, transparent); }
+.hb-pr-field input { min-width: 3ch; max-width: 100%; border: 0; outline: 0; margin: 0; padding: 3px 7px; font: inherit;
+  font-weight: 500; color: var(--hb-pr-accent); background: none; }
+.hb-pr-blank { color: var(--hb-pr-accent); font-weight: 500; }
+.hb-pr-fold summary { cursor: pointer; color: var(--hb-pr-muted); font-size: 0.72rem; list-style: none; width: max-content; }
+.hb-pr-fold summary::-webkit-details-marker { display: none; }
+.hb-pr-fold summary::before { content: "▸ "; }
+.hb-pr-fold[open] summary::before { content: "▾ "; }
+.hb-pr-full { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; padding: 8px 10px; font-size: 0.72rem;
+  line-height: 1.5; border: 1px solid var(--hb-pr-line); border-radius: var(--hb-pr-radius);
+  background: color-mix(in srgb, var(--hb-pr-ink) 3%, transparent); }
+
+/* The action bar, pinned to the bottom of the preview (and of a row's screen in one pane). */
+.hb-pr-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-top: 1px solid var(--hb-pr-line); }
+.hb-pr-ask { color: var(--hb-pr-muted); }
+.hb-pr-use kbd { margin-left: 6px; font: inherit; font-size: 0.625rem; opacity: 0.6; }
+
+.hb-pr-empty { padding: 16px 12px 12px; text-align: center; color: var(--hb-pr-muted); }
+.hb-pr-empty .hb-pr-btn { margin-top: 10px; }
+.hb-prompts-anchor .hb-pr-btn {
+  height: 1.625rem; padding: 0 12px; border-radius: var(--hb-pr-radius); border: 1px solid var(--hb-pr-line); flex: none;
+  font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
+}
+.hb-prompts-anchor .hb-pr-btn:hover:not(:disabled) { background: var(--hb-pr-row-hover); }
+.hb-prompts-anchor .hb-pr-primary { background: var(--hb-pr-ink); border-color: var(--hb-pr-ink);
+  color: var(--background, Canvas); }
+.hb-prompts-anchor .hb-pr-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hb-pr-ink) 90%, transparent);
+}
+.hb-prompts-anchor .hb-pr-danger { border-color: var(--hb-pr-danger); color: var(--hb-pr-danger); }
+.hb-pr-error { padding: 4px 14px; color: var(--hb-pr-danger); }
+
+/* The paste box: the preview pane on a wide window, its own screen in one pane. */
+.hb-pr-paste { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-addhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 4px; }
+.hb-pr-box { flex: 1; min-height: 6rem; margin: 6px 14px; resize: none; padding: 8px 10px; font: inherit;
+  border-radius: var(--hb-pr-radius); color: var(--hb-pr-ink); background: var(--hb-pr-field);
+  border: 1px solid var(--hb-pr-line); }
+.hb-pr-box:focus { border-color: var(--hb-pr-accent); outline: none; }
+.hb-pr-hint { flex: 1; color: var(--hb-pr-muted); }
+.hb-pr-hint kbd { font: 0.6875rem ui-monospace, Menlo, monospace; padding: 0 4px; border: 1px solid var(--hb-pr-line);
+  border-radius: 4px; }
+
+/* One pane: the rows fill the panel; a row's screen (or the paste screen) slides over them from the right. */
+.hb-pr-under { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hb-pr-screen { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; outline: none;
+  background: var(--hb-pr-surface); animation: hb-pr-slide 0.22s var(--hb-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)); }
+@keyframes hb-pr-slide { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .hb-pr-screen { animation: none; } }
+.hb-pr-dhead { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 8px; min-width: 0; }
+.hb-prompts-anchor .hb-pr-back { font-size: 1.25rem; }
+.hb-pr-onepane .hb-pr-scroll { padding-top: 4px; }
+
+/* A phone: rows at least 44px with room for two lines of blocks, targets of 40px or more, 16px in the fields and
+   the box so the browser does not zoom in. */
+.hb-pr-narrow { font-size: 0.875rem; }
+.hb-pr-narrow .hb-pr-tabs { border-bottom: 0; padding: 8px 8px 4px 10px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-tab { height: 2.5rem; padding: 0 14px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-icon { width: 2.5rem; height: 2.5rem; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-btn { height: 2.5rem; padding: 0 14px; }
+.hb-pr-narrow .hb-pr-list { padding: 0 8px 8px; }
+.hb-pr-narrow .hb-pr-row { min-height: 44px; padding: 10px 8px; align-items: center; }
+.hb-pr-narrow .hb-pr-glyph-box { width: 32px; height: 32px; font-size: 15px; }
+.hb-pr-narrow .hb-pr-title { font-size: 0.9375rem; }
+.hb-pr-narrow .hb-pr-sub { font-size: 0.75rem; -webkit-line-clamp: 2; }
+.hb-pr-narrow .hb-pr-phead b { font-size: 1rem; }
+.hb-pr-narrow .hb-pr-field { font-size: 0.875rem; }
+.hb-pr-narrow .hb-pr-field input { font-size: 16px; padding: 9px 8px; }
+.hb-pr-narrow .hb-pr-flabel { display: flex; align-items: center; padding: 0 8px; }
+.hb-pr-narrow .hb-pr-fold summary { display: flex; align-items: center; min-height: 40px; font-size: 0.8125rem; }
+.hb-pr-narrow .hb-pr-full { font-size: 0.8125rem; }
+.hb-pr-narrow .hb-pr-bar { gap: 8px; padding: 10px 14px; }
+.hb-prompts-anchor .hb-pr-narrow .hb-pr-bar .hb-pr-btn { flex: 1; height: 2.75rem; border-radius: var(--radius-lg, 0.5rem); }
+.hb-pr-narrow .hb-pr-bar .hb-pr-grow { display: none; }
+.hb-pr-narrow .hb-pr-addhead { padding: 8px 10px; }
+.hb-pr-narrow .hb-pr-box { font-size: 16px; }
+
+/* The sketch: one plain shape per block, in the text colour at low strength and the accent, so it reads on light
+   and dark themes alike. Hover a shape for its name. */
+.hb-pr-sketch {
+  --sk: color-mix(in srgb, currentColor 9%, transparent);
+  --sk2: color-mix(in srgb, currentColor 18%, transparent);
+  --ska: color-mix(in srgb, var(--hb-pr-accent) 28%, transparent);
+  --skb: color-mix(in srgb, var(--hb-pr-accent) 62%, transparent);
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--hb-pr-line);
+  border-radius: var(--radius-lg, 0.5rem); background: color-mix(in srgb, currentColor 2%, transparent);
+}
+.hb-pr-sketch i { display: block; font-style: normal; }
+.hb-pr-sb { position: relative; border-radius: 6px; transition: box-shadow 0.15s; }
+.hb-pr-sb:hover { box-shadow: 0 0 0 1.5px var(--hb-pr-accent); }
+.hb-pr-sb:hover::after { content: attr(data-name); position: absolute; right: 4px; top: -9px; z-index: 2;
+  padding: 1px 5px; border-radius: 4px; font-size: 0.6rem; white-space: nowrap; pointer-events: none;
+  background: var(--hb-pr-accent); color: var(--background, Canvas); }
+.hb-pr-sk-strip { display: flex; gap: 3px; }
+.hb-pr-sk-strip i { flex: 1; height: 26px; border-radius: 4px; background: var(--sk); position: relative; }
+.hb-pr-sk-strip i::after { content: ""; position: absolute; right: 3px; top: 3px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--sk2); }
+.hb-pr-sk-cal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.hb-pr-sk-cal i { height: 7px; border-radius: 2px; background: var(--sk); }
+.hb-pr-sk-cal i.on { background: var(--ska); }
+.hb-pr-sk-tabs { display: flex; gap: 3px; }
+.hb-pr-sk-tabs i { width: 34px; height: 8px; border-radius: 3px; background: var(--sk); }
+.hb-pr-sk-tabs i:first-child { background: var(--sk2); }
+.hb-pr-sk-tl { display: flex; flex-direction: column; gap: 3px; margin: 5px 0 0 3px; padding-left: 9px;
+  border-left: 2px solid var(--sk); }
+.hb-pr-sk-tl i { height: 7px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-tl i::before { content: ""; position: absolute; left: -13px; top: 0; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--sk2); }
+.hb-pr-sk-tbl { display: flex; flex-direction: column; gap: 2px; }
+.hb-pr-sk-tbl i { height: 7px; border-radius: 2px; background: var(--sk); }
+.hb-pr-sk-tbl i:first-child { background: var(--sk2); }
+.hb-pr-sk-svg { display: block; width: 100%; height: 46px; }
+.hb-pr-sk-svg.hb-pr-sk-short { height: 24px; }
+.hb-pr-sk-stroke { fill: none; stroke: var(--skb); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hb-pr-sk-axis { stroke: var(--sk2); vector-effect: non-scaling-stroke; }
+.hb-pr-sk-fill { fill: var(--sk2); }
+.hb-pr-sk-hot { fill: var(--skb); }
+.hb-pr-sk-btns { display: flex; gap: 4px; }
+.hb-pr-sk-btns i { width: 58px; height: 12px; border-radius: 999px; border: 1.5px solid var(--sk2); }
+.hb-pr-sk-kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.hb-pr-sk-kp i { height: 22px; border-radius: 4px; background: var(--sk); }
+.hb-pr-sk-call { height: 14px; border-radius: 5px; background: color-mix(in srgb, var(--hb-pr-accent) 14%, transparent);
+  border-left: 3px solid var(--hb-pr-accent); }
+.hb-pr-sk-wx { height: 20px; border-radius: 5px; background: linear-gradient(90deg, var(--ska), var(--sk)); }
+.hb-pr-sk-flow { display: flex; align-items: center; gap: 3px; }
+.hb-pr-sk-flow i { flex: 1; height: 14px; border-radius: 4px; background: var(--sk); }
+.hb-pr-sk-flow b { font-size: 9px; font-weight: 400; color: var(--sk2); }
+.hb-pr-sk-flip { display: flex; gap: 3px; }
+.hb-pr-sk-flip i { width: 22px; height: 28px; border-radius: 4px; background: var(--sk); transform: rotate(-4deg); }
+.hb-pr-sk-flip i:nth-child(2) { transform: rotate(3deg); }
+.hb-pr-sk-prog { height: 8px; border-radius: 4px; background: var(--sk); overflow: hidden; }
+.hb-pr-sk-prog i { width: 62%; height: 100%; background: var(--ska); }
+.hb-pr-sk-calc { display: flex; flex-direction: column; gap: 6px; padding: 3px 0; }
+.hb-pr-sk-calc i { height: 4px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-calc i::after { content: ""; position: absolute; left: var(--p); top: -3px; width: 10px; height: 10px;
+  box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--sk2); background: var(--hb-pr-surface); }
+.hb-pr-sk-heat { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.hb-pr-sk-heat i { height: 6px; border-radius: 1px; background: var(--sk); }
+.hb-pr-sk-heat i.on { background: var(--ska); }
+.hb-pr-sk-heat i.hot { background: var(--skb); }
+.hb-pr-sk-streak { display: flex; gap: 3px; }
+.hb-pr-sk-streak i { width: 14px; height: 14px; border-radius: 50%; background: var(--sk); }
+.hb-pr-sk-streak i.on { background: var(--skb); }
+.hb-pr-sk-sec { display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; border: 1px solid var(--sk2);
+  border-radius: 6px; }
+.hb-pr-sk-sec + .hb-pr-sk-sec { margin-top: 3px; }
+.hb-pr-sk-sec u { display: block; width: 40%; height: 6px; border-radius: 2px; background: var(--sk2); }
+.hb-pr-sk-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.hb-pr-sk-tiles i { height: 34px; border-radius: 5px; background: linear-gradient(160deg, var(--sk), var(--sk2)); }
+.hb-pr-sk-chk { display: flex; flex-direction: column; gap: 3px; }
+.hb-pr-sk-chk i { height: 7px; margin-left: 11px; border-radius: 2px; background: var(--sk); position: relative; }
+.hb-pr-sk-chk i::before { content: ""; position: absolute; left: -11px; top: 0; width: 7px; height: 7px;
+  box-sizing: border-box; border: 1.5px solid var(--sk2); border-radius: 2px; }

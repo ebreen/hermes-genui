@@ -31,8 +31,13 @@ export function ScatterChart({ spec }: { spec: ChartSpec }) {
   /** Picks the dot nearest the pointer, if one is near enough. The pick is a DOT INDEX, so repeated x values
    *  (and twins drawn at one pixel, where the pointer distance decides) each stay their own datum. */
   function pickAt(e: PointerEvent) {
+    const i = nearest(e);
+    if (i !== undefined) setHover(i);
+  }
+  /** The dot near enough to the pointer, null when none is, undefined before the drawing is laid out. */
+  function nearest(e: { clientX: number; clientY: number }): number | null | undefined {
     const r = svg.current?.getBoundingClientRect();
-    if (!r || !r.width) return;
+    if (!r || !r.width) return undefined;
     const x = ((e.clientX - r.left) / r.width) * layout.W;
     const y = ((e.clientY - r.top) / r.height) * layout.H;
     let best = -1;
@@ -41,7 +46,7 @@ export function ScatterChart({ spec }: { spec: ChartSpec }) {
       const away = Math.hypot(dot.cx - x, dot.cy - y);
       if (away <= near) [best, near] = [i, away];
     });
-    setHover(best < 0 ? null : best);
+    return best < 0 ? null : best;
   }
 
   /** One point, read closely: where it sits on each axis, and its own place in the reading order. */
@@ -72,8 +77,10 @@ export function ScatterChart({ spec }: { spec: ChartSpec }) {
             onPointerMove={(e) => (e.buttons || e.pointerType === "mouse") && pickAt(e)}
             onPointerLeave={() => pick(null)}
             onClick={(e) => {
-              const d = down.current;  // a click that never left its dot drills into it; a scrub does not
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(hover);
+              // A click that never left its dot drills into it; a scrub does not. The dot is the one under the click,
+              // not the pick: a phone sends the leave (which drops the pick) before a tap's click.
+              const d = down.current;
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(nearest(e) ?? null);
             }}>
             <Axis spec={spec} layout={layout} />
             {layout.dots.map((dot, i) => (

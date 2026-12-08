@@ -31,8 +31,13 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
 
   /** Picks the column nearest the pointer. */
   function pickAt(e: PointerEvent) {
+    const i = nearest(e);
+    if (i !== undefined) setHover(i);
+  }
+  /** The column under the pointer, null between columns, undefined before the drawing is laid out. */
+  function nearest(e: { clientX: number }): number | null | undefined {
     const r = svg.current?.getBoundingClientRect();
-    if (!r || !r.width) return;
+    if (!r || !r.width) return undefined;
     const x = ((e.clientX - r.left) / r.width) * layout.W;
     let best = -1;
     let near = layout.slot / 2;
@@ -41,7 +46,7 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
       const away = Math.abs(layout.xAt(i) - x);
       if (away <= near) [best, near] = [i, away];
     });
-    setHover(best < 0 ? null : best);
+    return best < 0 ? null : best;
   }
 
   /** One column, read closely: the same move and balance the hover card says, held still, with the chart's source.
@@ -81,8 +86,10 @@ export function WaterfallChart({ spec }: { spec: ChartSpec }) {
             onPointerMove={(e) => (e.buttons || e.pointerType === "mouse") && pickAt(e)}
             onPointerLeave={() => pick(null)}
             onClick={(e) => {
-              const d = down.current;  // a click that never moved off its column drills into it; a scrub does not
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(hover);
+              // A click that never moved off its column drills into it; a scrub does not. The column is the one under
+              // the click, not the pick: a phone sends the leave (which drops the pick) before a tap's click.
+              const d = down.current;
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(nearest(e) ?? null);
             }}>
             <Axis spec={spec} layout={layout} />
             <g aria-hidden="true">

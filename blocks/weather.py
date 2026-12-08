@@ -1,7 +1,14 @@
 """weather: the weather now at a place, as one wide strip after Odie's Today: the temperature large, the sky and the
 place ("Cloudy in Pimpri Chinchwad"), and today's high and tonight's low."""
 
+import math
+
 from .common import has_text, is_number, safe_text
+
+
+def _finite(value: object) -> bool:
+    """A number the drawing can show: json reads 1e400 as infinity, which reaches the page as null."""
+    return is_number(value) and math.isfinite(value)
 
 
 def check_weather(block: dict, path: str) -> list[tuple[str, str]]:
@@ -9,10 +16,10 @@ def check_weather(block: dict, path: str) -> list[tuple[str, str]]:
 
     {"temp": "hot", "place": "Pune"} → [("0", "weather needs a temp (number) and a place")]
     """
-    if not (is_number(block.get("temp")) and has_text(block.get("place"))):
+    if not (_finite(block.get("temp")) and has_text(block.get("place"))):
         return [(path, "weather needs a temp (number) and a place")]
     return [(f"{path}.{key}", f"{key} must be a number") for key in ("high", "low")
-            if key in block and block[key] is not None and not is_number(block[key])]
+            if key in block and block[key] is not None and not _finite(block[key])]
 
 
 def _deg(value: object) -> str:

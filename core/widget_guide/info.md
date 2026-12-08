@@ -1,7 +1,7 @@
 Details open from an item, block or chart point. Rules:
 - `info`: 1-6 blocks; `info_title` (optional, ≤60 characters) names the panel.
 - Allowed inside: images, image, text, heading, table, chart, kpis, stat, list, link, button, actions, badge, callout,
-  source, divider, row, section, calendar_add, person, quote. No `info` or `point_info` inside.
+  source, divider, row, section, calendar_add, person, quote, weather. No `info` or `point_info` inside.
 - ≤12 items with details per block, ≤24 per board. Only where a tap helps, not every row.
 - Items that take `info`: timeline stops, list rows, structured table rows (not string rows), upnext items,
   calendar events, tiles, cards, tasks, checklist items, kpis tiles, each photo in images. Any other block takes it on the block too;

@@ -4,6 +4,7 @@ import { BlockActions, type SendResult } from "../../host/actions";
 import { Blocks } from "../../core/Blocks";
 import { readBlocks } from "../../core/readBlocks";
 import { pinLocale } from "../../lib/locale.testing";
+import tableCss from "./table.css?raw";
 
 afterEach(() => {
   cleanup();
@@ -261,5 +262,26 @@ describe("the drawing keeps its columns straight with a tick column added", () =
     const { container } = draw(table(THREE));
     fireEvent.change(screen.getByRole("searchbox", { name: "Filter rows" }), { target: { value: "zzz" } });
     expect(container.querySelector("td.hb-table-empty-cell")!.getAttribute("colspan")).toBe("3");
+  });
+});
+
+describe("the first column stays solid while a wide table scrolls sideways", () => {
+  // The card colour can be see-through (its fallback is a tint), and so is a picked row's tint; on a phone a tapped
+  // row stays "hovered". Either alone on the pinned cell let the scrolled cells show through it.
+  const rules = (selector: RegExp) => [...tableCss.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, sel]) => selector.test(sel)).map(([, , body]) => body);
+  const solid = /background:\s*linear-gradient\(var\(--hb-card\), var\(--hb-card\)\), var\(--hb-surface\)/;
+
+  it("the pinned cell is painted on the page colour, like the sticky header", () => {
+    expect(rules(/^\s*\.hb-table-structured \.hb-table-sticky-first\s*$/).join("")).toMatch(solid);
+  });
+
+  it("a picked row's tint goes over that paint on the pinned cell, never instead of it", () => {
+    const picked = rules(/:hover > td\.hb-table-sticky-first/).join("");
+    expect(picked).toMatch(/background:\s*linear-gradient\(var\(--hb-well\), var\(--hb-well\)\),\s*linear-gradient\(var\(--hb-card\), var\(--hb-card\)\), var\(--hb-surface\)/);
+  });
+
+  it("the pinned header sits over the headers that slide under it", () => {
+    expect(rules(/th\.hb-table-sticky-first/).join("")).toMatch(/z-index:\s*2/);
   });
 });

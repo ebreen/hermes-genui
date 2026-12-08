@@ -87,6 +87,13 @@ describe("block-level details", () => {
     expect(r.dropped).toEqual([{ path: "0.info.1", why: "left out of details: checklist" }]);
   });
 
+  it("keeps a day's weather in details", () => {
+    const sky = { type: "weather", temp: 14, place: "Mussoorie", condition: "Showers", high: 17, low: 9 };
+    const r = one({ type: "callout", text: "Friday", info: [sky, HI] });
+    expect(infoOf(r.blocks[0]).info).toEqual([sky, HI]);
+    expect(r.dropped).toEqual([]);
+  });
+
   it("drops a type that does not belong even when it sits inside a row in details", () => {
     const r = one({ type: "callout", text: "Hello", info: [
       { type: "row", children: [{ type: "badge", text: "a" }, { type: "checklist", items: ["a"] }] }] });

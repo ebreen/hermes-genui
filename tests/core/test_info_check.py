@@ -39,6 +39,13 @@ def test_the_kempty_falls_example_is_accepted():
     assert check_blocks(board) == []
 
 
+def test_a_day_s_weather_can_sit_in_an_upnext_item_s_details():
+    board = [{"type": "upnext", "items": [{"date": "2026-12-11", "time": "06:00", "title": "Tiger Hill", "info": [
+        {"type": "weather", "temp": 14, "place": "Mussoorie", "condition": "Showers", "high": 17, "low": 9},
+        TEXT]}]}]
+    assert check_blocks(board) == []
+
+
 def test_a_checklist_inside_details_cannot_go_there():
     board = [{"type": "list", "items": [{"title": "A", "info": [{"type": "checklist", "items": ["x"]}]}]}]
     assert check_blocks(board) == [
@@ -255,7 +262,7 @@ def test_info_lists_and_count():
 
 def test_the_type_lists_are_the_ones_the_web_side_keeps():
     assert "include" not in info_mod.INFO_TYPES and "include" in info_mod.NO_OWN_INFO
-    assert {"calendar_add", "person", "quote", "section", "row"} <= info_mod.INFO_TYPES
+    assert {"calendar_add", "person", "quote", "section", "row", "weather"} <= info_mod.INFO_TYPES
     assert not {"checklist", "tabs", "grid", "columns"} & info_mod.INFO_TYPES
 
 

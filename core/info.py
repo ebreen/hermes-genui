@@ -22,7 +22,7 @@ from ..blocks.table import info_is_a_column, is_structured
 # board's includes are filled in later, and details can't hold them.
 INFO_TYPES = frozenset({
     "images", "image", "text", "heading", "table", "chart", "kpis", "stat", "list", "link", "button", "actions",
-    "badge", "callout", "source", "divider", "row", "section", "calendar_add", "person", "quote",
+    "badge", "callout", "source", "divider", "row", "section", "calendar_add", "person", "quote", "weather",
 })
 # The block types that never carry details of their own (an item inside one still can).
 NO_OWN_INFO = frozenset({"row", "section", "grid", "columns", "tabs", "heading", "text", "divider", "badge", "include"})

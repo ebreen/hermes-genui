@@ -103,6 +103,14 @@ def test_the_photo_keys_are_optional_secrets_in_the_settings_form():
     assert set(declared.values()) == set(photos.KEYS)
 
 
+def test_the_unsplash_field_says_which_of_its_two_keys_to_paste():
+    """Unsplash gives an app an Access Key and a Secret Key; only the Access Key is sent (Client-ID)."""
+    schema = TEXT.split("\nconfig_schema:\n", 1)[1]
+    body = dict(re.findall(r"^  (\w+):\n((?:    .*\n?)+)", schema, re.M))["unsplash_access_key"]
+    assert re.search(r"^    label: Unsplash Access Key", body, re.M)
+    assert "paste only the Access Key" in body and "Secret Key is never needed" in body
+
+
 def test_local_only_is_a_plugin_setting_not_an_env_variable():
     """.env is for secrets; a behaviour switch lives in plugins.entries.hermes-genui.settings (config.yaml)."""
     schema = TEXT.split("\nconfig_schema:\n", 1)[1]

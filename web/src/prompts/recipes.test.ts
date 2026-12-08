@@ -55,4 +55,16 @@ describe("recipes", () => {
       expect(toRecipe(r, 0)).toEqual(r);
     }
   });
+
+  it("a blank named like a built-in property is just a word, never the property", () => {
+    expect(fillIn("Explain [constructor] and [toString]", {})).toBe("Explain constructor and toString");
+    expect(fillKeepingBlanks("Explain [constructor]", {})).toBe("Explain [constructor]");
+    expect(fillIn("Explain [constructor]", { constructor: "closures" })).toBe("Explain closures");
+  });
+
+  it("a saved prompt that is only brackets gets the plain title, not a crash", () => {
+    expect(titleOf("[ ]")).toBe("");
+    expect(titleOf("[]")).toBe("");
+    expect(savedRecipe("[ ]", 0).title).toBe("Prompt");
+  });
 });

@@ -142,6 +142,17 @@ def test_the_longest_allowed_list_fits_and_a_huge_body_is_refused_unread(client)
     assert response.status_code == 413
 
 
+def test_the_longest_list_fits_even_when_every_character_is_escaped(client):
+    # A client with ensure_ascii writes an emoji as a 12-byte surrogate pair: 50 x 2,000 of them is about 1.2 MB.
+    http, _ = client
+    full = ["😀" * 2000] * 50
+    body = json.dumps({"mine": full}).encode()
+    assert len(body) > 1024 * 1024
+    response = http.put("/prompts/mine", content=body, headers={"content-type": "application/json"})
+    assert response.status_code == 200
+    assert http.get("/prompts").json()["mine"] == full
+
+
 def test_an_unreadable_file_reads_as_nothing_saved(client):
     http, blocks = client
     blocks.parent.mkdir(parents=True)

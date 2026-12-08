@@ -61,16 +61,22 @@ export function blanks(text: string): string[] {
 /** Splits a text at its blanks: "a [3]-day trip" → ["a ", "3", "-day trip"] (odd places are blanks). */
 export const splitBlanks = (text: string): string[] => text.split(/\[([^\]\n]+)\]/);
 
+/** A blank's own entry in a map of values or labels: a blank named [constructor] is a word, never Object's.
+ *  ({}, "constructor") → undefined */
+export function own(map: Record<string, string>, word: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(map, word) ? map[word] : undefined;
+}
+
 /** The text to send: each blank replaced by its value (or its own word when left empty), brackets gone.
  *  ("a [3]-day trip", {"3": "5"}) → "a 5-day trip" */
 export function fillIn(text: string, values: Record<string, string>): string {
-  return text.replace(BLANK, (_, word: string) => values[word]?.trim() || word);
+  return text.replace(BLANK, (_, word: string) => own(values, word)?.trim() || word);
 }
 
 /** The text with the values put in but the brackets kept, so a saved copy still has its fields:
  *  ("a [3]-day trip", {"3": "5"}) → "a [5]-day trip" */
 export function fillKeepingBlanks(text: string, values: Record<string, string>): string {
-  return text.replace(BLANK, (_, word: string) => `[${values[word]?.replace(/[[\]\n]/g, "").trim() || word}]`);
+  return text.replace(BLANK, (_, word: string) => `[${own(values, word)?.replace(/[[\]\n]/g, "").trim() || word}]`);
 }
 
 /** The blocks a saved prompt's words mention, in the order it first mentions them, like the board top to bottom:
@@ -94,6 +100,7 @@ export function titleOf(text: string): string {
     .replace(/^(draw|make|write)\s+(a\s+)?(genui\s+)?(board|report)\s+(for|of|on|comparing)?\s*/i, "")
     .replace(/\[|\]/g, "").replace(/ as a genui board\.?$/i, "").replace(/\.$/, "").trim() || plain;
   const chars = Array.from(clean);
+  if (!chars.length) return "";  // a prompt of only brackets ("[ ]"): its caller names it
   return chars[0].toUpperCase() + chars.slice(1, 48).join("") + (chars.length > 48 ? "…" : "");
 }
 

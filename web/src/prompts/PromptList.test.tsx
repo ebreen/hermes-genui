@@ -546,6 +546,27 @@ describe("the ✦ button", () => {
     expect(document.querySelector(".hb-pr-sheet")).toBeNull();
   });
 
+  it("the sheet's ✕ hands focus back to the ✦; Use prompt leaves it to the message box", async () => {
+    const layer: PageLayer = ({ children }) => createPortal(<div className="page-layer">{children}</div>, document.body);
+    render(<div className="message-box"><PromptButton store={fakeStore()} fill={vi.fn()} viewport={viewport(true)}
+      layer={layer} /></div>);
+    const spark = screen.getByRole("button", { name: "Prompt ideas" });
+    fireEvent.click(spark);
+    await settle();
+    const sheet = document.querySelector<HTMLElement>(".hb-pr-sheet")!;
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(document.querySelector(".hb-pr-sheet")).toBeNull();
+    expect(document.activeElement).toBe(spark);
+    fireEvent.click(spark);
+    await settle();
+    const again = document.querySelector<HTMLElement>(".hb-pr-sheet")!;
+    fireEvent.click(within(again).getAllByRole("option")[0]);
+    await settle();
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.click(within(again).getByRole("button", { name: /Use prompt/ }));
+    expect(document.activeElement).not.toBe(spark);
+  });
+
   it("keeps the wide panel in place even when a page layer is given", async () => {
     const layer: PageLayer = ({ children }) => createPortal(<div className="page-layer">{children}</div>, document.body);
     render(<PromptButton store={fakeStore()} fill={vi.fn()} viewport={viewport(false)} layer={layer} />);
@@ -648,5 +669,33 @@ describe("the ✦ button", () => {
     expect(css).toMatch(/\.hb-pr-glyph\.hb-pr-spin \{[^}]*animation:[^;]* 1 none;/);
     const still = /prefers-reduced-motion: reduce\) \{\s*(\.hb-pr-glyph\.hb-pr-spin[^{]*)\{\s*animation: none;\s*\}/.exec(css)!;
     expect(still[1]).toContain(".hb-pr-glyph.hb-pr-spin.hb-pr-again");
+  });
+});
+
+
+describe("odd saved prompts and a slow save", () => {
+  it("My prompts still opens with a prompt of only brackets, or a blank named like a built-in property", async () => {
+    await drawList({ mine: ["[ ]", "Explain [constructor] simply"] });
+    fireEvent.click(myTab());
+    expect(titles()).toEqual(["Prompt", "Explain constructor simply"]);
+    fireEvent.click(rows()[1]);
+    expect(fullPrompt()).toBe("Explain constructor simply");
+    expect((screen.getByRole("textbox", { name: "constructor" }) as HTMLInputElement).value).toBe("constructor");
+  });
+
+  it("a save that finishes after a new draft was started leaves that draft open", async () => {
+    const { store } = await drawList();
+    let finish: (v: string[]) => void = () => {};
+    store.save.mockImplementationOnce((next: string[]) => new Promise<string[]>((r) => { finish = () => r(next); }));
+    fireEvent.click(screen.getByRole("button", { name: "New prompt" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "First draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "New prompt" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Second draft" } });
+    await act(async () => { finish([]); });
+    await settle();
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Second draft");
+    expect(titles()).toContain("First draft");
   });
 });

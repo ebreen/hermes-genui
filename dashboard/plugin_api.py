@@ -350,8 +350,9 @@ async def get_state(block_id: str):
 
 # The most a PUT body may be. The state itself is capped at store.STATE_LIMIT (20 KB); this is the request around it.
 BODY_LIMIT = 32 * 1024
-# The saved prompts' list: 50 prompts of 2,000 characters, with room for a client that escapes every character.
-PROMPTS_BODY_LIMIT = 1024 * 1024
+# The saved prompts' list: 50 prompts of 2,000 characters, with room for a client that escapes every character (an
+# emoji escapes to a 12-byte surrogate pair, so the longest list is about 1.2 MB).
+PROMPTS_BODY_LIMIT = 2 * 1024 * 1024
 TOO_BIG = {"error": "state too big"}
 
 

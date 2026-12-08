@@ -448,7 +448,8 @@ flowchart LR
 - **Scheduled jobs** are ordinary Hermes jobs you can see under **Scheduled jobs**: the check, the ideas job and one
   refresh job per kept page. With the sample mailbox, setup also writes one small script into the profile's
   `scripts/` folder; it's removed when you stop the assistant.
-- **In the browser:** which of Needs you or Handled you last looked at, and whether you hid the ✦ button.
+- **In the browser:** which of Needs you or Handled you last looked at, and whether the ✦ button has already turned
+  once. Whether the ✦ shows at all is the plugin's `prompt_button` setting, kept with Hermes's config.
 - System stats and your scheduled-task list are read on the machine running Hermes and never sent anywhere.
 - Desktop lists sessions from every profile, so a board that isn't in the active profile is looked up in your other
   profiles' folders on the same machine. Any profile can then load another profile's board by its id.

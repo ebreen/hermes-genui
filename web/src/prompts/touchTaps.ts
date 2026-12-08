@@ -83,7 +83,11 @@ export function installTouchTaps(root: HTMLElement): () => void {
   const onCancel = () => { down = null; };
   root.addEventListener("pointercancel", onCancel, true);
   root.addEventListener("click", onClick, true);
+  // A key press starts a click of its own (Enter, Space), never the browser's click for an earlier tap.
+  const onKey = () => { tapped = null; };
+  root.addEventListener("keydown", onKey, true);
   return () => {
+    root.removeEventListener("keydown", onKey, true);
     root.removeEventListener("pointerdown", onDown, true);
     root.removeEventListener("pointermove", onMove, true);
     root.removeEventListener("pointerup", onUp, true);

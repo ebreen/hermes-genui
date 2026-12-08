@@ -143,7 +143,7 @@ export function PromptButton({ store, fill, viewport, spin, layer: Layer }: Prop
 
   const list = (
     <BlockActions.Provider value={actions}>
-      <PromptList store={store} narrow={narrow} onePane={narrow || onePane} onClose={() => close()} />
+      <PromptList store={store} narrow={narrow} onePane={narrow || onePane} onClose={(refocus) => close(refocus)} />
     </BlockActions.Provider>
   );
 

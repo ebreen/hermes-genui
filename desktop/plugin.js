@@ -14155,11 +14155,14 @@ function blanks(text) {
   return [...new Set(Array.from(text.matchAll(BLANK2), (m) => m[1]))];
 }
 var splitBlanks = (text) => text.split(/\[([^\]\n]+)\]/);
+function own(map, word) {
+  return Object.prototype.hasOwnProperty.call(map, word) ? map[word] : void 0;
+}
 function fillIn(text, values) {
-  return text.replace(BLANK2, (_, word) => values[word]?.trim() || word);
+  return text.replace(BLANK2, (_, word) => own(values, word)?.trim() || word);
 }
 function fillKeepingBlanks(text, values) {
-  return text.replace(BLANK2, (_, word) => `[${values[word]?.replace(/[[\]\n]/g, "").trim() || word}]`);
+  return text.replace(BLANK2, (_, word) => `[${own(values, word)?.replace(/[[\]\n]/g, "").trim() || word}]`);
 }
 function detectBlocks(text) {
   const low = text.toLowerCase();
@@ -14175,6 +14178,7 @@ function titleOf(text) {
   const plain2 = first.replace(/\[|\]/g, "").trim();
   const clean2 = first.replace(/^(draw|make|write)\s+(a\s+)?(genui\s+)?(board|report)\s+(for|of|on|comparing)?\s*/i, "").replace(/\[|\]/g, "").replace(/ as a genui board\.?$/i, "").replace(/\.$/, "").trim() || plain2;
   const chars = Array.from(clean2);
+  if (!chars.length) return "";
   return chars[0].toUpperCase() + chars.slice(1, 48).join("") + (chars.length > 48 ? "\u2026" : "");
 }
 function savedRecipe(text, index) {
@@ -14284,7 +14288,7 @@ var meta = (item) => [
   item.index !== void 0 ? "saved by you" : ""
 ].filter(Boolean).join(" \xB7 ");
 function filledText(text, values) {
-  return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-blank", children: values[part]?.trim() || part }, i) : part);
+  return splitBlanks(text).map((part, i) => i % 2 ? /* @__PURE__ */ jsx90("span", { className: "hb-pr-blank", children: own(values, part)?.trim() || part }, i) : part);
 }
 function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }) {
   const { fill } = useContext40(BlockActions);
@@ -14371,14 +14375,17 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
       setSaving(false);
     }
   };
+  const draft = useRef30(editing);
+  draft.current = editing;
   const save = async () => {
     if (!editing || !editing.text.trim()) return;
+    const submitted = editing;
     const text = editing.text.trim();
     const next = editing.index === null ? [text, ...mine] : mine.map((p, i) => i === editing.index ? text : p);
-    if (await commit(next)) {
+    if (await commit(next) && draft.current === submitted) {
       setTab("mine");
-      setSel(editing.index ?? 0);
-      if (editing.index === null) setDetail(false);
+      setSel(submitted.index ?? 0);
+      if (submitted.index === null) setDetail(false);
       setEditing(null);
     }
   };
@@ -14489,7 +14496,7 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         children: "+"
       }
     ),
-    narrow && /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: onClose, children: "\u2715" })
+    narrow && /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-icon", "aria-label": "Close", onClick: () => onClose(true), children: "\u2715" })
   ] });
   const pointAt = (i) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
@@ -14544,8 +14551,8 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
     const words = blanks(item.text);
     return /* @__PURE__ */ jsxs80(Fragment35, { children: [
       words.length > 0 && /* @__PURE__ */ jsx90("div", { className: "hb-pr-fields", children: words.map((word) => {
-        const label2 = item.fields[word];
-        const value = vals[word] ?? word;
+        const label2 = own(item.fields, word);
+        const value = own(vals, word) ?? word;
         return /* @__PURE__ */ jsxs80("label", { className: "hb-pr-field", children: [
           label2 && /* @__PURE__ */ jsx90("span", { className: "hb-pr-flabel", children: label2 }),
           /* @__PURE__ */ jsx90(
@@ -14768,7 +14775,12 @@ function installTouchTaps(root) {
   };
   root.addEventListener("pointercancel", onCancel, true);
   root.addEventListener("click", onClick, true);
+  const onKey = () => {
+    tapped = null;
+  };
+  root.addEventListener("keydown", onKey, true);
   return () => {
+    root.removeEventListener("keydown", onKey, true);
     root.removeEventListener("pointerdown", onDown, true);
     root.removeEventListener("pointermove", onMove, true);
     root.removeEventListener("pointerup", onUp, true);
@@ -14866,7 +14878,7 @@ function PromptButton({ store: store2, fill, viewport, spin, layer: Layer }) {
       document.removeEventListener("keydown", esc2);
     };
   }, [open]);
-  const list = /* @__PURE__ */ jsx91(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx91(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: () => close() }) });
+  const list = /* @__PURE__ */ jsx91(BlockActions.Provider, { value: actions, children: /* @__PURE__ */ jsx91(PromptList, { store: store2, narrow, onePane: narrow || onePane, onClose: (refocus) => close(refocus) }) });
   return (
     // Hermes wraps the chat in a menu that opens on a 0.7s touch hold or a right click. To React the sheet sits in
     // the message box, wherever it is drawn, so a still finger on the ✦ or in the sheet opened that menu unseen, and

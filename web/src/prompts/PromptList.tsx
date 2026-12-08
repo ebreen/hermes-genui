@@ -10,7 +10,7 @@
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BlockActions } from "../host/actions";
 import {
-  blanks, blockName, fillIn, fillKeepingBlanks, savedRecipe, splitBlanks, toRecipe, type Recipe,
+  blanks, blockName, fillIn, fillKeepingBlanks, own, savedRecipe, splitBlanks, toRecipe, type Recipe,
 } from "./recipes";
 import { Sketch } from "./Sketch";
 
@@ -35,8 +35,8 @@ export const LOAD_FAILED = "Couldn't load prompts. Close the list and try again.
 
 type Props = {
   store: PromptStore;
-  /** Closes the list: after a pick, and from a sheet's ✕. */
-  onClose(): void;
+  /** Closes the list: after a pick (the message box takes focus), and from a sheet's ✕ (refocus: the ✦ takes it). */
+  onClose(refocus?: boolean): void;
   /** A phone: finger-sized targets, a ✕, Save and Cancel at the top of the paste screen. */
   narrow?: boolean;
   /** One pane (the list, then a row's own screen) instead of two side by side. A phone always gets one. */
@@ -64,7 +64,7 @@ const meta = (item: Item) =>
 /** The full prompt with the values in, each filled blank in the accent colour. */
 function filledText(text: string, values: Record<string, string>): ReactNode[] {
   return splitBlanks(text).map((part, i) =>
-    i % 2 ? <span className="hb-pr-blank" key={i}>{values[part]?.trim() || part}</span> : part);
+    i % 2 ? <span className="hb-pr-blank" key={i}>{own(values, part)?.trim() || part}</span> : part);
 }
 
 export function PromptList({ store, onClose, narrow = false, onePane = narrow }: Props) {
@@ -163,14 +163,18 @@ export function PromptList({ store, onClose, narrow = false, onePane = narrow }:
     }
   };
 
+  // The editor as it is now: a save that finishes after the user moved on (Cancel, a new draft) leaves it alone.
+  const draft = useRef(editing);
+  draft.current = editing;
   const save = async () => {
     if (!editing || !editing.text.trim()) return;
+    const submitted = editing;
     const text = editing.text.trim();
     const next = editing.index === null ? [text, ...mine] : mine.map((p, i) => (i === editing.index ? text : p));
-    if (await commit(next)) {
+    if (await commit(next) && draft.current === submitted) {
       setTab("mine");
-      setSel(editing.index ?? 0);
-      if (editing.index === null) setDetail(false);
+      setSel(submitted.index ?? 0);
+      if (submitted.index === null) setDetail(false);
       setEditing(null);
     }
   };
@@ -249,7 +253,7 @@ export function PromptList({ store, onClose, narrow = false, onePane = narrow }:
       <span className="hb-pr-grow" />
       <button type="button" className="hb-pr-icon" aria-label="New prompt" disabled={!lists || full}
         title={full ? `${MAX_PROMPTS} saved prompts is the most` : "New prompt"} onClick={startNew}>+</button>
-      {narrow && <button type="button" className="hb-pr-icon" aria-label="Close" onClick={onClose}>✕</button>}
+      {narrow && <button type="button" className="hb-pr-icon" aria-label="Close" onClick={() => onClose(true)}>✕</button>}
     </div>
   );
 
@@ -296,8 +300,8 @@ export function PromptList({ store, onClose, narrow = false, onePane = narrow }:
         {words.length > 0 && (
           <div className="hb-pr-fields">
             {words.map((word) => {
-              const label = item.fields[word];
-              const value = vals[word] ?? word;
+              const label = own(item.fields, word);
+              const value = own(vals, word) ?? word;
               return (
                 <label className="hb-pr-field" key={word}>
                   {label && <span className="hb-pr-flabel">{label}</span>}

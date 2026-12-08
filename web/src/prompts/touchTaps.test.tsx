@@ -72,6 +72,17 @@ describe("touch taps inside the message box", () => {
     expect(onTap).toHaveBeenCalledTimes(2);
   });
 
+  it("a key press right after a tap is the keyboard's own, and goes through", () => {
+    vi.useFakeTimers();
+    const { onTap } = draw();
+    const spark = screen.getByRole("button", { name: "✦" });
+    touch(spark);  // no browser click came for it
+    vi.setSystemTime(Date.now() + 200);
+    spark.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    spark.click();  // the click Enter makes
+    expect(onTap).toHaveBeenCalledTimes(2);
+  });
+
   it("leaves scrolls, long presses, mouse and pen-less mice to the browser", () => {
     vi.useFakeTimers();
     const { onTap } = draw();

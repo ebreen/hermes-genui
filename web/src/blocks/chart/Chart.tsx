@@ -77,12 +77,17 @@ function XYChart({ spec }: { spec: ChartSpec }) {
 
   /** Picks the x label nearest the pointer. */
   function pickAt(e: PointerEvent) {
+    const i = nearest(e);
+    if (i !== null) setHover(i);
+  }
+  /** The x label nearest the pointer; null before the drawing is laid out. */
+  function nearest(e: { clientX: number }): number | null {
     const r = svg.current?.getBoundingClientRect();
-    if (!r || !r.width) return;
+    if (!r || !r.width) return null;
     const x = ((e.clientX - r.left) / r.width) * layout.W;
     let best = 0;
     for (let i = 1; i < n; i++) if (Math.abs(layout.xAt(i) - x) < Math.abs(layout.xAt(best) - x)) best = i;
-    setHover(best);
+    return best;
   }
 
   /** One datum, read closely: the same full values the hover card says, held still, with the chart's source. */
@@ -113,8 +118,13 @@ function XYChart({ spec }: { spec: ChartSpec }) {
             onPointerMove={(e) => (e.buttons || e.pointerType === "mouse") && pickAt(e)}
             onPointerLeave={() => pick(null)}
             onClick={(e) => {
-              const d = down.current;  // a click that never moved off its column drills into it; a scrub does not
-              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) open(hover);
+              // A click that never moved off its column drills into it; a scrub does not. The column is the one under
+              // the click, not the pick: a phone sends the leave (which drops the pick) before a tap's click.
+              const d = down.current;
+              if (d && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) {
+                const i = nearest(e);
+                if (i !== null) { setHover(i); open(i); }  // the tapped datum becomes the pick, as a keyboard pick
+              }
             }}>
             <XLabels spec={spec} layout={layout} />
             <AxisTitles spec={spec} layout={layout} />

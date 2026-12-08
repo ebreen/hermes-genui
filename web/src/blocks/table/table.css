@@ -116,10 +116,16 @@
   white-space: normal; overflow-wrap: anywhere; }
 .hb-table-status:not(:empty) { padding: 4px 16px 10px; }
 /* A row with details: a tap on it opens them (not on its tick box or a link), in a row of their own under it. The
-   first column stays in view while the table scrolls sideways, painted like the card so cells don't show through. */
+   first column stays in view while the table scrolls sideways, painted like the sticky header (the card's colour on
+   the page's) so cells don't show through: the card's colour and a picked row's tint can both be see-through, and on
+   a phone a tapped row stays hovered. Its header sits over the headers that slide under it. */
 .hb-table-structured .hb-table-row-open { cursor: pointer; }
 .hb-table-structured .hb-table-row-open:hover > td { background: var(--hb-well); }
-.hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1; background: var(--hb-card); }
+.hb-table-structured .hb-table-sticky-first { position: sticky; left: 0; z-index: 1;
+  background: linear-gradient(var(--hb-card), var(--hb-card)), var(--hb-surface); }
+.hb-table-structured .hb-table-row-open:hover > td.hb-table-sticky-first {
+  background: linear-gradient(var(--hb-well), var(--hb-well)), linear-gradient(var(--hb-card), var(--hb-card)), var(--hb-surface); }
+.hb-table-structured th.hb-table-sticky-first { z-index: 2; }
 .hb-table-structured .hb-table-sticky-first .hb-info-mark { margin-inline-start: 6px; margin-block: -2px; }
 .hb-table-structured .hb-info-peek-row > td { padding: 0 8px 10px; border-bottom: 1px solid var(--hb-line); cursor: auto; }
 /* While a row's details are open, the card fills the board (a narrow table's details get the board's width, not the

@@ -14606,8 +14606,8 @@ function PromptList({ store: store2, onClose, narrow = false, onePane = narrow }
         children: "Save a copy"
       }
     ) : /* @__PURE__ */ jsxs80(Fragment35, { children: [
-      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: () => startEdit(item), children: "Edit" }),
-      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", onClick: () => setConfirming(true), children: "Delete" })
+      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => startEdit(item), children: "Edit" }),
+      /* @__PURE__ */ jsx90("button", { type: "button", className: "hb-pr-btn", disabled: saving, onClick: () => setConfirming(true), children: "Delete" })
     ] }),
     /* @__PURE__ */ jsx90("span", { className: "hb-pr-grow" }),
     /* @__PURE__ */ jsxs80("button", { type: "button", className: "hb-pr-btn hb-pr-primary hb-pr-use", onClick: () => use(item), children: [

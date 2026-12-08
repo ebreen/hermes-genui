@@ -344,8 +344,9 @@ export function PromptList({ store, onClose, narrow = false, onePane = narrow }:
               disabled={saving || full} onClick={() => void saveCopy(item)}>Save a copy</button>
           ) : (
             <>
-              <button type="button" className="hb-pr-btn" onClick={() => startEdit(item)}>Edit</button>
-              <button type="button" className="hb-pr-btn" onClick={() => setConfirming(true)}>Delete</button>
+              {/* A save on its way may add a prompt above this one: an edit or delete by its place waits for it. */}
+              <button type="button" className="hb-pr-btn" disabled={saving} onClick={() => startEdit(item)}>Edit</button>
+              <button type="button" className="hb-pr-btn" disabled={saving} onClick={() => setConfirming(true)}>Delete</button>
             </>
           )}
           <span className="hb-pr-grow" />

@@ -683,6 +683,29 @@ describe("odd saved prompts and a slow save", () => {
     expect((screen.getByRole("textbox", { name: "constructor" }) as HTMLInputElement).value).toBe("constructor");
   });
 
+  it("while a save is on its way, a saved prompt can't be edited or deleted, so no edit lands on the wrong prompt", async () => {
+    const { store } = await drawList({ mine: ["Bee prompt", "Cee prompt"] });
+    fireEvent.click(myTab());
+    let finish: () => void = () => {};
+    store.save.mockImplementationOnce((next: string[]) => new Promise<string[]>((r) => { finish = () => r(next); }));
+    fireEvent.click(screen.getByRole("button", { name: "New prompt" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Ay prompt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(rows()[0]);
+    expect((screen.getByRole("button", { name: "Edit" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Delete" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { finish(); });
+    await settle();
+    expect(titles()).toEqual(["Ay prompt", "Bee prompt", "Cee prompt"]);
+    fireEvent.click(rows()[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Bee prompt, better" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
+    await settle();
+    expect(titles()).toEqual(["Ay prompt", "Bee prompt, better", "Cee prompt"]);
+  });
+
   it("a save that finishes after a new draft was started leaves that draft open", async () => {
     const { store } = await drawList();
     let finish: (v: string[]) => void = () => {};

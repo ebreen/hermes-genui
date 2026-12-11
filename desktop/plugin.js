@@ -13781,7 +13781,16 @@ function SpokenActions({ value, children }) {
 // src/host/register.tsx
 import { jsx as jsx85 } from "react/jsx-runtime";
 function registerBlocksTag(ctx, { area, sendIn, fillIn: fillIn2 }) {
-  const restIn = (sessionId) => sessionRest((path, init) => ctx.rest(path, init), sessionId);
+  const rests = /* @__PURE__ */ new Map();
+  const restIn = (sessionId) => {
+    const key = sessionId ?? "";
+    let rest = rests.get(key);
+    if (!rest) {
+      rest = sessionRest((path, init) => ctx.rest(path, init), sessionId);
+      rests.set(key, rest);
+    }
+    return rest;
+  };
   ctx.register({
     id: "hermes-genui-tag",
     area,

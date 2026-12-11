@@ -75,6 +75,16 @@ describe("registerBlocksTag REST scoping (#126)", () => {
     expect(rest).toHaveBeenCalledWith("/blocks/e5f60718", { sessionId: "sess-omarchy" });
   });
 
+  it("keeps the same REST function for a chat across re-renders, and a separate one per chat", () => {
+    const { renderTag } = setup(async () => ({ blocks: [] }));
+    const restOf = (sessionId?: string) =>
+      (renderTag({ attrs: { id: "bfd85b67" }, sessionId, streaming: false }) as { props: { value: { rest: unknown } } })
+        .props.value.rest;
+    expect(restOf("sess-a")).toBe(restOf("sess-a"));
+    expect(restOf(undefined)).toBe(restOf(undefined));
+    expect(restOf("sess-a")).not.toBe(restOf("sess-b"));
+  });
+
   it("leaves init omitted when an older host passes no sessionId", async () => {
     const { rest, renderTag } = setup(async () => ({
       blocks: [{ type: "heading", text: "Legacy host" }],
